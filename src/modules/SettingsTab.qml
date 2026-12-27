@@ -27,8 +27,8 @@ Item {
     property alias dockAutoHide: cfg.dockAutoHide
     property alias barAutoHide: cfg.barAutoHide
     property alias dashboardPinned: cfg.dashboardPinned
-    property alias notificationsEnabled: cfg.notificationsEnabled
     property alias osdEnabled: cfg.osdEnabled
+    property alias clipboardHistoryEnabled: cfg.clipboardHistoryEnabled
 
     // La selección se marca aquí y el comando lo ejecuta cfg, en ese orden.
     function applyWallpaperFile(fileName) {
@@ -49,18 +49,18 @@ Item {
         cfg.statusHint = enabled ? "Auto-ocultar barra superior activado" : "Auto-ocultar barra superior desactivado"
     }
 
-    function setNotificationsEnabled(enabled) {
-        cfg.setNotificationsEnabled(enabled)
-        cfg.statusHint = enabled
-            ? "Notificaciones de MINATO activadas (Plasma deja de mostrarlas)"
-            : "Notificaciones de MINATO apagadas (vuelve Plasma)"
-    }
-
     function setOsdEnabled(enabled) {
         cfg.setOsdEnabled(enabled)
         cfg.statusHint = enabled
             ? "OSD de MINATO activado (apaga el de Plasma para no duplicar)"
             : "OSD de MINATO apagado"
+    }
+
+    function setClipboardHistoryEnabled(enabled) {
+        cfg.setClipboardHistoryEnabled(enabled)
+        cfg.statusHint = enabled
+            ? "Historial del portapapeles activado (solo en este equipo)"
+            : "Historial del portapapeles apagado"
     }
 
     function setDashboardPinned(pinned) {
@@ -359,11 +359,11 @@ Item {
                         GridView {
                             id: wallGrid
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 52
-                            implicitHeight: 52
+                            Layout.preferredHeight: 44
+                            implicitHeight: 44
                             clip: true
                             cellWidth: Math.max(64, Math.floor((width + 6) / 3))
-                            cellHeight: 48
+                            cellHeight: 40
                             boundsBehavior: Flickable.StopAtBounds
 
                             model: [
@@ -530,40 +530,6 @@ Item {
                         }
 
 
-                        // Notificaciones de MINATO (opt-in)
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: 1
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Notificaciones de MINATO"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Reemplaza a las de Plasma"; color: Theme.textMuted; font.pixelSize: 10 }
-                            }
-                            Item { Layout.fillWidth: true }
-                            Rectangle {
-                                Layout.preferredWidth: 42; Layout.preferredHeight: 22
-                                implicitWidth: 42; implicitHeight: 22
-                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-                                radius: 11
-                                color: root.notificationsEnabled ? Theme.accent : "#161C30"
-                                border.width: 1; border.color: root.notificationsEnabled ? Theme.accent : "#26FFFFFF"
-                                Rectangle {
-                                    width: 16; height: 16; radius: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: root.notificationsEnabled ? 22 : 3
-                                    color: "#FFFFFF"
-                                    Behavior on x { NumberAnimation { duration: 140 } }
-                                }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.setNotificationsEnabled(!root.notificationsEnabled)
-                                }
-                            }
-                        }
-
                         // OSD de MINATO (opt-in)
                         RowLayout {
                             Layout.fillWidth: true
@@ -594,6 +560,40 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.setOsdEnabled(!root.osdEnabled)
+                                }
+                            }
+                        }
+
+                        // Historial del portapapeles (opt-in, privacidad)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 1
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Historial del portapapeles"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Buscar textos copiados (solo local)"; color: Theme.textMuted; font.pixelSize: 10 }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredWidth: 42; Layout.preferredHeight: 22
+                                implicitWidth: 42; implicitHeight: 22
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                radius: 11
+                                color: root.clipboardHistoryEnabled ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.clipboardHistoryEnabled ? Theme.accent : "#26FFFFFF"
+                                Rectangle {
+                                    width: 16; height: 16; radius: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.clipboardHistoryEnabled ? 22 : 3
+                                    color: "#FFFFFF"
+                                    Behavior on x { NumberAnimation { duration: 140 } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setClipboardHistoryEnabled(!root.clipboardHistoryEnabled)
                                 }
                             }
                         }

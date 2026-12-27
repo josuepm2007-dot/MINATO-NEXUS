@@ -18,6 +18,15 @@ listan abajo, cada una con su forma de desactivarla.
   el catálogo de aplicaciones generado en `~/.cache/minato-nexus/` y
   el log en `~/.local/state/minato-nexus/` (respetando las variables
   XDG y los overrides `MINATO_*_HOME`).
+- **Historial del portapapeles** (solo si lo activas): apagado por
+  defecto. Si enciendes «Historial del portapapeles» en Ajustes, los
+  textos que copies se guardan (máx. 30, permisos 0600) en
+  `~/.cache/minato-nexus/clipboard-history.json`, solo en tu equipo,
+  para buscarlos desde el buscador universal. Riesgo honesto: si
+  copias una contraseña con el historial activo, quedará guardada ahí
+  hasta que limpies el historial (buscador → «limpiar portapapeles»)
+  o apagues el toggle. Copiar una entrada de vuelta va por stdin a
+  `wl-copy`, nunca como argumento de proceso.
 - **Telemetría del sistema** (CPU, RAM, batería, red local, Bluetooth,
   reproductores MPRIS): se lee de herramientas locales (`/proc`,
   `nmcli`, `bluetoothctl`, `playerctl`, `wpctl`, …) y solo se muestra

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BatteryCharging,
   BatteryMedium,
-  BellOff,
   Bluetooth,
   Calendar as CalendarIcon,
   Camera,
@@ -53,8 +52,6 @@ interface OverviewTabProps {
   onToggleBt: () => void;
   airplaneOn: boolean;
   onToggleAirplane: () => void;
-  dndOn: boolean;
-  onToggleDnd: () => void;
   batteryPct: number | null;
   batteryCharging: boolean;
 }
@@ -176,8 +173,6 @@ export function OverviewTab({
   onToggleBt,
   airplaneOn,
   onToggleAirplane,
-  dndOn,
-  onToggleDnd,
   batteryPct,
   batteryCharging,
 }: OverviewTabProps) {
@@ -604,7 +599,7 @@ export function OverviewTab({
             </div>
           </div>
 
-          {/* Card 9: Controles rápidos Wi-Fi, Bluetooth, Modo avión y No molestar */}
+          {/* Card 9: Controles rápidos Wi-Fi, Bluetooth y Modo avión */}
           <div className="relative flex flex-1 min-h-[212px] flex-col justify-between gap-2 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
@@ -635,15 +630,6 @@ export function OverviewTab({
                 icon: <Plane className="h-4 w-4 text-[#2E9BFF]" />,
                 onToggle: onToggleAirplane,
                 onLabelClick: onToggleAirplane,
-              },
-              {
-                key: "dnd",
-                title: "No molestar",
-                sub: dndOn ? "Activado" : "Desactivado",
-                active: dndOn,
-                icon: <BellOff className="h-4 w-4 text-[#2E9BFF]" />,
-                onToggle: onToggleDnd,
-                onLabelClick: onToggleDnd,
               },
             ].map((tile) => (
               <div

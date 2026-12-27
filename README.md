@@ -98,7 +98,7 @@ MINATO-NEXUS/
   - **Brillo (`BrightnessTab.qml`)**: control de brillo por hardware (`qdbus6` / `brightnessctl`), presets de uso, atenuación extra y filtro de luz nocturna (`gammastep`).
   - **Wi-Fi (`WifiTab.qml`)**: escaneo/conexión con `nmcli`, filtros de banda (2.4 GHz / 5 GHz / guardadas), bóveda de contraseña guardada bajo demanda con generador QR integrado, test de velocidad/ping y redes ocultas.
   - **Bluetooth (`BluetoothTab.qml`)**: activación de radio, escaneo y emparejamiento (`bluetoothctl`), iconos vectoriales por tipo de dispositivo (`BtDeviceIcon.qml`) y gestión de perfiles/confianza.
-  - **Ajustes (`SettingsTab.qml`)**: modo no molestar, touchpad tap-to-click, esquema claro/oscuro de Plasma, selector de 11 wallpapers (`resources/wallpapers/`), auto-ocultar Dock/barra superior, fijar panel, notificaciones y OSD de MINATO (opt-in, ver abajo) y limpieza de caché/papelera.
+  - **Ajustes (`SettingsTab.qml`)**: modo no molestar, touchpad tap-to-click, esquema claro/oscuro de Plasma, selector de 11 wallpapers (`resources/wallpapers/`), auto-ocultar Dock/barra superior, fijar panel, OSD e historial del portapapeles de MINATO (opt-in, ver abajo) y limpieza de caché/papelera.
 - **Widgets y paneles reutilizables (`src/widgets/`, `src/dashboard/{CalendarPanel,SessionBar,IndependentPanel}.qml`, `src/modules/HomeTab.qml`)**: conservados y con rutas/imports actualizados para uso modular futuro o composición personalizada.
 
 ---
@@ -243,22 +243,41 @@ npm run build   # build de producción en dist/ (no se versiona)
 La demo usa datos de ejemplo genéricos y no necesita el catálogo de tu
 equipo ni ninguna configuración personal.
 
-### Notificaciones, buscador y OSD (esenciales)
+### Lanzador estilo Kickoff y OSD
 
-- **Buscador/lanzador**: botón ⌕ en la barra superior. Escribe para filtrar el
-  catálogo de aplicaciones (sin acentos), ↑↓ para elegir, Enter para abrir,
-  Esc para cerrar. Atajo global recomendado **Meta+Espacio**: en
-  *Preferencias del sistema → Atajos → Atajos personalizados* crea un atajo
-  de comando con `qs ipc call launcher toggle` (si tu Quickshell se llama
-  `quickshell`, usa ese binario; el comando debe ejecutarse con MINATO en
-  marcha). Sin atajo, el botón de la barra hace lo mismo.
-- **Notificaciones de MINATO** (toggle en Ajustes, **apagado por defecto**):
-  solo puede haber un servidor de notificaciones en la sesión. Apagado,
-  las muestra Plasma como siempre. Al activarlo, MINATO registra el suyo
-  (popups arriba a la derecha + historial con contador en la barra, «no
-  molestar» y limpiar todo) y Plasma deja de mostrarlas. Para volver,
-  apaga el toggle; si Plasma no retoma el servicio en unos segundos,
-  cierra sesión y vuelve a entrar (ver `docs/RECOVERY.md`).
+- **Lanzador**: botón Inicio del dock, botón ⌕ en la barra superior o
+  atajo global recomendado **Meta+Espacio** (en *Preferencias del
+  sistema → Atajos → Atajos personalizados* crea un atajo de comando
+  con `qs ipc call launcher toggle`; si tu Quickshell se llama
+  `quickshell`, usa ese binario, con MINATO en marcha). Como el menú
+  de KDE: tu avatar y nombre arriba con «Buscar...», columna de
+  **Favoritos**, **Todas las aplicaciones** y las categorías reales de
+  tus `.desktop` (Desarrollo, Gráficos, Internet, Juegos, Multimedia,
+  Oficina, Sistema, Utilidades…), rejilla de aplicaciones a la
+  derecha (clic abre; **clic derecho fija/quita del Dock**), pestaña
+  **Lugares** (Inicio, Descargas, Documentos, Imágenes, Música,
+  Vídeos) y acciones de sesión (Reposo, Reiniciar, Apagar, Sesión,
+  Bloquear; las destructivas piden confirmación con un segundo clic).
+- **Buscador universal**: al escribir, resultados por categorías:
+  **aplicaciones**, **Preferencias del sistema** (abre el módulo
+  correcto), **ventanas abiertas** (Enter las enfoca), **lugares**,
+  **portapapeles** (historial opt-in, ver abajo), **acciones y ayuda
+  de MINATO** (abrir pestañas, auto-ocultar barras/dock, OSD, detener
+  MINATO con confirmación, ayuda y README) y **calculadora** (escribe
+  `15*3` y Enter copia el resultado). ↑↓←→ para elegir, Enter para
+  abrir/copiar/ejecutar, Esc para cerrar. Prueba: `wifi`,
+  `portapapeles`, `ayuda`, `ventanas`, `15*3`.
+- **Notificaciones**: las muestra **Plasma**, como siempre; MINATO no
+  tiene servidor de notificaciones propio. Si quedara la bandera
+  antigua `~/.config/minato-nexus/notifications-enabled`, ya no hace
+  nada.
+- **Historial del portapapeles** (toggle en Ajustes, **apagado por
+  defecto** por privacidad): al activarlo, los textos que copies se
+  guardan (máx. 30) solo en `~/.cache/minato-nexus/clipboard-history.json`
+  para buscarlos y recopiarlos desde el lanzador; nada se sincroniza ni
+  sale del equipo. Ojo: si copias una contraseña con el historial
+  activo quedará guardada hasta que lo limpies (busca «limpiar
+  portapapeles» en el lanzador) o lo apagues. Ver `docs/PRIVACY.md`.
 - **OSD de MINATO** (toggle en Ajustes, **apagado por defecto**): aviso
   flotante al cambiar volumen/brillo. Plasma ya muestra el suyo, así que
   al activarlo conviene apagar el OSD de Plasma (*Preferencias del

@@ -5,8 +5,6 @@ import {
   Archive,
   BatteryCharging,
   BatteryMedium,
-  Bell,
-  BellOff,
   Calculator,
   Camera,
   Code2,
@@ -49,10 +47,6 @@ interface TopBarProps {
   wifiSsid: string;
   batteryPct: number | null;
   batteryCharging: boolean;
-  notificationsEnabled: boolean;
-  unreadNotifications: number;
-  dndOn: boolean;
-  onOpenNotifications: () => void;
   onOpenLauncher: () => void;
 }
 
@@ -72,7 +66,7 @@ export function AppGlyph({
   if (key.includes("konsole") || key.includes("terminal") || key.includes("xterm")) {
     return <Terminal className={className} />;
   }
-  if (key.includes("vscode") || key.includes("code")) return <Code2 className={className} />;
+  if (key.includes("vscode") || key.includes("code") || key.includes("kdevelop")) return <Code2 className={className} />;
   if (key.includes("dolphin")) return <FolderOpen className={className} />;
   if (key.includes("kate") || key.includes("kwrite")) return <FileEdit className={className} />;
   if (key.includes("systemsettings") || key.includes("preferences-system") || key.includes("kvantum") || key.includes("driver")) {
@@ -89,9 +83,9 @@ export function AppGlyph({
     return <Image className={className} />;
   }
   if (key.includes("haruna")) return <Video className={className} />;
-  if (key.includes("inkscape")) return <PenTool className={className} />;
+  if (key.includes("inkscape") || key.includes("krita")) return <PenTool className={className} />;
   if (key.includes("spectacle")) return <Camera className={className} />;
-  if (key.includes("kcalc")) return <Calculator className={className} />;
+  if (key.includes("kcalc") || key.includes("kalgebra") || key.includes("cantor")) return <Calculator className={className} />;
   if (key.includes("kdeconnect")) return <Smartphone className={className} />;
   if (key.includes("libreoffice") || key.includes("okular")) return <FileText className={className} />;
   if (key.includes("thunderbird")) return <Mail className={className} />;
@@ -121,10 +115,6 @@ export function TopBar({
   wifiSsid,
   batteryPct,
   batteryCharging,
-  notificationsEnabled,
-  unreadNotifications,
-  dndOn,
-  onOpenNotifications,
   onOpenLauncher,
 }: TopBarProps) {
   const [clock, setClock] = useState(() => new Date());
@@ -290,38 +280,6 @@ export function TopBar({
           <Search className="h-4 w-4" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenNotifications}
-          aria-label={
-            notificationsEnabled
-              ? `Notificaciones${unreadNotifications > 0 ? `, ${unreadNotifications} sin leer` : ""}`
-              : "Notificaciones desactivadas"
-          }
-          title={
-            notificationsEnabled
-              ? dndOn
-                ? "Notificaciones (No molestar activo)"
-                : "Notificaciones"
-              : "Notificaciones desactivadas (actívalas en Ajustes)"
-          }
-          className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border bg-[#161C30]/40 transition ${
-            notificationsEnabled
-              ? "border-white/12 text-[#C3CCDC] hover:border-[#BF6BFF]/60 hover:text-[#BF6BFF]"
-              : "border-white/8 text-[#9AA7BE] hover:border-[#BF6BFF]/40 hover:text-[#C3CCDC]"
-          }`}
-        >
-          {notificationsEnabled && !dndOn ? (
-            <Bell className="h-4 w-4" />
-          ) : (
-            <BellOff className="h-4 w-4" />
-          )}
-          {unreadNotifications > 0 && (
-            <span className="font-mono-tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF4D7E] px-0.5 text-[10px] font-bold leading-none text-white">
-              {unreadNotifications > 9 ? "9+" : unreadNotifications}
-            </span>
-          )}
-        </button>
 
         <time className="font-mono-tabular whitespace-nowrap text-[13px] font-semibold text-[#F4F7FB]">
           {formattedDate} · <span className="neon-text-electric">{formattedTime}</span>

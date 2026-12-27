@@ -781,11 +781,12 @@ def check_service_layer_rules():
     expected_services = {
         "BarService.qml",
         "BluetoothService.qml",
+        "ClipboardService.qml",
         "DisplayService.qml",
         "DockService.qml",
         "MediaService.qml",
         "NetworkService.qml",
-        "NotificationService.qml",
+        "LauncherService.qml",
         "OsdService.qml",
         "SessionService.qml",
         "SettingsService.qml",
@@ -812,23 +813,52 @@ def check_service_layer_rules():
 
 
 def check_essentials_rules():
-    """Esenciales: notificaciones/OSD opt-in y buscador con IPC.
+    """Lanzador Kickoff + OSD opt-in; sin notificaciones de MINATO.
 
-    El servidor de notificaciones y el OSD pelean con los de Plasma,
-    así que deben nacer apagados y depender de su bandera; el
-    buscador se abre por IPC para el atajo global de KWin.
+    Josué pidió quitar las notificaciones propias: Plasma es el
+    único servidor. El OSD pelea con el de Plasma, así que nace
+    apagado tras su bandera; el lanzador se abre por IPC para el
+    atajo global de KWin y usa las categorías del catálogo.
     """
-    notif = (ROOT / "src" / "services" / "NotificationService.qml").read_text(encoding="utf-8")
-    if "NotificationServer" not in notif or "notifications-enabled" not in notif:
-        errors.append("Esenciales: NotificationService debe usar NotificationServer tras la bandera notifications-enabled")
-    if "active: root.enabled" not in notif:
-        errors.append("Esenciales: el servidor de notificaciones solo debe existir con el opt-in (Loader active: root.enabled)")
+    if (ROOT / "src" / "services" / "NotificationService.qml").exists():
+        errors.append("Esenciales: no debe existir NotificationService (las notificaciones son de Plasma)")
+    for rel in ("src/dashboard/Essentials.qml", "src/dashboard/Bar.qml",
+                "src/modules/SettingsTab.qml", "src/services/SettingsService.qml"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        if "notificationsEnabled" in text or "NotificationServer" in text:
+            errors.append(f"Esenciales: {rel} no debe referenciar notificaciones de MINATO")
     osd = (ROOT / "src" / "services" / "OsdService.qml").read_text(encoding="utf-8")
     if "osd-enabled" not in osd or "root.enabled" not in osd:
         errors.append("Esenciales: OsdService debe depender de la bandera osd-enabled (apagado por defecto)")
     ess = (ROOT / "src" / "dashboard" / "Essentials.qml").read_text(encoding="utf-8")
     if "IpcHandler" not in ess or 'target: "launcher"' not in ess:
-        errors.append("Esenciales: el buscador debe exponerse por IPC (target launcher)")
+        errors.append("Esenciales: el lanzador debe exponerse por IPC (target launcher)")
+    for token in ("Favoritos", "Todas las aplicaciones", "Lugares",
+                  "Preferencias del sistema", "Ventanas"):
+        if token not in ess:
+            errors.append(f"Lanzador Kickoff: Essentials debe incluir «{token}»")
+    dock_svc = (ROOT / "src" / "services" / "DockService.qml").read_text(encoding="utf-8")
+    if "categories" not in dock_svc or "categoryParts" not in dock_svc:
+        errors.append("Lanzador Kickoff: DockService debe conservar las categorías .desktop del catálogo")
+    launcher_svc = (ROOT / "src" / "services" / "LauncherService.qml").read_text(encoding="utf-8")
+    for token in ("userName", "places", "windows", "openSettingsModule", "focusWindow"):
+        if token not in launcher_svc:
+            errors.append(f"Lanzador Kickoff: LauncherService debe exponer {token}")
+    # Buscador universal: portapapeles opt-in y copia por stdin.
+    clip = (ROOT / "src" / "services" / "ClipboardService.qml").read_text(encoding="utf-8")
+    if "clipboard-history-enabled" not in clip or "root.enabled" not in clip:
+        errors.append("Buscador universal: ClipboardService debe depender de la bandera clipboard-history-enabled (apagado por defecto)")
+    if "wl-paste" not in clip or "--watch" not in clip:
+        errors.append("Buscador universal: la captura debe usar wl-paste --watch solo con el opt-in")
+    if "stdinEnabled: true" not in clip:
+        errors.append("Buscador universal: copiar una entrada debe ir por stdin, nunca por argv")
+    helper = ROOT / "scripts" / "system" / "clipboard-history.py"
+    if not helper.is_file():
+        errors.append("Buscador universal: falta scripts/system/clipboard-history.py")
+    else:
+        htext = helper.read_text(encoding="utf-8")
+        if "MAX_ENTRIES = 30" not in htext or "0o600" not in htext:
+            errors.append("Buscador universal: el historial debe caparse a 30 y guardarse 0600")
 
 
 def check_portability_rules():

@@ -140,7 +140,7 @@ const EXAMPLE_CATALOG_APPS: RawConfigApp[] = [
   ...EXAMPLE_PINNED_APPS,
   { name: "Discover", genericName: "Tienda de aplicaciones", icon: "plasmadiscover", command: ["plasma-discover"], desktopId: "org.kde.discover", wmClass: "plasma-discover", categories: ["Sistema"] },
   { name: "Elisa", genericName: "Reproductor de música", icon: "elisa", command: ["elisa"], desktopId: "org.kde.elisa", wmClass: "elisa", categories: ["Multimedia"] },
-  { name: "Gwenview", genericName: "Visor de imágenes", icon: "gwenview", command: ["gwenview"], desktopId: "org.kde.gwenview", wmClass: "gwenview", categories: ["Multimedia"] },
+  { name: "Gwenview", genericName: "Visor de imágenes", icon: "gwenview", command: ["gwenview"], desktopId: "org.kde.gwenview", wmClass: "gwenview", categories: ["Gráficos"] },
   { name: "Haruna", genericName: "Reproductor de video", icon: "haruna", command: ["haruna"], desktopId: "org.kde.haruna", wmClass: "haruna", categories: ["Multimedia"] },
   { name: "Ark", genericName: "Archivador", icon: "ark", command: ["ark"], desktopId: "org.kde.ark", wmClass: "ark", categories: ["Utilidades"] },
   { name: "KCalc", genericName: "Calculadora", icon: "kcalc", command: ["kcalc"], desktopId: "org.kde.kcalc", wmClass: "kcalc", categories: ["Utilidades"] },
@@ -150,6 +150,15 @@ const EXAMPLE_CATALOG_APPS: RawConfigApp[] = [
   { name: "KDE Connect", genericName: "Integración con el teléfono", icon: "kdeconnect", command: ["kdeconnect-app"], desktopId: "org.kde.kdeconnect.app", wmClass: "kdeconnect-app", categories: ["Internet"] },
   { name: "Monitor del sistema", genericName: "Procesos y recursos", icon: "plasma-systemmonitor", command: ["plasma-systemmonitor"], desktopId: "org.kde.plasma-systemmonitor", wmClass: "plasma-systemmonitor", categories: ["Sistema"] },
   { name: "KRunner", genericName: "Lanzador rápido", icon: "krunner", command: ["krunner"], desktopId: "org.kde.krunner", wmClass: "krunner", categories: ["Sistema"] },
+  { name: "Krita", genericName: "Pintura digital", icon: "krita", command: ["krita"], desktopId: "org.kde.krita", wmClass: "krita", categories: ["Gráficos"] },
+  { name: "KAlgebra", genericName: "Calculadora gráfica", icon: "kalgebra", command: ["kalgebra"], desktopId: "org.kde.kalgebra", wmClass: "kalgebra", categories: ["Ciencia y matemáticas"] },
+  { name: "Cantor", genericName: "Matemáticas avanzadas", icon: "cantor", command: ["cantor"], desktopId: "org.kde.cantor", wmClass: "cantor", categories: ["Ciencia y matemáticas"] },
+  { name: "KMines", genericName: "Buscaminas", icon: "kmines", command: ["kmines"], desktopId: "org.kde.kmines", wmClass: "kmines", categories: ["Juegos"] },
+  { name: "KPatience", genericName: "Solitarios de cartas", icon: "kpat", command: ["kpat"], desktopId: "org.kde.kpat", wmClass: "kpat", categories: ["Juegos"] },
+  { name: "LibreOffice Writer", genericName: "Procesador de textos", icon: "libreoffice-writer", command: ["libreoffice", "--writer"], desktopId: "libreoffice-writer", wmClass: "libreoffice-writer", categories: ["Oficina"] },
+  { name: "Thunderbird", genericName: "Correo electrónico", icon: "thunderbird", command: ["thunderbird"], desktopId: "thunderbird", wmClass: "thunderbird", categories: ["Internet"] },
+  { name: "KDevelop", genericName: "Entorno de desarrollo", icon: "kdevelop", command: ["kdevelop"], desktopId: "org.kde.kdevelop", wmClass: "kdevelop", categories: ["Desarrollo"] },
+  { name: "Ayuda de KDE", genericName: "Manuales y ayuda", icon: "help-browser", command: ["khelpcenter"], desktopId: "org.kde.khelpcenter", wmClass: "khelpcenter", categories: ["Ayuda"] },
 ];
 
 export const INITIAL_PINNED_APPS: DockAppItem[] = EXAMPLE_PINNED_APPS.map((item, idx) =>
