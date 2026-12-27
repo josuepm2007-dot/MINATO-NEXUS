@@ -751,6 +751,7 @@ def check_service_layer_rules():
         "src/dashboard/MainDashboard.qml",
         "src/dashboard/SessionBar.qml",
         "src/dashboard/CalendarPanel.qml",
+        "src/dashboard/Essentials.qml",
     ]
     forbidden_in_view = [
         ("Process directo", re.compile(r"^\s*Process\s*\{", re.M)),
@@ -784,6 +785,8 @@ def check_service_layer_rules():
         "DockService.qml",
         "MediaService.qml",
         "NetworkService.qml",
+        "NotificationService.qml",
+        "OsdService.qml",
         "SessionService.qml",
         "SettingsService.qml",
         "SystemService.qml",
@@ -806,6 +809,26 @@ def check_service_layer_rules():
                     f"Capa de servicios (Fase 5): {label} en {rel}; "
                     "los servicios no pintan ni conocen la UI"
                 )
+
+
+def check_essentials_rules():
+    """Esenciales: notificaciones/OSD opt-in y buscador con IPC.
+
+    El servidor de notificaciones y el OSD pelean con los de Plasma,
+    así que deben nacer apagados y depender de su bandera; el
+    buscador se abre por IPC para el atajo global de KWin.
+    """
+    notif = (ROOT / "src" / "services" / "NotificationService.qml").read_text(encoding="utf-8")
+    if "NotificationServer" not in notif or "notifications-enabled" not in notif:
+        errors.append("Esenciales: NotificationService debe usar NotificationServer tras la bandera notifications-enabled")
+    if "active: root.enabled" not in notif:
+        errors.append("Esenciales: el servidor de notificaciones solo debe existir con el opt-in (Loader active: root.enabled)")
+    osd = (ROOT / "src" / "services" / "OsdService.qml").read_text(encoding="utf-8")
+    if "osd-enabled" not in osd or "root.enabled" not in osd:
+        errors.append("Esenciales: OsdService debe depender de la bandera osd-enabled (apagado por defecto)")
+    ess = (ROOT / "src" / "dashboard" / "Essentials.qml").read_text(encoding="utf-8")
+    if "IpcHandler" not in ess or 'target: "launcher"' not in ess:
+        errors.append("Esenciales: el buscador debe exponerse por IPC (target launcher)")
 
 
 def check_portability_rules():
@@ -973,6 +996,7 @@ def main():
     check_design_tokens_sync()
     check_architecture_rules()
     check_service_layer_rules()
+    check_essentials_rules()
     check_portability_rules()
     check_presentation_rules()
     check_release_rules()

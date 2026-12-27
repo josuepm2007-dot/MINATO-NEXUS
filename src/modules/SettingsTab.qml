@@ -27,6 +27,8 @@ Item {
     property alias dockAutoHide: cfg.dockAutoHide
     property alias barAutoHide: cfg.barAutoHide
     property alias dashboardPinned: cfg.dashboardPinned
+    property alias notificationsEnabled: cfg.notificationsEnabled
+    property alias osdEnabled: cfg.osdEnabled
 
     // La selección se marca aquí y el comando lo ejecuta cfg, en ese orden.
     function applyWallpaperFile(fileName) {
@@ -45,6 +47,20 @@ Item {
     function setBarAutoHide(enabled) {
         cfg.setBarAutoHide(enabled)
         cfg.statusHint = enabled ? "Auto-ocultar barra superior activado" : "Auto-ocultar barra superior desactivado"
+    }
+
+    function setNotificationsEnabled(enabled) {
+        cfg.setNotificationsEnabled(enabled)
+        cfg.statusHint = enabled
+            ? "Notificaciones de MINATO activadas (Plasma deja de mostrarlas)"
+            : "Notificaciones de MINATO apagadas (vuelve Plasma)"
+    }
+
+    function setOsdEnabled(enabled) {
+        cfg.setOsdEnabled(enabled)
+        cfg.statusHint = enabled
+            ? "OSD de MINATO activado (apaga el de Plasma para no duplicar)"
+            : "OSD de MINATO apagado"
     }
 
     function setDashboardPinned(pinned) {
@@ -343,8 +359,8 @@ Item {
                         GridView {
                             id: wallGrid
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 82
-                            implicitHeight: 82
+                            Layout.preferredHeight: 52
+                            implicitHeight: 52
                             clip: true
                             cellWidth: Math.max(64, Math.floor((width + 6) / 3))
                             cellHeight: 48
@@ -509,6 +525,75 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.setDashboardPinned(!root.dashboardPinned)
+                                }
+                            }
+                        }
+
+
+                        // Notificaciones de MINATO (opt-in)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 1
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Notificaciones de MINATO"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Reemplaza a las de Plasma"; color: Theme.textMuted; font.pixelSize: 10 }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredWidth: 42; Layout.preferredHeight: 22
+                                implicitWidth: 42; implicitHeight: 22
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                radius: 11
+                                color: root.notificationsEnabled ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.notificationsEnabled ? Theme.accent : "#26FFFFFF"
+                                Rectangle {
+                                    width: 16; height: 16; radius: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.notificationsEnabled ? 22 : 3
+                                    color: "#FFFFFF"
+                                    Behavior on x { NumberAnimation { duration: 140 } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setNotificationsEnabled(!root.notificationsEnabled)
+                                }
+                            }
+                        }
+
+                        // OSD de MINATO (opt-in)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 1
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "OSD de MINATO"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Aviso al cambiar volumen/brillo"; color: Theme.textMuted; font.pixelSize: 10 }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredWidth: 42; Layout.preferredHeight: 22
+                                implicitWidth: 42; implicitHeight: 22
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                radius: 11
+                                color: root.osdEnabled ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.osdEnabled ? Theme.accent : "#26FFFFFF"
+                                Rectangle {
+                                    width: 16; height: 16; radius: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.osdEnabled ? 22 : 3
+                                    color: "#FFFFFF"
+                                    Behavior on x { NumberAnimation { duration: 140 } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setOsdEnabled(!root.osdEnabled)
                                 }
                             }
                         }

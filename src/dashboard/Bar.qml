@@ -672,7 +672,79 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                // 4. Fecha y hora en español
+                // 4. Buscador y notificaciones (Essentials)
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Rectangle {
+                        width: 26; height: 26; radius: 8
+                        color: searchMouse.containsMouse ? "#28FFFFFF" : "transparent"
+                        border.width: 1
+                        border.color: searchMouse.containsMouse ? "#552E9BFF" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "⌕"
+                            color: "#00E5FF"
+                            font.pixelSize: 16
+                        }
+                        MouseArea {
+                            id: searchMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: essentials.toggleLauncher()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 26; height: 26; radius: 8
+                        color: bellMouse.containsMouse || essentials.historyOpen ? "#28FFFFFF" : "transparent"
+                        border.width: 1
+                        border.color: bellMouse.containsMouse || essentials.historyOpen ? "#55BF6BFF" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "◔"
+                            color: essentials.doNotDisturb ? "#8B96AC" : "#BF6BFF"
+                            font.pixelSize: 15
+                        }
+                        Rectangle {
+                            visible: essentials.unreadCount > 0
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.topMargin: -3
+                            anchors.rightMargin: -3
+                            width: Math.max(14, badgeText.implicitWidth + 6)
+                            height: 14
+                            radius: 7
+                            color: "#FF4D7E"
+                            Text {
+                                id: badgeText
+                                anchors.centerIn: parent
+                                text: essentials.unreadCount > 9 ? "9+" : essentials.unreadCount
+                                color: "#FFFFFF"
+                                font.pixelSize: 9
+                                font.bold: true
+                            }
+                        }
+                        MouseArea {
+                            id: bellMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: essentials.toggleHistory()
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 1
+                    height: 14
+                    color: "#388B96AC"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                // 5. Fecha y hora en español
                 Text {
                     id: clockLabel
                     anchors.verticalCenter: parent.verticalCenter
@@ -687,5 +759,10 @@ PanelWindow {
 
     MainDashboard {
         id: mainDashboard
+    }
+
+    // Notificaciones, buscador y OSD (opt-in; ver Essentials.qml).
+    Essentials {
+        id: essentials
     }
 }

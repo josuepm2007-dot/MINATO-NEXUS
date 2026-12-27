@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ControlCenter } from "./components/ControlCenter";
+import {
+  LauncherOverlay,
+  MinatoNotification,
+  NotificationPanel,
+  NotificationPopups,
+  OsdOverlay,
+  OsdState,
+} from "./components/Essentials";
 import { DesktopWindows } from "./components/DesktopWindows";
 import { Dock } from "./components/Dock";
 import { TopBar } from "./components/TopBar";
@@ -47,6 +55,39 @@ function generateEphemeralKey(length = 12): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
+const INITIAL_NOTIFICATIONS: MinatoNotification[] = [
+  {
+    id: "ejemplo-kdeconnect",
+    app: "KDE Connect",
+    title: "Teléfono conectado",
+    body: "Tu teléfono está enlazado y listo para compartir archivos y portapapeles.",
+    timeLabel: "hace 5 min",
+    urgency: "normal",
+    actions: ["Ver dispositivo"],
+    read: false,
+  },
+  {
+    id: "ejemplo-discover",
+    app: "Discover",
+    title: "Actualizaciones disponibles",
+    body: "Hay 12 paquetes listos para actualizar en tu sistema.",
+    timeLabel: "hace 25 min",
+    urgency: "baja",
+    actions: ["Actualizar ahora", "Más tarde"],
+    read: false,
+  },
+  {
+    id: "ejemplo-bateria",
+    app: "Energía",
+    title: "Batería baja: 15%",
+    body: "Conecta el cargador para seguir trabajando sin interrupciones.",
+    timeLabel: "hace 1 h",
+    urgency: "critica",
+    actions: ["Ahorro de energía"],
+    read: false,
+  },
+];
+
 function loadPinnedApps(): DockAppItem[] {
   try {
     const raw = localStorage.getItem("minato-web-pinned-apps");
@@ -73,6 +114,14 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [notifications, setNotifications] =
+    useState<MinatoNotification[]>(INITIAL_NOTIFICATIONS);
+  const [popupIds, setPopupIds] = useState<string[]>([]);
+  const [notifPanelOpen, setNotifPanelOpen] = useState(false);
+  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [osd, setOsd] = useState<OsdState | null>(null);
+  const [osdVisible, setOsdVisible] = useState(false);
+  const osdTimerRef = useRef<number | null>(null);
 
   const [pinnedApps, setPinnedApps] = useState<DockAppItem[]>(loadPinnedApps);
   const [windows, setWindows] = useState<DesktopWindowState[]>([]);
@@ -105,6 +154,8 @@ export function App() {
       const savedPin = localStorage.getItem("minato-web-pinned");
       const savedHide = localStorage.getItem("minato-web-dock-autohide");
       const savedBarHide = localStorage.getItem("minato-web-bar-autohide");
+      const savedNotifications = localStorage.getItem("minato-web-notifications");
+      const savedOsd = localStorage.getItem("minato-web-osd");
       return {
         energyProfile: "balanced",
         refreshRateHz: 60,
@@ -116,6 +167,8 @@ export function App() {
         dockAutoHide: savedHide === "1",
         barAutoHide: savedBarHide === "1",
         panelPinned: savedPin === "1",
+        notificationsEnabled: savedNotifications === "1",
+        osdEnabled: savedOsd === "1",
         wallpaper: savedWall || "wp_azul.jpg",
       };
     } catch {
@@ -130,6 +183,8 @@ export function App() {
         dockAutoHide: false,
         barAutoHide: false,
         panelPinned: false,
+        notificationsEnabled: false,
+        osdEnabled: false,
         wallpaper: "wp_azul.jpg",
       };
     }
@@ -306,8 +361,15 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (drawerOpen) {
+      if (e.ctrlKey && e.code === "Space") {
+        e.preventDefault();
+        setLauncherOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        if (launcherOpen) {
+          setLauncherOpen(false);
+        } else if (notifPanelOpen) {
+          setNotifPanelOpen(false);
+        } else if (drawerOpen) {
           setDrawerOpen(false);
         } else if (controlCenterOpen && !settings.panelPinned) {
           setControlCenterOpen(false);
@@ -325,7 +387,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, controlCenterOpen, settings.panelPinned, activeTab]);
+  }, [drawerOpen, controlCenterOpen, settings.panelPinned, activeTab, launcherOpen, notifPanelOpen]);
 
   const recordTrackPlay = (idx: number) => {
     const t = INITIAL_TRACKS[idx];
@@ -436,6 +498,22 @@ export function App() {
   };
 
   const updateSettings = (patch: Partial<SystemSettingsState>) => {
+    if (patch.notificationsEnabled === true && !settings.notificationsEnabled) {
+      const welcome: MinatoNotification = {
+        id: `minato-bienvenida-${Date.now()}`,
+        app: "MINATO",
+        title: "Notificaciones activadas",
+        body: "Así se verán los avisos de MINATO en tu escritorio.",
+        timeLabel: "ahora",
+        urgency: "normal",
+        actions: ["Entendido"],
+        read: false,
+      };
+      setNotifications((prev) => [welcome, ...prev]);
+      if (!dndOn) setPopupIds((prev) => [welcome.id, ...prev]);
+    } else if (patch.notificationsEnabled === false && settings.notificationsEnabled) {
+      setPopupIds([]);
+    }
     setSettings((prev) => {
       const next = { ...prev, ...patch };
       try {
@@ -443,6 +521,8 @@ export function App() {
         localStorage.setItem("minato-web-pinned", next.panelPinned ? "1" : "0");
         localStorage.setItem("minato-web-dock-autohide", next.dockAutoHide ? "1" : "0");
         localStorage.setItem("minato-web-bar-autohide", next.barAutoHide ? "1" : "0");
+        localStorage.setItem("minato-web-notifications", next.notificationsEnabled ? "1" : "0");
+        localStorage.setItem("minato-web-osd", next.osdEnabled ? "1" : "0");
       } catch {
         // Ignore storage error
       }
@@ -470,6 +550,83 @@ export function App() {
       return next;
     });
   };
+
+  /* --- Esenciales: notificaciones, lanzador y OSD --- */
+  const dismissPopup = useCallback((id: string) => {
+    setPopupIds((prev) => prev.filter((x) => x !== id));
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  }, []);
+
+  const handleNotificationAction = useCallback((id: string) => {
+    setPopupIds((prev) => prev.filter((x) => x !== id));
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  const removeNotification = useCallback((id: string) => {
+    setPopupIds((prev) => prev.filter((x) => x !== id));
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  const toggleDnd = () => {
+    if (!dndOn) setPopupIds([]);
+    setDndOn((d) => !d);
+  };
+
+  const openNotificationPanel = () => {
+    setNotifPanelOpen((prev) => {
+      if (!prev) {
+        setPopupIds([]);
+        setNotifications((items) => items.map((n) => ({ ...n, read: true })));
+      }
+      return !prev;
+    });
+  };
+
+  const unreadNotifications = notifications.filter((n) => !n.read).length;
+  const popupNotifications =
+    settings.notificationsEnabled && !dndOn
+      ? notifications.filter((n) => popupIds.includes(n.id))
+      : [];
+
+  // Si las notificaciones ya estaban activadas al cargar, muestra un aviso de ejemplo.
+  const mountPopupShownRef = useRef(false);
+  useEffect(() => {
+    if (mountPopupShownRef.current) return;
+    mountPopupShownRef.current = true;
+    if (settings.notificationsEnabled && INITIAL_NOTIFICATIONS.length > 0) {
+      setPopupIds([INITIAL_NOTIFICATIONS[0].id]);
+    }
+    // Solo al montar: settings inicial ya trae lo persistido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // OSD: detecta cambios de volumen/brillo comparando con el valor previo
+  // (nunca al montar ni al encender el toggle).
+  const osdBrightness = display.target === "hdmi" ? display.extBrightness : display.brightness;
+  const osdPrevRef = useRef<{ volume: number; muted: boolean; brightness: number } | null>(null);
+  useEffect(() => {
+    const prev = osdPrevRef.current;
+    osdPrevRef.current = { volume, muted, brightness: osdBrightness };
+    if (!prev || !settings.osdEnabled) return;
+    let next: OsdState | null = null;
+    if (prev.volume !== volume || prev.muted !== muted) {
+      next = { kind: "volume", value: volume, muted };
+    } else if (prev.brightness !== osdBrightness) {
+      next = { kind: "brightness", value: osdBrightness };
+    }
+    if (!next) return;
+    setOsd(next);
+    setOsdVisible(true);
+    if (osdTimerRef.current !== null) window.clearTimeout(osdTimerRef.current);
+    osdTimerRef.current = window.setTimeout(() => setOsdVisible(false), 1400);
+  }, [volume, muted, osdBrightness, settings.osdEnabled]);
+
+  useEffect(
+    () => () => {
+      if (osdTimerRef.current !== null) window.clearTimeout(osdTimerRef.current);
+    },
+    []
+  );
 
   const dolphinApp = useMemo(
     () =>
@@ -548,6 +705,11 @@ export function App() {
         wifiSsid={airplaneOn ? "Modo avión" : (connectedSsid ?? "Desconectado")}
         batteryPct={batteryPct}
         batteryCharging={batteryCharging}
+        notificationsEnabled={settings.notificationsEnabled}
+        unreadNotifications={unreadNotifications}
+        dndOn={dndOn}
+        onOpenNotifications={openNotificationPanel}
+        onOpenLauncher={() => setLauncherOpen(true)}
       />
 
       <ControlCenter
@@ -622,7 +784,7 @@ export function App() {
             airplaneOn={airplaneOn}
             onToggleAirplane={toggleAirplane}
             dndOn={dndOn}
-            onToggleDnd={() => setDndOn((d) => !d)}
+            onToggleDnd={toggleDnd}
             batteryPct={batteryPct}
             batteryCharging={batteryCharging}
           />
@@ -982,6 +1144,36 @@ export function App() {
         onPinApp={handlePinApp}
         onUnpinApp={handleUnpinApp}
       />
+
+      <NotificationPopups
+        items={popupNotifications}
+        onDismiss={dismissPopup}
+        onAction={handleNotificationAction}
+      />
+      <NotificationPanel
+        open={notifPanelOpen}
+        enabled={settings.notificationsEnabled}
+        items={notifications}
+        dndOn={dndOn}
+        onToggleDnd={toggleDnd}
+        onClearAll={() => {
+          setNotifications([]);
+          setPopupIds([]);
+        }}
+        onRemove={removeNotification}
+        onAction={handleNotificationAction}
+        onClose={() => setNotifPanelOpen(false)}
+      />
+      <LauncherOverlay
+        open={launcherOpen}
+        apps={APP_CATALOG}
+        onClose={() => setLauncherOpen(false)}
+        onLaunch={(app) => {
+          setLauncherOpen(false);
+          launchApp(app);
+        }}
+      />
+      <OsdOverlay osd={osd} visible={osdVisible} />
     </div>
   );
 }

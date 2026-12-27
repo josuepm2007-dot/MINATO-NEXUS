@@ -51,7 +51,7 @@ MINATO-NEXUS/
 │   ├── components/           # Componentes UI reutilizables (GlassPanel, BtDeviceIcon)
 │   ├── dashboard/            # Ventanas principales (Bar, Dock, MainDashboard, CalendarPanel, SessionBar, IndependentPanel)
 │   ├── modules/              # Pestañas del Centro de Control (OverviewTab, MusicTab, BrightnessTab, WifiTab, BluetoothTab, SettingsTab, HomeTab)
-│   ├── services/             # Capa de servicios (Fase 5): 9 servicios sin UI que hablan con el sistema
+│   ├── services/             # Capa de servicios (Fase 5): 11 servicios sin UI que hablan con el sistema
 │   └── widgets/              # Widgets modulares independientes (inactivos hoy, inventario Fase 3)
 ├── scripts/
 │   ├── system/               # monitor.sh, user-config.py, check-dependencies.sh, install/uninstall-autostart.sh, plantilla .service
@@ -98,7 +98,7 @@ MINATO-NEXUS/
   - **Brillo (`BrightnessTab.qml`)**: control de brillo por hardware (`qdbus6` / `brightnessctl`), presets de uso, atenuación extra y filtro de luz nocturna (`gammastep`).
   - **Wi-Fi (`WifiTab.qml`)**: escaneo/conexión con `nmcli`, filtros de banda (2.4 GHz / 5 GHz / guardadas), bóveda de contraseña guardada bajo demanda con generador QR integrado, test de velocidad/ping y redes ocultas.
   - **Bluetooth (`BluetoothTab.qml`)**: activación de radio, escaneo y emparejamiento (`bluetoothctl`), iconos vectoriales por tipo de dispositivo (`BtDeviceIcon.qml`) y gestión de perfiles/confianza.
-  - **Ajustes (`SettingsTab.qml`)**: modo no molestar, touchpad tap-to-click, esquema claro/oscuro de Plasma, selector de 11 wallpapers (`resources/wallpapers/`), auto-ocultar Dock, fijar panel y limpieza de caché/papelera.
+  - **Ajustes (`SettingsTab.qml`)**: modo no molestar, touchpad tap-to-click, esquema claro/oscuro de Plasma, selector de 11 wallpapers (`resources/wallpapers/`), auto-ocultar Dock/barra superior, fijar panel, notificaciones y OSD de MINATO (opt-in, ver abajo) y limpieza de caché/papelera.
 - **Widgets y paneles reutilizables (`src/widgets/`, `src/dashboard/{CalendarPanel,SessionBar,IndependentPanel}.qml`, `src/modules/HomeTab.qml`)**: conservados y con rutas/imports actualizados para uso modular futuro o composición personalizada.
 
 ---
@@ -242,6 +242,28 @@ npm run build   # build de producción en dist/ (no se versiona)
 
 La demo usa datos de ejemplo genéricos y no necesita el catálogo de tu
 equipo ni ninguna configuración personal.
+
+### Notificaciones, buscador y OSD (esenciales)
+
+- **Buscador/lanzador**: botón ⌕ en la barra superior. Escribe para filtrar el
+  catálogo de aplicaciones (sin acentos), ↑↓ para elegir, Enter para abrir,
+  Esc para cerrar. Atajo global recomendado **Meta+Espacio**: en
+  *Preferencias del sistema → Atajos → Atajos personalizados* crea un atajo
+  de comando con `qs ipc call launcher toggle` (si tu Quickshell se llama
+  `quickshell`, usa ese binario; el comando debe ejecutarse con MINATO en
+  marcha). Sin atajo, el botón de la barra hace lo mismo.
+- **Notificaciones de MINATO** (toggle en Ajustes, **apagado por defecto**):
+  solo puede haber un servidor de notificaciones en la sesión. Apagado,
+  las muestra Plasma como siempre. Al activarlo, MINATO registra el suyo
+  (popups arriba a la derecha + historial con contador en la barra, «no
+  molestar» y limpiar todo) y Plasma deja de mostrarlas. Para volver,
+  apaga el toggle; si Plasma no retoma el servicio en unos segundos,
+  cierra sesión y vuelve a entrar (ver `docs/RECOVERY.md`).
+- **OSD de MINATO** (toggle en Ajustes, **apagado por defecto**): aviso
+  flotante al cambiar volumen/brillo. Plasma ya muestra el suyo, así que
+  al activarlo conviene apagar el OSD de Plasma (*Preferencias del
+  sistema → Notificaciones*, desactiva el aviso en pantalla de
+  volumen/brillo) para no ver doble aviso.
 
 ### Seguridad de contraseñas Wi-Fi
 

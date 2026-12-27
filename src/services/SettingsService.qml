@@ -69,6 +69,8 @@ Item {
     property bool darkMode: true
     property bool dockAutoHide: false
     property bool barAutoHide: false
+    property bool notificationsEnabled: false
+    property bool osdEnabled: false
     property bool dashboardPinned: false
     property string statusHint: ""
 
@@ -120,7 +122,9 @@ Item {
             "DOCKHIDE=0; { [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && DOCKHIDE=1; " +
             "PINNED=0; { [ -f \"$HOME/.config/minato-nexus/panel-pinned\" ] || [ -f \"$HOME/.config/minato-panel-pinned\" ]; } && PINNED=1; " +
             "BARHIDE=0; [ -f \"$HOME/.config/minato-nexus/bar-autohide\" ] && BARHIDE=1; " +
-            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES|$BARHIDE\""
+            "NOTIF=0; [ -f \"$HOME/.config/minato-nexus/notifications-enabled\" ] && NOTIF=1; " +
+            "OSD=0; [ -f \"$HOME/.config/minato-nexus/osd-enabled\" ] && OSD=1; " +
+            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES|$BARHIDE|$NOTIF|$OSD\""
         ]
         running: false
         stdout: SplitParser {
@@ -155,6 +159,10 @@ Item {
                             root.barAutoHide = nextBarHide
                             root.barAutoHideRead(nextBarHide)
                         }
+                    }
+                    if (p.length >= 15) {
+                        root.notificationsEnabled = (p[13] === "1")
+                        root.osdEnabled = (p[14] === "1")
                     }
                 }
             }
@@ -321,6 +329,30 @@ Item {
             enabled
                 ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/bar-autohide\""
                 : "rm -f \"$HOME/.config/minato-nexus/bar-autohide\""
+        ])
+    }
+
+    // Opt-in: apagados por defecto. Notificaciones: al encenderlo,
+    // MINATO registra el servidor y Plasma deja de mostrarlas (solo
+    // puede haber uno). OSD: al encenderlo conviene apagar el de
+    // Plasma para no ver doble aviso. Ver README/RECOVERY.
+    function setNotificationsEnabled(enabled) {
+        root.notificationsEnabled = enabled
+        Quickshell.execDetached([
+            "sh", "-c",
+            enabled
+                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/notifications-enabled\""
+                : "rm -f \"$HOME/.config/minato-nexus/notifications-enabled\""
+        ])
+    }
+
+    function setOsdEnabled(enabled) {
+        root.osdEnabled = enabled
+        Quickshell.execDetached([
+            "sh", "-c",
+            enabled
+                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/osd-enabled\""
+                : "rm -f \"$HOME/.config/minato-nexus/osd-enabled\""
         ])
     }
 

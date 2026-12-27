@@ -128,3 +128,16 @@ cd "$HOME/Desktop/MINATO-RESTAURADO"
 bash tests/validate.sh
 bash start-minato.sh --check
 ```
+
+## Notificaciones: volver a las de Plasma
+
+Si activaste «Notificaciones de MINATO» en Ajustes y quieres volver a
+las de Plasma: apaga el toggle (o borra la bandera
+`~/.config/minato-nexus/notifications-enabled` y reinicia MINATO con
+`bash start-minato.sh --stop && bash start-minato.sh`). MINATO libera
+el servidor de notificaciones; Plasma debería retomarlo solo en unos
+segundos. Si no aparecen notificaciones de ningún tipo, cierra sesión
+y vuelve a entrar: al iniciar, Plasma registra su servidor sin
+competencia. Lo mismo aplica al OSD: apaga «OSD de MINATO» y vuelve a
+activar el aviso en pantalla en *Preferencias del sistema →
+Notificaciones* si lo habías desactivado.
