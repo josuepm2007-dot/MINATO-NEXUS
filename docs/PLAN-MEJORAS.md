@@ -188,7 +188,7 @@ Detalle en `docs/ARCHITECTURE.md` §7.
 **Aceptación:** ninguna vista activa invoca comandos del sistema
 directamente (comprobado por validación); falta el arranque real en verde.
 
-## Fase 6 — Calidad invisible y presentación (hecha en local el 2026-12-27, pendiente aprobación de Josué y subida manual de las capturas)
+## Fase 6 — Calidad invisible y presentación (publicada en GitHub el 2026-12-27, aprobada por Josué; capturas del README pendientes de subida manual por Josué y `.github/workflows/ci.yml` pendiente de subida: la integración de GitHub no tiene permiso de workflows, así que el CI aún no corre en GitHub)
 
 **Objetivo:** que el repo demuestre el mismo nivel que la interfaz.
 
