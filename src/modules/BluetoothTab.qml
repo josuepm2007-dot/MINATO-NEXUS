@@ -94,14 +94,24 @@ Item {
                     spacing: 8
 
                     // Power Ring + Status Header
+                    // OJO: un ColumnLayout anidado NO se estira a todo el
+                    // ancho con Layout.fillWidth (queda con su ancho de
+                    // contenido, 174px = la píldora, pegado a la izquierda;
+                    // comprobado con runtime Qt y en el Plasma de Josué).
+                    // Por eso se centra el bloque entero con AlignHCenter:
+                    // anillo, título, estado y píldora ya se centran dentro
+                    // de él, así que todo queda en el centro de la tarjeta.
+                    // fillHeight:false porque un layout anidado lo trae en
+                    // true por defecto y competiría con el espaciador.
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
+                        Layout.alignment: Qt.AlignHCenter
                         spacing: 5
 
                         Rectangle {
-                            // Tamaño preferido explícito: con solo width/height
-                            // el layout no centraba el anillo (icono
-                            // descentrado visto en Plasma real).
+                            // Centrado dentro del bloque de cabecera (que a su
+                            // vez va centrado en la tarjeta, ver arriba).
                             Layout.alignment: Qt.AlignHCenter
                             Layout.fillWidth: false
                             Layout.preferredWidth: 84
