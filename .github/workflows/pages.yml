@@ -1,0 +1,68 @@
+# Publicación de la demo web en GitHub Pages (Fase 7).
+# Compila la demo con base /<repo>/ y la despliega como vitrina.
+# OJO: este archivo debe subirlo Josué manualmente (la integración de
+# GitHub de Muse no tiene permiso de workflows), igual que ci.yml.
+# Activación: Settings -> Pages -> Build and deployment -> Source:
+# "GitHub Actions". Ver docs/RELEASE-v0.1.0-alpha.md.
+name: GitHub Pages (demo web)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compilar demo web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build para GitHub Pages (base /<repo>/)
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto de Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Desplegar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar
+        id: deployment
+        uses: actions/deploy-pages@v4
