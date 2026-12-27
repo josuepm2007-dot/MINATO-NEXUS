@@ -9,10 +9,13 @@
    - `src/modules/`: vistas de pestaña del Centro de Control (`OverviewTab`, `MusicTab`, `BrightnessTab`, `WifiTab`, `BluetoothTab`, `SettingsTab`, más `HomeTab`).
    - `src/widgets/`: widgets autónomos reutilizables (`CalendarWidget`, `MediaPlayerWidget`, `NetworkWidget`, `SystemMonitorWidget`, `VolumeWidget`).
    - `resources/`: activos estáticos separados en `images/`, `wallpapers/` y el singleton `themes/Theme.qml`.
-   - `scripts/`: agrupados por dominio (`system/`, `network/`, `audio/`, `applications/`).
-   - `config/`: archivos JSON editables/generados por el usuario (`apps.json`, `apps-catalog.json`).
+   - `scripts/`: agrupados por dominio (`system/`, `network/`, `audio/`, `applications/`). Son la capa puente con el sistema: reciben argumentos simples (y secretos solo por stdin) y devuelven texto/JSON parseable.
+   - `config/`: `apps.json` es configuración versionada del Dock; `apps-catalog.json` es **generado por equipo** desde los `.desktop` locales, está en `.gitignore` y lo regeneran `start-minato.sh` (`dock-manager.py --ensure`) o el reescaneo del Dock.
+   - `web/`: **demo web oficial** en React + Vite del mismo diseño, con datos de ejemplo en `web/data/`. No se conecta al sistema; su soporte vive en la raíz (`index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`).
+   - `public/assets/aistudio/`: imágenes huérfanas heredadas de AI Studio, sin uso actual (Vite usa `resources/` como `publicDir`). Se conservan hasta decidir su destino; no añadas assets nuevos ahí.
+   - `tests/`: validación estática y funcional sin GUI (`validate.sh` + `validate_project.py`).
 
-> **Nota de organización**: No se crearon directorios vacíos artificiales (`src/services/`, `src/models/`, `resources/icons/`) porque los componentes actuales encapsulan su estado e invocaciones `Process` directamente en cada módulo QML y los iconos provienen del tema del sistema vía `Quickshell.iconPath(...)`.
+> **Nota de organización**: No se crearon directorios vacíos artificiales (`src/models/`, `resources/icons/`) porque los componentes actuales encapsulan su estado e invocaciones `Process` directamente en cada módulo QML y los iconos provienen del tema del sistema vía `Quickshell.iconPath(...)`. La capa `src/services/` está planificada por fases (sección 7), no creada vacía.
 
 ---
 
@@ -74,3 +77,65 @@ shell.qml
 | `BluetoothTab.qml` | `bluetoothctl`, `pactl`/`wpctl` | Gestión de radio, emparejamiento y audio BT |
 | `SettingsTab.qml` | `qdbus6`, `plasma-apply-wallpaperimage`, `plasma-apply-colorscheme`, `systemctl` | Configuración Plasma, fondos y mantenimiento |
 | `scripts/applications/dock-manager.py` | `python3` stdlib + archivos `.desktop` locales | Generación de `config/apps-catalog.json` |
+
+---
+
+## 5. Capas y flujo de datos
+
+```text
+Presentación QML (src/dashboard, src/modules, src/widgets, src/components)
+        │  Process / execDetached con argv simples; secretos SOLO por stdin
+        ▼
+Puente de scripts (scripts/system|network|audio|applications)
+        │  nmcli, bluetoothctl, playerctl, wpctl, qdbus6, /proc, .desktop…
+        ▼
+Sistema (KDE Plasma 6 / NetworkManager / PipeWire / systemd --user)
+
+Configuración: config/apps.json (versionada) · config/apps-catalog.json (generada)
+Recursos:      resources/themes (Theme.qml) · resources/images · resources/wallpapers
+Demo web:      web/ + index.html/package.json — independiente, sin acceso al sistema
+```
+
+Reglas de capa:
+
+1. La UI QML no incrusta lógica de sistema compleja: delega en un script puente por dominio y parsea su salida.
+2. **Ningún secreto viaja en argv** (es legible en `/proc/<pid>/cmdline`): contraseñas y claves van por stdin (`Process.write` → script → `nmcli --ask`). La validación lo comprueba.
+3. Los scripts puente no conocen la UI: entrada por argumentos/stdin, salida por stdout con códigos `OK`/`ERR:<motivo>` o JSON.
+4. Todo archivo generado por equipo (catálogo del Dock, `dist/`, `node_modules/`) va a `.gitignore` y debe poder regenerarse con un comando documentado.
+
+## 6. Dónde va cada cosa nueva
+
+| Si añades… | Va en… |
+|---|---|
+| Una pestaña del Centro de Control | `src/modules/<Nombre>Tab.qml` + registro en `MainDashboard.qml` |
+| Una ventana/panel de nivel superior | `src/dashboard/` |
+| Una pieza visual reutilizable sin estado de ventana | `src/components/` |
+| Un widget autónomo componible | `src/widgets/` |
+| Una llamada nueva al sistema | Script en `scripts/<dominio>/`, invocado desde QML |
+| Un color/medida compartido | `resources/themes/Theme.qml` (singleton) |
+| Una imagen de UI / fondo | `resources/images/` / `resources/wallpapers/` (con crédito si es de terceros) |
+| Configuración editable por el usuario | `config/` (versionada) o generada + `.gitignore` si depende del equipo |
+| Algo solo de la demo web | `web/` (nunca mezclar con el shell QML) |
+| Una regla que no debe romperse | `tests/validate_project.py` |
+
+Instalación: `scripts/system/minato-shell.service` es una **plantilla** con marcador de ruta; `install-autostart.sh` la renderiza con la ruta real (escape systemd, rutas con espacios incluidas), respalda la unidad previa y soporta `--dry-run`. `uninstall-autostart.sh` retira el autoarranque dejando respaldo. Ninguno toca `plasmashell`.
+
+## 7. Plan por fases: capa de servicios QML (pendiente, con runtime real)
+
+Hoy cada pestaña es un monolito (800–2.000 líneas) que mezcla UI, estado e invocaciones `Process`. Extraer servicios sin poder ejecutar Quickshell en este entorno sería reescribir a ciegas, así que se hará en el Kubuntu real, en este orden y validando tras cada paso:
+
+1. **Fase 1 — `src/services/SystemService.qml`** (singleton): telemetría de `monitor.sh` compartida por Bar/Overview/widgets, eliminando pollers duplicados.
+2. **Fase 2 — `src/services/NetworkService.qml`**: estado Wi-Fi/Bluetooth y conexión vía `wifi-connect.sh` (stdin), dejando `WifiTab`/`BluetoothTab` como vista.
+3. **Fase 3 — `src/services/MediaService.qml`**: MPRIS/playerctl y letras, compartido por MusicTab/Overview/MediaPlayerWidget.
+4. **Fase 4**: adelgazar cada pestaña a presentación pura y añadir `qmllint` a la validación/CI.
+
+Criterio de aceptación de cada fase: `tests/validate.sh` en verde, arranque gráfico en Plasma 6 Wayland sin errores de consola QML y misma UI/comportamiento visible.
+
+## 8. Validación
+
+```bash
+bash tests/validate.sh   # Bash, Python, JSON, QML, reglas M-02/M-03 y de arquitectura
+npm ci && npm run lint && npm run build   # demo web: typecheck + build
+```
+
+La carga QML en vivo (`quickshell -p .`, `qmllint`) requiere el equipo con Plasma 6; hasta entonces, los cambios QML deben ser pequeños, conservadores y cubiertos por la validación estática.

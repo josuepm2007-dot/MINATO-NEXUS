@@ -56,7 +56,13 @@ journalctl --user -u minato-shell.service -n 80 --no-pager
 
 ## 3. Desactivar autostart opcional de MINATO
 
-Si en algún momento habilitaste el servicio `systemd --user` en tu equipo real y deseas quitarlo:
+Si en algún momento habilitaste el servicio `systemd --user` en tu equipo real y deseas quitarlo, usa el desinstalador (desactiva el servicio y respalda la unidad con marca de tiempo antes de retirarla):
+
+```bash
+bash scripts/system/uninstall-autostart.sh
+```
+
+Equivalente manual:
 
 ```bash
 systemctl --user disable --now minato-shell.service

@@ -233,10 +233,13 @@ def check_required_files():
         "docs/AUDIT_REPORT.md",
         "docs/RECOVERY.md",
         "config/apps.json",
-        "config/apps-catalog.json",
+        # config/apps-catalog.json es generado por equipo: no se versiona.
+        "package.json",
+        "package-lock.json",
         "resources/themes/Theme.qml",
         "resources/themes/qmldir",
         "scripts/system/install-autostart.sh",
+        "scripts/system/uninstall-autostart.sh",
         "scripts/system/minato-shell.service",
         "scripts/system/monitor.sh",
         "scripts/system/stop-minato.sh",
@@ -558,6 +561,78 @@ def check_m03_dock_suite():
         errors.append(f"M-03 minato-action.sh con comando válido falló: rc={ok_act.returncode} out={ok_act.stdout.strip()} err={ok_act.stderr.strip()}")
 
 
+def check_architecture_rules():
+    """Reglas de arquitectura: secretos fuera de argv e instalador seguro."""
+    # Ningún script ni QML puede pasar una contraseña como argumento de proceso:
+    # argv es legible por cualquier usuario local vía /proc/<pid>/cmdline.
+    argv_secret_patterns = [
+        ("password como argumento shell", re.compile(r'\bpassword\s+"\$')),
+        ("psk como argumento shell", re.compile(r'wifi-sec\.psk\s+"\$')),
+        ("password en argv QML", re.compile(r'push\(\s*"password"\s*\)')),
+        ("secreto como $1 en shell -c", re.compile(r'printf[^"\n]*"\$1"[^"\n]*(?:wl-copy|xclip)')),
+    ]
+    code_files = [
+        *sorted((ROOT / "scripts").rglob("*.sh")),
+        *discover_qml_files(),
+    ]
+    for path in code_files:
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for idx, line in enumerate(text.splitlines(), 1):
+            for label, pat in argv_secret_patterns:
+                if pat.search(line):
+                    errors.append(f"Secreto en argv ({label}) en {rel}:{idx}")
+
+    wifi_connect = (ROOT / "scripts" / "network" / "wifi-connect.sh").read_text(encoding="utf-8")
+    if "read -r pass" not in wifi_connect or "--ask" not in wifi_connect:
+        errors.append("wifi-connect.sh debe leer la contraseña de stdin y usar nmcli --ask")
+
+    wifi_tab = (ROOT / "src" / "modules" / "WifiTab.qml").read_text(encoding="utf-8")
+    if "wifiConnectScript" not in wifi_tab or "stdinEnabled: true" not in wifi_tab:
+        errors.append("WifiTab.qml debe conectar vía wifi-connect.sh enviando el secreto por stdin")
+
+    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    if "config/apps-catalog.json" not in gitignore:
+        errors.append(".gitignore debe cubrir el catálogo generado config/apps-catalog.json")
+
+    template = (ROOT / "scripts" / "system" / "minato-shell.service").read_text(encoding="utf-8")
+    if "__MINATO_DIR__" not in template or "Desktop/MINATO" in template:
+        errors.append("minato-shell.service debe ser plantilla con __MINATO_DIR__, sin ruta personal fija")
+
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    # La contraseña como argumento extra debe rechazarse.
+    argv_pass = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "network" / "wifi-connect.sh"), "RedEjemplo", "clave-en-argv"],
+        input="",
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if argv_pass.returncode == 0 or "ERR:usage" not in argv_pass.stdout:
+        errors.append("wifi-connect.sh debe rechazar la contraseña pasada como argumento (ERR:usage)")
+
+    # El instalador en dry-run renderiza la unidad sin escribir ni usar systemctl.
+    dry = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "system" / "install-autostart.sh"), "--dry-run"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if dry.returncode != 0 or "__MINATO_DIR__" in dry.stdout or 'ExecStart="' not in dry.stdout:
+        errors.append(f"install-autostart.sh --dry-run no renderizó una unidad válida: rc={dry.returncode}")
+
+    undry = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "system" / "uninstall-autostart.sh"), "--dry-run"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if undry.returncode != 0 or "Dry-run" not in undry.stdout:
+        errors.append(f"uninstall-autostart.sh --dry-run falló: rc={undry.returncode}")
+
+
 def main():
     check_required_files()
     check_forbidden_artifacts()
@@ -568,6 +643,7 @@ def main():
     check_m02_security_and_regressions()
     check_functional_scripts()
     check_m03_dock_suite()
+    check_architecture_rules()
 
     if errors:
         print("FALLO EN VALIDACIÓN MINATO:")

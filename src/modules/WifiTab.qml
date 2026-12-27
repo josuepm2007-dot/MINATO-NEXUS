@@ -51,6 +51,9 @@ Item {
     property string hiddenPwd: ""
     property double lastInputMs: 0
 
+    // Puente de conexión: la contraseña viaja por stdin, nunca en argv.
+    readonly property string wifiConnectScript: Qt.resolvedUrl("../../scripts/network/wifi-connect.sh").toString().replace(/^file:\/\//, "")
+
     function markInput() {
         root.lastInputMs = Date.now()
     }
@@ -293,7 +296,24 @@ Item {
     Process {
         id: nmRunner
         property string lastError: ""
+        property string lastOutput: ""
+        // Secreto pendiente de enviar por stdin al arrancar (solo wifi-connect).
+        property string pendingSecret: ""
+        property bool hasPendingSecret: false
         running: false
+        stdinEnabled: true
+        onStarted: {
+            if (nmRunner.hasPendingSecret) {
+                nmRunner.write(nmRunner.pendingSecret + "\n")
+                nmRunner.pendingSecret = ""
+                nmRunner.hasPendingSecret = false
+            }
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                nmRunner.lastOutput = text.trim()
+            }
+        }
         stderr: StdioCollector {
             onStreamFinished: {
                 nmRunner.lastError = text.trim()
@@ -302,17 +322,37 @@ Item {
         onExited: (exitCode) => {
             root.scanning = false
             if (exitCode !== 0) {
+                var out = nmRunner.lastOutput
                 var low = nmRunner.lastError.toLowerCase()
-                if (low.indexOf("secrets") >= 0 || low.indexOf("password") >= 0 || low.indexOf("802-1x") >= 0 || low.indexOf("psk") >= 0) {
+                if (out.indexOf("ERR:password") >= 0 || low.indexOf("secrets") >= 0 || low.indexOf("password") >= 0 || low.indexOf("802-1x") >= 0 || low.indexOf("psk") >= 0) {
                     root.setBanner("Contraseña incorrecta o autenticación rechazada", "err")
-                } else if (low.indexOf("timeout") >= 0 || low.indexOf("timed out") >= 0) {
+                } else if (out.indexOf("ERR:timeout") >= 0 || low.indexOf("timeout") >= 0 || low.indexOf("timed out") >= 0) {
                     root.setBanner("Tiempo de espera agotado al conectar", "err")
                 } else {
                     root.setBanner("No se pudo completar la operación Wi-Fi (código " + exitCode + ")", "err")
                 }
             }
             nmRunner.lastError = ""
+            nmRunner.lastOutput = ""
             refreshAll()
+        }
+    }
+
+    // Copia un secreto al portapapeles por stdin, sin pasarlo como argumento.
+    Process {
+        id: clipboardWriter
+        property string pendingSecret: ""
+        running: false
+        stdinEnabled: true
+        command: [
+            "sh", "-c",
+            "IFS= read -r secret; " +
+            "printf '%s' \"$secret\" | wl-copy 2>/dev/null || " +
+            "printf '%s' \"$secret\" | xclip -selection clipboard 2>/dev/null || true"
+        ]
+        onStarted: {
+            clipboardWriter.write(clipboardWriter.pendingSecret + "\n")
+            clipboardWriter.pendingSecret = ""
         }
     }
 
@@ -554,16 +594,14 @@ Item {
             root.setBanner("Ingresa un nombre de red (SSID) válido", "err")
             return
         }
-        var cmd = ["nmcli", "--wait", "20", "device", "wifi", "connect", ssid]
-        if (pwd && pwd.length > 0) {
-            cmd.push("password")
-            cmd.push(pwd)
-        }
-        if (isHidden) {
-            cmd.push("hidden")
-            cmd.push("yes")
-        }
+        // La contraseña se entrega por stdin al script puente; en argv solo
+        // viajan el SSID y la bandera --hidden, nunca el secreto.
+        var cmd = ["/bin/bash", root.wifiConnectScript]
+        if (isHidden) cmd.push("--hidden")
+        cmd.push(ssid)
         root.setBanner("Conectando a " + ssid + "…", "info")
+        nmRunner.pendingSecret = pwd ? pwd : ""
+        nmRunner.hasPendingSecret = true
         nmRunner.command = cmd
         nmRunner.running = true
     }
@@ -606,8 +644,10 @@ Item {
                 "export LC_ALL=C; " +
                 "IFACE=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2==\"wifi\"{print $1; exit}'); " +
                 "[ -n \"$IFACE\" ] || exit 1; " +
-                "PASS=$(tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 12); " +
-                "nmcli device wifi hotspot ifname \"$IFACE\" con-name MINATO-Hotspot ssid MINATO-Hotspot password \"$PASS\" && " +
+                // Sin argumento password: NetworkManager genera la clave y la
+                // guarda en el perfil; la Bóveda la lee desde ahí. Así el
+                // secreto tampoco aparece en argv.
+                "nmcli device wifi hotspot ifname \"$IFACE\" con-name MINATO-Hotspot ssid MINATO-Hotspot && " +
                 "notify-send 'MINATO Zona Wi-Fi' 'Zona Wi-Fi activada: MINATO-Hotspot'"
             ]
             root.setBanner("Activando Zona Wi-Fi (clave efímera en Bóveda)…", "ok")
@@ -622,12 +662,9 @@ Item {
     }
 
     function copySavedPassword() {
-        if (!root.savedPassword) return
-        Quickshell.execDetached([
-            "sh", "-c",
-            "printf '%s' \"$1\" | (wl-copy 2>/dev/null || xclip -selection clipboard 2>/dev/null || true)",
-            "_", root.savedPassword
-        ])
+        if (!root.savedPassword || clipboardWriter.running) return
+        clipboardWriter.pendingSecret = root.savedPassword
+        clipboardWriter.running = true
         root.copiedBadge = true
         copyBadgeTimer.restart()
     }

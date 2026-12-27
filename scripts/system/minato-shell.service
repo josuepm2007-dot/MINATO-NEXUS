@@ -1,3 +1,7 @@
+# Plantilla de unidad systemd --user para MINATO.
+# No la copies tal cual: install-autostart.sh sustituye el marcador de ruta
+# por la ruta real del proyecto (con el escape de systemd) y la instala en
+# ~/.config/systemd/user/minato-shell.service
 [Unit]
 Description=MINATO Desktop Shell (Quickshell)
 After=plasma-workspace.target
@@ -5,9 +9,9 @@ PartOf=plasma-workspace.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/Desktop/MINATO
-ExecStart=%h/Desktop/MINATO/start-minato.sh --replace
-ExecStop=%h/Desktop/MINATO/scripts/system/stop-minato.sh --quiet
+WorkingDirectory="__MINATO_DIR__"
+ExecStart="__MINATO_DIR__/start-minato.sh" --replace
+ExecStop="__MINATO_DIR__/scripts/system/stop-minato.sh" --quiet
 Restart=on-failure
 RestartSec=2
 

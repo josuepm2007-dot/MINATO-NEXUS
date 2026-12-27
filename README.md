@@ -2,6 +2,8 @@
 
 Entorno de escritorio modular construido con **Quickshell (Qt 6 / QML)** para **KDE Plasma 6 (Wayland)**, unificado en una sola arquitectura limpia tras consolidar las implementaciones previas (`Minato.2.0` como base principal + utilidades de autoarranque de `Minato.1.0`).
 
+El producto real es el shell QML de `src/` + `scripts/`. La carpeta `web/` es la **demo web oficial** (React + Vite) del mismo diseño: sirve como vitrina y banco de pruebas visual, no se conecta al sistema y no sustituye al shell.
+
 ---
 
 ## Arquitectura del proyecto
@@ -18,7 +20,7 @@ MINATO/
 │   ├── modules/              # Pestañas del Control Center (OverviewTab, MusicTab, BrightnessTab, WifiTab, BluetoothTab, SettingsTab, HomeTab)
 │   └── widgets/              # Widgets modulares independientes (Calendar, MediaPlayer, Network, SystemMonitor, Volume)
 ├── scripts/
-│   ├── system/               # monitor.sh, stop-minato.sh, install-autostart.sh, minato-shell.service
+│   ├── system/               # monitor.sh, stop-minato.sh, install/uninstall-autostart.sh, plantilla .service
 │   ├── network/              # wifi-list.sh, wifi-info.sh, wifi-connect.sh, wifi-speed.sh
 │   ├── audio/                # get-lyrics.sh
 │   └── applications/         # dock-manager.py, minato-action.sh, minato-kickoff-toggle.sh
@@ -27,11 +29,16 @@ MINATO/
 │   ├── wallpapers/           # Colección de 11 fondos de escritorio (wp_*.jpg)
 │   └── themes/               # Singleton QML Theme.qml + qmldir
 ├── config/
-│   ├── apps.json             # Aplicaciones fijadas en el Dock
-│   └── apps-catalog.json     # Catálogo generado de aplicaciones instaladas (.desktop)
+│   ├── apps.json             # Aplicaciones fijadas en el Dock (versionado)
+│   └── apps-catalog.json     # GENERADO por equipo desde .desktop; no se versiona
+├── web/                      # Demo web oficial (React): App, componentes, pestañas y datos de ejemplo
+├── index.html / package.json / package-lock.json / vite.config.ts / tsconfig.json
+│                             # Soporte de la demo web (npm ci reproduce el entorno)
+├── metadata.json             # Metadatos heredados de AI Studio
+├── public/assets/aistudio/   # 3 imágenes huérfanas de AI Studio, sin uso actual (pendiente decidir)
 ├── tests/
 │   ├── validate.sh           # Suite de validación estática (Bash, Python, JSON, QML)
-│   └── validate_project.py   # Verificador de imports, rutas Qt.resolvedUrl y reglas M-02
+│   └── validate_project.py   # Imports, rutas Qt.resolvedUrl, reglas M-02/M-03 y de arquitectura
 └── docs/
     ├── ARCHITECTURE.md       # Documentación técnica de módulos, flujo de datos y dependencias
     ├── AUDIT_REPORT.md       # Auditoría completa, clasificación A/B/C/D y registro de cambios
@@ -86,12 +93,36 @@ python3 scripts/applications/dock-manager.py
 
 ### 3. Instalar autoarranque opcional con `systemd --user`
 
+Primero puedes ver la unidad que se instalaría, sin escribir nada:
+
 ```bash
+bash scripts/system/install-autostart.sh --dry-run
 bash scripts/system/install-autostart.sh
+```
+
+El instalador renderiza la plantilla `scripts/system/minato-shell.service` con la ruta real del proyecto (funciona aunque la carpeta tenga espacios) y respalda con marca de tiempo cualquier unidad previa antes de reemplazarla. Nunca toca `plasmashell`.
+
+Para quitar el autoarranque (también deja respaldo de la unidad):
+
+```bash
+bash scripts/system/uninstall-autostart.sh
 ```
 
 Para restaurar el panel estándar de KDE Plasma si fuera necesario:
 - `bash scripts/system/install-autostart.sh --restore-plasma` (ver también `docs/RECOVERY.md`).
+
+### 4. Demo web (opcional)
+
+```bash
+npm ci
+npm run dev     # demo en http://localhost:3000
+npm run lint    # typecheck TypeScript
+npm run build   # build de producción en dist/ (no se versiona)
+```
+
+### Seguridad de contraseñas Wi-Fi
+
+La contraseña nunca viaja como argumento de proceso (visible en `ps`/`/proc`): `WifiTab.qml` la envía por stdin a `scripts/network/wifi-connect.sh`, y este la entrega a `nmcli --ask` también por stdin. La suite de validación comprueba que ningún script ni QML pase secretos por argv.
 
 ---
 

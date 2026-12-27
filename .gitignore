@@ -1,3 +1,4 @@
+# Respaldos y temporales locales
 *.backup*
 *-backup*
 *.bak
@@ -5,14 +6,27 @@
 *.log
 *.lock
 *.pid
-__pycache__/
-*.py[cod]
 .DS_Store
+
+# Secretos: nunca al repositorio
 .env
 .env.*
 !.env.example
 *.key
 *.pem
 *secret*
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Demo web (Node/Vite): dependencias y salida de build se regeneran
+# con `npm ci` y `npm run build`; el lockfile sí se versiona.
 node_modules/
 dist/
+.vite/
+*.tsbuildinfo
+
+# Generado en cada equipo desde los .desktop locales; lo regeneran
+# start-minato.sh (dock-manager.py --ensure) y el botón de reescaneo del Dock.
+config/apps-catalog.json
