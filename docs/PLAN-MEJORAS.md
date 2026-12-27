@@ -226,7 +226,7 @@ directamente (comprobado por validación); falta el arranque real en verde.
 README con capturas (pendiente subida manual de los PNG) y privacidad
 declarada.
 
-## Fase 7 — Producto mostrable (preparada en local el 2026-12-27, pendiente aprobación de Josué, su decisión de producto y los bloqueos de abajo; sin tag ni release creados)
+## Fase 7 — Producto mostrable (preparación publicada en GitHub el 2026-12-27, aprobada por Josué; release real bloqueada por la Fase 1, el origen de los assets y la subida manual de workflows/capturas; sin tag ni release creados)
 
 **Objetivo:** cerrar como pieza de portafolio (y, si Josué quiere, para otros usuarios).
 
