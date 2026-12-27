@@ -346,7 +346,7 @@ def check_m03_dock_suite():
         "iconSize: 48",
         "maxZoom: 1.40",
         "zoomRadius: 198",
-        "#00BFFF",
+        "#BF6BFF",
         "runningPoller",
         "repairRunner",
         "appLauncher",
@@ -355,6 +355,20 @@ def check_m03_dock_suite():
     ):
         if required_token not in dock_qml:
             errors.append(f"Falta requisito M-03 '{required_token}' en src/dashboard/Dock.qml")
+
+    # Sistema trío neón (pedido por Josué el 2026-12-27): morado principal,
+    # azul neón secundario y azul eléctrico para datos vivos. Theme.qml debe
+    # declarar los tres tokens con sus valores exactos.
+    theme_qml = (ROOT / "resources" / "themes" / "Theme.qml").read_text(encoding="utf-8")
+    for token_name, token_hex in (
+        ("accent", "#BF6BFF"),
+        ("accentBlue", "#2E9BFF"),
+        ("accentElectric", "#00E5FF"),
+    ):
+        if not re.search(rf"property color {token_name}:\s*\"{token_hex}\"", theme_qml):
+            errors.append(
+                f"Falta token del trío neón M-03 '{token_name}: {token_hex}' en resources/themes/Theme.qml"
+            )
 
     action_sh = (ROOT / "scripts" / "applications" / "minato-action.sh").read_text(encoding="utf-8")
     if "ERR:not_found:" not in action_sh or "CLASSES_JSON" not in action_sh:

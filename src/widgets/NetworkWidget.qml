@@ -63,10 +63,12 @@ Item {
         Row {
             width: parent.width
             spacing: 8
-            Text { text: "Redes"; color: "#EAF3FF"; font.pixelSize: 14; font.bold: true }
+            Text { text: "Redes"; color: "#F4F7FB"; font.pixelSize: 14; font.bold: true }
             Text {
+                width: Math.max(0, parent.width - 70)
+                elide: Text.ElideRight
                 text: root.statusMsg
-                color: "#83CFFF"
+                color: "#2E9BFF"
                 font.pixelSize: 11
                 visible: root.statusMsg.length > 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -82,17 +84,17 @@ Item {
                 width: parent.width
                 height: 40
                 radius: 8
-                color: "#302B4263"
-                border.color: "#555C91C5"
+                color: "#30161C30"
+                border.color: "#662E9BFF"
 
                 Row {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 10
                     Text { text: "📶"; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: modelData.ssid; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { width: Math.max(40, parent.width - 110); elide: Text.ElideRight; text: modelData.ssid; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                     Item { width: Math.max(10, parent.width - 140); height: 1 }
-                    Text { text: modelData.signal + "%"; color: "#83CFFF"; font.pixelSize: 10; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: modelData.signal + "%"; color: "#00E5FF"; font.pixelSize: 10; anchors.verticalCenter: parent.verticalCenter }
                 }
 
                 MouseArea {

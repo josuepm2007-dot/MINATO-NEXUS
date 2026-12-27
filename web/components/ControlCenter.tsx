@@ -75,12 +75,12 @@ export function ControlCenter({
     <div className="fixed inset-x-0 top-[56px] z-30 mx-auto w-[min(936px,calc(100vw-1.5rem))] px-0">
       <section
         aria-label="Centro de Control MINATO"
-        className="relative flex h-[min(620px,calc(100vh-146px))] flex-col gap-2.5 overflow-hidden rounded-[22px] border border-white/[0.14] bg-[#0A0D18]/93 p-2.5 backdrop-blur-2xl shadow-2xl"
+        className="relative flex h-[min(620px,calc(100vh-146px))] flex-col gap-3 overflow-hidden rounded-[var(--radius-lg)] border border-[#2E9BFF]/42 bg-[#090B14]/48 p-3 backdrop-blur-2xl neon-glow-soft glass-text"
       >
-        {/* Subtle violet top ambient wash matching MainDashboard.qml */}
+        {/* Resplandor ambiental superior en acento */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#7C3AED]/10 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#BF6BFF]/10 to-transparent"
         />
         {/* Top specular hairline */}
         <span
@@ -89,8 +89,8 @@ export function ControlCenter({
         />
 
         {/* Header: Horizontal segmented capsule tabs + circular Pin / Close buttons */}
-        <div className="relative z-10 flex h-[42px] shrink-0 items-center gap-2">
-          <div className="grid h-full flex-1 grid-cols-6 gap-1 rounded-[14px] border border-white/[0.11] bg-[#0F1426]/72 p-1">
+        <div className="relative z-10 flex h-11 shrink-0 items-center gap-2.5">
+          <div className="grid h-full flex-1 grid-cols-6 gap-1 rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/34 p-1">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -99,13 +99,13 @@ export function ControlCenter({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`flex items-center justify-center gap-1.5 rounded-[10px] border px-2 text-[11px] transition-all duration-150 whitespace-nowrap ${
+                  className={`flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-2 text-[13px] transition-all duration-150 whitespace-nowrap ${
                     active
-                      ? "border-[#00BFFF]/45 bg-gradient-to-b from-[#252E52]/85 to-[#1B213D]/65 font-semibold text-[#F4F6FF]"
-                      : "border-transparent bg-transparent font-medium text-[#8F9BBF] hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-[#CBD5F0]"
+                      ? "border-[#BF6BFF]/70 bg-gradient-to-b from-[#161C30]/44 to-[#161C30]/34 font-semibold text-[#F4F7FB] neon-glow"
+                      : "border-transparent bg-transparent font-medium text-[#9AA7BE] hover:border-[#2E9BFF]/42 hover:bg-white/[0.06] hover:text-[#C3CCDC]"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               );
@@ -121,8 +121,8 @@ export function ControlCenter({
               aria-label={panelPinned ? "Desfijar panel" : "Mantener panel fijo"}
               className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border transition-all duration-150 ${
                 panelPinned
-                  ? "border-[#00BFFF]/55 bg-[#00BFFF]/20 text-[#00BFFF]"
-                  : "border-white/[0.11] bg-[#0F1426]/75 text-[#8F9BBF] hover:border-white/[0.25] hover:bg-white/[0.10] hover:text-[#F4F6FF]"
+                  ? "border-[#BF6BFF]/55 bg-[#BF6BFF]/20 text-[#BF6BFF]"
+                  : "border-[#2E9BFF]/35 bg-[#0F1424]/40 text-[#9AA7BE] hover:border-white/[0.25] hover:bg-white/[0.10] hover:text-[#F4F7FB]"
               }`}
             >
               <Pin className="h-3.5 w-3.5" />
@@ -134,7 +134,7 @@ export function ControlCenter({
             onClick={onClose}
             title="Cerrar panel"
             aria-label="Cerrar panel"
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-white/[0.11] bg-[#0F1426]/75 text-[#8F9BBF] transition-all duration-150 hover:border-[#FB7185]/45 hover:bg-[#FB7185]/15 hover:text-[#FB7185]"
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-[#2E9BFF]/35 bg-[#0F1424]/40 text-[#9AA7BE] transition-all duration-150 hover:border-[#FF4D7E]/45 hover:bg-[#FF4D7E]/15 hover:text-[#FF4D7E]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -143,11 +143,11 @@ export function ControlCenter({
         {/* Content Viewport */}
         <div className="relative z-10 min-h-0 flex-1 overflow-hidden">{children}</div>
 
-        {/* Integrated QML Footer Bar (1px top hairline, 2-step confirmation, no detached neon pill) */}
-        <footer className="relative z-10 flex h-[34px] shrink-0 items-center justify-between gap-2 border-t border-white/[0.10] px-2 pt-1 text-[11px]">
+        {/* Barra inferior integrada: hairline superior y confirmación en dos pasos */}
+        <footer className="relative z-10 flex h-9 shrink-0 items-center justify-between gap-2 border-t border-[#2E9BFF]/32 px-2 pt-1.5 text-[12px]">
           <div className="flex items-center gap-2 overflow-x-auto">
-            <span className="flex items-center gap-1.5 font-semibold text-[#CBD5F0] whitespace-nowrap">
-              <User className="h-3.5 w-3.5 text-[#00BFFF]" />
+            <span className="flex items-center gap-1.5 font-semibold text-[#C3CCDC] whitespace-nowrap">
+              <User className="h-3.5 w-3.5 text-[#2E9BFF]" />
               <span>minato</span>
             </span>
 
@@ -161,18 +161,18 @@ export function ControlCenter({
                   setConfirmReboot(false);
                 } else {
                   setConfirmLogout(false);
-                  setFooterHint("Cerrar sesión KDE solo ejecuta en QML; vista web cerrada.");
+                  setFooterHint("Cerrando sesión…");
                   onClose();
                 }
               }}
-              title="En Plasma 6 cierra sesión; en vista web cierra el panel"
-              className={`flex items-center gap-1.5 rounded-[8px] border px-2 py-1 transition-colors whitespace-nowrap ${
+              title="Cerrar sesión"
+              className={`flex items-center gap-1.5 rounded-[10px] border px-2 py-1 transition-colors whitespace-nowrap ${
                 confirmLogout
-                  ? "border-[#FB7185]/60 bg-[#FB7185]/22 font-semibold text-[#FFE4E9]"
-                  : "border-transparent text-[#CBD5F0] hover:border-white/[0.15] hover:bg-white/[0.08]"
+                  ? "border-[#FF4D7E]/60 bg-[#FF4D7E]/22 font-semibold text-[#FFE4E9]"
+                  : "border-transparent text-[#C3CCDC] hover:border-[#2E9BFF]/44 hover:bg-white/[0.08]"
               }`}
             >
-              <LogOut className="h-3 w-3 text-[#FB7185]" />
+              <LogOut className="h-3 w-3 text-[#FF4D7E]" />
               <span>{confirmLogout ? "¿Confirmar?" : "Cerrar sesión"}</span>
             </button>
 
@@ -185,37 +185,37 @@ export function ControlCenter({
                 } else {
                   setConfirmReboot(false);
                   onResetSession();
-                  setFooterHint("Reinicio del equipo solo ejecuta en Linux; vista previa restablecida.");
+                  setFooterHint("Reiniciando…");
                 }
               }}
-              title="En Linux reinicia el sistema; en vista web reinicia el estado de ventanas"
-              className={`flex items-center gap-1.5 rounded-[8px] border px-2 py-1 transition-colors whitespace-nowrap ${
+              title="Reiniciar el equipo"
+              className={`flex items-center gap-1.5 rounded-[10px] border px-2 py-1 transition-colors whitespace-nowrap ${
                 confirmReboot
-                  ? "border-[#FBBF24]/60 bg-[#FBBF24]/22 font-semibold text-[#FEF3C7]"
-                  : "border-transparent text-[#CBD5F0] hover:border-white/[0.15] hover:bg-white/[0.08]"
+                  ? "border-[#FFCE3A]/60 bg-[#FFCE3A]/22 font-semibold text-[#FEF3C7]"
+                  : "border-transparent text-[#C3CCDC] hover:border-[#2E9BFF]/44 hover:bg-white/[0.08]"
               }`}
             >
-              <RotateCw className="h-3 w-3 text-[#00BFFF]" />
+              <RotateCw className="h-3 w-3 text-[#2E9BFF]" />
               <span>{confirmReboot ? "¿Confirmar?" : "Reiniciar"}</span>
             </button>
 
             <button
               type="button"
               onClick={onLock}
-              className="flex items-center gap-1.5 rounded-[8px] border border-transparent px-2 py-1 text-[#CBD5F0] transition-colors hover:border-white/[0.15] hover:bg-white/[0.08] whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-[10px] border border-transparent px-2 py-1 text-[#C3CCDC] transition-colors hover:border-[#2E9BFF]/44 hover:bg-white/[0.08] whitespace-nowrap"
             >
-              <Lock className="h-3 w-3 text-[#C4B5FD]" />
+              <Lock className="h-3 w-3 text-[#C3CCDC]" />
               <span>Bloquear</span>
             </button>
 
             {footerHint && (
-              <span className="hidden md:inline truncate text-[10px] text-[#00BFFF]">
+              <span className="hidden md:inline truncate text-[11px] text-[#BF6BFF]">
                 {footerHint}
               </span>
             )}
           </div>
 
-          <span className="hidden sm:inline text-[10px] font-semibold tracking-[0.16em] text-[#8F9BBF] whitespace-nowrap">
+          <span className="hidden sm:inline text-[11px] font-semibold tracking-[0.16em] text-[#2E9BFF] whitespace-nowrap">
             MINATO · CONTROL CENTER
           </span>
         </footer>

@@ -47,17 +47,17 @@ export function BrightnessTab({
         src={TAB_BACKGROUNDS.brightness}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.14]"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090C16]/78 via-[#090C16]/88 to-[#090C16]/94"
+        className="pointer-events-none absolute inset-0 module-bg-veil"
       />
 
       <div className="relative z-10 flex h-full flex-col gap-2.5 overflow-y-auto p-1.5 lg:overflow-hidden">
         {/* 1. Top Bar: Monitor Target Selector (Left) + Presets (Right) */}
         <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-          <div className="grid grid-cols-3 gap-1 rounded-[13px] border border-white/[0.12] bg-[#0F1426]/82 p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/35 backdrop-blur-xl p-1">
             {(
               [
                 { id: "edp", label: "Integrada eDP-1" },
@@ -69,10 +69,10 @@ export function BrightnessTab({
                 key={opt.id}
                 type="button"
                 onClick={() => onUpdate({ target: opt.id })}
-                className={`rounded-[9px] border py-1.5 text-[11px] transition-colors whitespace-nowrap ${
+                className={`rounded-[10px] border py-1.5 text-[11px] transition-colors whitespace-nowrap ${
                   display.target === opt.id
-                    ? "border-[#00BFFF]/55 bg-[#B84DFF]/20 font-bold text-[#F4F6FF]"
-                    : "border-transparent text-[#CBD5F0] hover:bg-white/[0.05]"
+                    ? "border-[#BF6BFF]/55 bg-[#9333EA]/20 font-bold text-[#F4F7FB]"
+                    : "border-transparent text-[#C3CCDC] hover:bg-white/[0.05]"
                 }`}
               >
                 {opt.label}
@@ -80,7 +80,7 @@ export function BrightnessTab({
             ))}
           </div>
 
-          <div className="grid grid-cols-4 gap-1 rounded-[13px] border border-white/[0.12] bg-[#0F1426]/82 p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/35 backdrop-blur-xl p-1">
             {(
               [
                 { id: "study", label: "Estudio" },
@@ -95,15 +95,15 @@ export function BrightnessTab({
                   key={p.id}
                   type="button"
                   onClick={() => onApplyPreset(p.id)}
-                  className={`flex items-center justify-center gap-1.5 rounded-[9px] border py-1.5 text-[11px] font-bold transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 rounded-[10px] border py-1.5 text-[11px] font-bold transition-colors ${
                     active
-                      ? "border-[#C4B5FD]/45 bg-[#B84DFF]/22 text-[#F4F6FF]"
-                      : "border-transparent text-[#CBD5F0] hover:bg-white/[0.05]"
+                      ? "border-[#C3CCDC]/45 bg-[#9333EA]/22 text-[#F4F7FB]"
+                      : "border-transparent text-[#C3CCDC] hover:bg-white/[0.05]"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      active ? "bg-[#00BFFF]" : "bg-[#8F9BBF]"
+                      active ? "bg-[#BF6BFF]" : "bg-[#9AA7BE]"
                     }`}
                   />
                   <span>{p.label}</span>
@@ -118,34 +118,34 @@ export function BrightnessTab({
           {/* Left Column */}
           <div className="flex flex-col gap-2.5">
             {/* Arc Gauge Card */}
-            <div className="relative flex flex-1 flex-col justify-between gap-3 overflow-hidden rounded-[18px] border border-white/[0.11] bg-[#0F1426]/86 p-3.5">
+            <div className="relative flex flex-1 flex-col justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3.5">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
 
               <div className="flex items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-base font-bold text-white">
-                    <Sun className="h-4 w-4 text-[#00BFFF]" />
+                  <div className="flex items-center gap-1.5 text-[15px] font-bold text-white">
+                    <Sun className="h-4 w-4 text-[#2E9BFF]" />
                     <span>Brillo de pantalla</span>
                   </div>
-                  <div className="text-[11px] text-[#D6CCFF]">
+                  <div className="text-[11px] text-[#C3CCDC]">
                     {display.target === "hdmi"
-                      ? "Monitor externo HDMI-1 (simulado en web)"
+                      ? "Monitor externo HDMI-1"
                       : display.target === "sync"
                         ? "Sincronizando eDP-1 y HDMI-1"
                         : "Panel integrado eDP-1"}
                   </div>
-                  <div className="font-mono-tabular text-[11px] font-bold text-[#00BFFF]">
+                  <div className="font-mono-tabular text-[11px] font-bold text-[#00E5FF]">
                     Consumo estimado: ~{estWatts} W
                   </div>
                 </div>
 
-                {/* 128px Circular Purple->Cyan SVG Arc Gauge */}
+                {/* Indicador circular de brillo en acento */}
                 <div className="relative flex h-[126px] w-[126px] shrink-0 items-center justify-center">
-                  <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                  <svg className="h-full w-full -rotate-90 drop-shadow-[0_0_10px_rgba(0,229,255,0.50)]" viewBox="0 0 120 120" aria-hidden="true">
                     <defs>
                       <linearGradient id="minatoBriGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#B84DFF" />
-                        <stop offset="100%" stopColor="#00BFFF" />
+                        <stop offset="0%" stopColor="#9333EA" />
+                        <stop offset="100%" stopColor="#00E5FF" />
                       </linearGradient>
                     </defs>
                     <circle
@@ -168,7 +168,7 @@ export function BrightnessTab({
                       strokeDashoffset={dashOffset}
                     />
                   </svg>
-                  <span className="font-mono-tabular absolute text-2xl font-bold text-white">
+                  <span className="neon-text-electric font-mono-tabular absolute text-2xl font-bold">
                     {shownBrightness}%
                   </span>
                 </div>
@@ -181,7 +181,7 @@ export function BrightnessTab({
                 value={shownBrightness}
                 onChange={(e) => setTargetBrightness(Number(e.target.value))}
                 aria-label="Brillo de pantalla"
-                className="h-1.5 w-full cursor-pointer accent-[#00BFFF]"
+                className="h-1.5 w-full cursor-pointer accent-[#00E5FF]"
               />
 
               {/* 5 Quick Step Buttons */}
@@ -189,7 +189,7 @@ export function BrightnessTab({
                 <button
                   type="button"
                   onClick={() => setTargetBrightness(shownBrightness - 10)}
-                  className="font-mono-tabular h-7 rounded-[8px] border border-white/[0.12] bg-[#141A30]/60 text-[11px] font-bold text-[#00BFFF] hover:border-[#00BFFF]/45"
+                  className="font-mono-tabular h-7 rounded-[10px] border border-[#2E9BFF]/38 bg-[#161C30]/32 text-[11px] font-bold text-[#2E9BFF] hover:border-[#2E9BFF]/55"
                 >
                   -10%
                 </button>
@@ -198,10 +198,10 @@ export function BrightnessTab({
                     key={pct}
                     type="button"
                     onClick={() => setTargetBrightness(pct)}
-                    className={`font-mono-tabular h-7 rounded-[8px] border text-[11px] font-bold transition-colors ${
+                    className={`font-mono-tabular h-7 rounded-[10px] border text-[11px] font-bold transition-colors ${
                       shownBrightness === pct
-                        ? "border-[#00BFFF]/60 bg-[#B84DFF]/24 text-white"
-                        : "border-white/[0.10] bg-[#141A30]/55 text-[#CBD5F0] hover:border-white/[0.24]"
+                        ? "border-[#BF6BFF]/60 bg-[#9333EA]/24 text-white"
+                        : "border-[#2E9BFF]/32 bg-[#161C30]/43 text-[#C3CCDC] hover:border-white/[0.24]"
                     }`}
                   >
                     {pct}%
@@ -210,7 +210,7 @@ export function BrightnessTab({
                 <button
                   type="button"
                   onClick={() => setTargetBrightness(shownBrightness + 10)}
-                  className="font-mono-tabular h-7 rounded-[8px] border border-white/[0.12] bg-[#141A30]/60 text-[11px] font-bold text-[#00BFFF] hover:border-[#00BFFF]/45"
+                  className="font-mono-tabular h-7 rounded-[10px] border border-[#2E9BFF]/38 bg-[#161C30]/32 text-[11px] font-bold text-[#2E9BFF] hover:border-[#2E9BFF]/55"
                 >
                   +10%
                 </button>
@@ -218,12 +218,12 @@ export function BrightnessTab({
             </div>
 
             {/* Bottom-Left Compact Card: Atenuación & Contraste */}
-            <div className="relative grid grid-cols-2 gap-3.5 overflow-hidden rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 px-3.5 py-2.5">
+            <div className="relative grid grid-cols-2 gap-3.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-2.5">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div>
                 <div className="mb-1 flex justify-between text-[11px] font-bold">
                   <span className="text-white">Atenuación</span>
-                  <span className="font-mono-tabular text-[#00BFFF]">{display.extraDim}%</span>
+                  <span className="font-mono-tabular text-[#00E5FF]">{display.extraDim}%</span>
                 </div>
                 <input
                   type="range"
@@ -232,13 +232,13 @@ export function BrightnessTab({
                   value={display.extraDim}
                   onChange={(e) => onUpdate({ extraDim: Number(e.target.value), preset: "custom" })}
                   aria-label="Atenuación extra"
-                  className="h-1.5 w-full cursor-pointer accent-[#B84DFF]"
+                  className="h-1.5 w-full cursor-pointer accent-[#00E5FF]"
                 />
               </div>
               <div>
                 <div className="mb-1 flex justify-between text-[11px] font-bold">
                   <span className="text-white">Contraste</span>
-                  <span className="font-mono-tabular text-[#00BFFF]">{display.contrastPct}%</span>
+                  <span className="font-mono-tabular text-[#00E5FF]">{display.contrastPct}%</span>
                 </div>
                 <input
                   type="range"
@@ -247,7 +247,7 @@ export function BrightnessTab({
                   value={display.contrastPct}
                   onChange={(e) => onUpdate({ contrastPct: Number(e.target.value) })}
                   aria-label="Contraste"
-                  className="h-1.5 w-full cursor-pointer accent-[#00BFFF]"
+                  className="h-1.5 w-full cursor-pointer accent-[#00E5FF]"
                 />
               </div>
             </div>
@@ -256,11 +256,11 @@ export function BrightnessTab({
           {/* Right Column: Modo Descanso + Luz Nocturna + Temperatura de Color */}
           <div className="flex flex-col gap-2.5">
             {/* Card 1: Modo descanso */}
-            <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 px-3.5 py-3">
+            <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-3">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div className="min-w-0">
                 <div className="text-[13px] font-bold text-white">Modo descanso</div>
-                <div className="truncate text-[10px] text-[#CBD5F0]">
+                <div className="truncate text-[11px] text-[#C3CCDC]">
                   Baja a 20%, activa tono cálido y atenuación extra
                 </div>
               </div>
@@ -272,12 +272,12 @@ export function BrightnessTab({
                 onClick={onToggleRestMode}
                 className={`relative h-[23px] w-[44px] shrink-0 rounded-full border transition-colors ${
                   display.restMode
-                    ? "border-[#00BFFF] bg-[#B84DFF]"
-                    : "border-white/[0.16] bg-[#1E243E]"
+                    ? "border-[#BF6BFF] bg-[#9333EA] neon-glow"
+                    : "border-[#2E9BFF]/46 bg-[#161C30]/43"
                 }`}
               >
                 <span
-                  className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-transform ${
+                  className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-[left] ${
                     display.restMode ? "left-[23px]" : "left-[3px]"
                   }`}
                 />
@@ -285,16 +285,16 @@ export function BrightnessTab({
             </div>
 
             {/* Card 2: Luz nocturna + Horario automático */}
-            <div className="relative space-y-2 overflow-hidden rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 px-3.5 py-3">
+            <div className="relative space-y-2 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-3">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Moon className="h-4 w-4 shrink-0 text-[#FBBF24]" />
+                  <Moon className="h-4 w-4 shrink-0 text-[#2E9BFF]" />
                   <div className="min-w-0">
                     <div className="text-[13px] font-bold text-white">Luz nocturna</div>
                     <div
-                      className={`truncate text-[10px] ${
-                        display.nightOn ? "text-[#00BFFF]" : "text-[#CBD5F0]"
+                      className={`truncate text-[11px] ${
+                        display.nightOn ? "text-[#BF6BFF]" : "text-[#C3CCDC]"
                       }`}
                     >
                       {display.nightOn
@@ -311,12 +311,12 @@ export function BrightnessTab({
                   onClick={() => onUpdate({ nightOn: !display.nightOn, preset: "custom" })}
                   className={`relative h-[23px] w-[44px] shrink-0 rounded-full border transition-colors ${
                     display.nightOn
-                      ? "border-white/75 bg-[#00BFFF]"
-                      : "border-white/[0.16] bg-[#1E243E]"
+                      ? "border-white/75 bg-[#BF6BFF] neon-glow"
+                      : "border-[#2E9BFF]/46 bg-[#161C30]/43"
                   }`}
                 >
                   <span
-                    className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-transform ${
+                    className={`absolute top-[2px] h-[17px] w-[17px] rounded-full bg-white transition-[left] ${
                       display.nightOn ? "left-[23px]" : "left-[3px]"
                     }`}
                   />
@@ -325,9 +325,9 @@ export function BrightnessTab({
 
               <div className="h-px bg-white/[0.10]" />
 
-              <div className="flex items-center justify-between gap-2 text-[10px]">
-                <span className="flex items-center gap-1.5 text-[#CBD5F0]">
-                  <Clock className="h-3.5 w-3.5 text-[#8F9BBF]" />
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="flex items-center gap-1.5 text-[#C3CCDC]">
+                  <Clock className="h-3.5 w-3.5 text-[#9AA7BE]" />
                   Horario automático (19:00 – 06:30)
                 </span>
                 <button
@@ -335,8 +335,8 @@ export function BrightnessTab({
                   onClick={() => onUpdate({ nightSchedule: !display.nightSchedule })}
                   className={`rounded-[6px] border px-2.5 py-0.5 font-bold transition-colors ${
                     display.nightSchedule
-                      ? "border-[#00BFFF]/55 bg-[#00BFFF]/18 text-[#00BFFF]"
-                      : "border-white/[0.14] bg-[#141A30]/60 text-[#8F9BBF]"
+                      ? "border-[#BF6BFF]/55 bg-[#BF6BFF]/18 text-[#BF6BFF]"
+                      : "border-[#2E9BFF]/42 bg-[#161C30]/32 text-[#9AA7BE]"
                   }`}
                 >
                   {display.nightSchedule ? "Programado" : "Manual"}
@@ -345,21 +345,21 @@ export function BrightnessTab({
             </div>
 
             {/* Card 3: Temperatura de color continuous spectrum */}
-            <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 px-3.5 py-3">
+            <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-3">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-bold text-white">Temperatura de color</span>
-                <span className="font-mono-tabular text-[13px] font-bold text-[#00BFFF]">
+                <span className="font-mono-tabular text-[13px] font-bold text-[#00E5FF]">
                   {display.kelvin}K
                 </span>
               </div>
 
-              <div className="my-2">
+              <div className="relative my-2 flex h-5 items-center">
                 <div
-                  className="h-2.5 w-full rounded-full border border-white/[0.20]"
+                  className="h-2.5 w-full rounded-full border border-white/[0.20] shadow-[0_0_12px_rgba(0,229,255,0.35)]"
                   style={{
                     background:
-                      "linear-gradient(90deg, #FF9436 0%, #FFD59E 42%, #F6F4FF 72%, #8CE8FF 100%)",
+                      "linear-gradient(90deg, #FF9436 0%, #FFD59E 42%, #F4F7FB 72%, #00E5FF 100%)",
                   }}
                 />
                 <input
@@ -370,11 +370,11 @@ export function BrightnessTab({
                   value={display.kelvin}
                   onChange={(e) => onUpdate({ kelvin: Number(e.target.value), nightOn: true })}
                   aria-label="Temperatura de color Kelvin"
-                  className="-mt-2.5 h-3 w-full cursor-pointer opacity-85 accent-white"
+                  className="kelvin-range absolute inset-0 h-5 w-full cursor-pointer"
                 />
               </div>
 
-              <div className="flex justify-between text-[10px] text-[#B8C4FF]">
+              <div className="flex justify-between text-[11px] text-[#C3CCDC]">
                 <span>2700K Cálida</span>
                 <span>4500K Neutra</span>
                 <span>6500K Fría</span>
@@ -384,16 +384,16 @@ export function BrightnessTab({
         </div>
 
         {/* 3. Bottom Summary & Reset Bar */}
-        <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 px-3.5 py-2">
+        <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-2">
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
           <div className="flex min-w-0 items-center gap-2.5">
-            <Monitor className="h-4 w-4 shrink-0 text-[#00BFFF]" />
+            <Monitor className="h-4 w-4 shrink-0 text-[#2E9BFF]" />
             <div className="min-w-0">
               <div className="font-mono-tabular truncate text-xs font-bold text-white">
                 eDP-1 ({display.brightness}%) · HDMI-1 ({display.extBrightness}%)
               </div>
-              <div className="truncate text-[10px] text-[#CBD5F0]">
-                1920×1080 · {refreshRateHz} Hz · {display.nightOn ? `${display.kelvin}K activo` : "Tono estándar"} · Vista previa CSS (ddcutil/brightnessctl en QML)
+              <div className="truncate text-[11px] text-[#C3CCDC]">
+                1920×1080 · {refreshRateHz} Hz · {display.nightOn ? `${display.kelvin}K activo` : "Tono estándar"}
               </div>
             </div>
           </div>
@@ -401,9 +401,9 @@ export function BrightnessTab({
           <button
             type="button"
             onClick={onReset}
-            className="flex shrink-0 items-center gap-1.5 rounded-[9px] border border-white/[0.18] bg-[#141A30]/75 px-3 py-1.5 text-[11px] font-bold text-[#F4F6FF] transition-colors hover:border-[#00BFFF]/50"
+            className="flex shrink-0 items-center gap-1.5 rounded-[10px] border border-white/[0.18] bg-[#161C30]/38 px-3 py-1.5 text-[11px] font-bold text-[#F4F7FB] transition-colors hover:border-[#BF6BFF]/50"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-[#00BFFF]" />
+            <RotateCcw className="h-3.5 w-3.5 text-[#2E9BFF]" />
             <span>Restablecer</span>
           </button>
         </div>

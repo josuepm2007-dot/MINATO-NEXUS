@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
 import QtQuick
+import "../../resources/themes"
 
 PanelWindow {
     id: root
@@ -541,19 +542,24 @@ PanelWindow {
         anchors.horizontalCenter: dockContainer.horizontalCenter
         anchors.bottom: dockContainer.top
         anchors.bottomMargin: 8
-        width: Math.min(460, toastText.implicitWidth + 26)
+        width: Math.min(460, parent.width - 24, toastText.implicitWidth + 26)
         height: 28
-        radius: 10
-        color: root.toastIsError ? "#EE2B1020" : "#EC0B0D19"
+        radius: Theme.radiusSm
+        color: root.toastIsError ? "#EE090B14" : "#99090B14"
         border.width: 1
-        border.color: root.toastIsError ? "#FB7185" : "#6600BFFF"
+        border.color: root.toastIsError ? "#FF4D7E" : "#66BF6BFF"
 
         Text {
             id: toastText
-            anchors.centerIn: parent
+            anchors.fill: parent
+            anchors.leftMargin: 13
+            anchors.rightMargin: 13
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
             text: root.toastMessage
-            color: root.toastIsError ? "#FFD4DF" : "#EAF3FF"
-            font.pixelSize: 11
+            color: root.toastIsError ? "#F4F7FB" : "#F4F7FB"
+            font.pixelSize: Theme.fontCaption
             font.weight: Font.Medium
         }
     }
@@ -578,9 +584,9 @@ PanelWindow {
             width: parent.width
             height: 68
             radius: 20
-            color: "#E4090C16"
+            color: "#7A090B14"
             border.width: 1
-            border.color: "#24FFFFFF"
+            border.color: "#80BF6BFF"
 
             // Brillo especular superior discreto
             Rectangle {
@@ -593,7 +599,7 @@ PanelWindow {
                 color: "#2CFFFFFF"
             }
 
-            // Sutil halo lila-cian en el borde superior
+            // Sutil halo violeta en el borde superior
             Rectangle {
                 anchors.top: parent.top
                 anchors.topMargin: 1
@@ -603,8 +609,8 @@ PanelWindow {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.35; color: "#55B84DFF" }
-                    GradientStop { position: 0.65; color: "#5500BFFF" }
+                    GradientStop { position: 0.35; color: "#55BF6BFF" }
+                    GradientStop { position: 0.65; color: "#5500E5FF" }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -660,7 +666,7 @@ PanelWindow {
                         anchors.bottomMargin: 16
                         width: 1
                         height: 28
-                        color: "#457C82A0"
+                        color: "#458B96AC"
                     }
 
                     // Acceso 1: Botón Inicio (Estilo Gemini Live Studio + Catálogo universal / Kickoff)
@@ -680,9 +686,9 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: 14
-                            color: root.managerOpen || inicioMa.containsMouse ? "#45242B4B" : "#8012172B"
+                            color: root.managerOpen || inicioMa.containsMouse ? "#45161C30" : "#800F1424"
                             border.width: 1
-                            border.color: root.managerOpen ? "#9900BFFF" : (inicioMa.containsMouse ? "#6600BFFF" : "#1CFFFFFF")
+                            border.color: root.managerOpen ? "#99BF6BFF" : (inicioMa.containsMouse ? "#66BF6BFF" : "#402E9BFF")
 
                             Behavior on color { ColorAnimation { duration: 130 } }
                             Behavior on border.color { ColorAnimation { duration: 130 } }
@@ -690,7 +696,7 @@ PanelWindow {
                             Grid {
                                 anchors.centerIn: parent
                                 columns: 2
-                                spacing: 4
+                                spacing: Theme.spaceXs
 
                                 Repeater {
                                     model: 4
@@ -698,9 +704,9 @@ PanelWindow {
                                         width: 7
                                         height: 7
                                         radius: 2
-                                        color: root.managerOpen ? "#3300BFFF" : "transparent"
+                                        color: root.managerOpen ? "#33BF6BFF" : "transparent"
                                         border.width: 1.5
-                                        border.color: root.managerOpen ? "#00BFFF" : "#C4B5FD"
+                                        border.color: root.managerOpen ? "#BF6BFF" : "#C3CCDC"
                                     }
                                 }
                             }
@@ -729,7 +735,7 @@ PanelWindow {
                         width: inicioTipText.implicitWidth + 20
                         height: 25
                         radius: 9
-                        color: "#F20B0E1A"
+                        color: "#D9090B14"
                         border.width: 1
                         border.color: "#28FFFFFF"
                         opacity: dockItem.isInicioSlot && inicioMa.containsMouse && !root.dragActive ? 1 : 0
@@ -739,8 +745,8 @@ PanelWindow {
                             id: inicioTipText
                             anchors.centerIn: parent
                             text: "Inicio"
-                            color: "#F4F6FF"
-                            font.pixelSize: 11
+                            color: "#F4F7FB"
+                            font.pixelSize: Theme.fontCaption
                             font.weight: Font.Medium
                         }
                     }
@@ -766,10 +772,10 @@ PanelWindow {
                             id: iconTile
                             anchors.fill: parent
                             radius: 14
-                            color: hoverArea.containsMouse ? "#45232A48" : (dockItem.runningNow ? "#94161D36" : "#7812172B")
+                            color: hoverArea.containsMouse ? "#45161C30" : (dockItem.runningNow ? "#940F1424" : "#780F1424")
                             border.width: 1
                             border.color: hoverArea.containsMouse
-                                ? "#8800BFFF"
+                                ? "#88BF6BFF"
                                 : (dockItem.runningNow ? "#3AFFFFFF" : "#1CFFFFFF")
 
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -790,16 +796,16 @@ PanelWindow {
                                 anchors.fill: parent
                                 anchors.margins: 7
                                 visible: iconContainer.iconFailed
-                                radius: 10
-                                color: "#1A223D"
+                                radius: Theme.radiusSm
+                                color: "#0F1424"
                                 border.width: 1
-                                border.color: dockItem.pinned ? "#5500BFFF" : "#55B84DFF"
+                                border.color: "#55BF6BFF"
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: dockItem.appObj && dockItem.appObj.name ? String(dockItem.appObj.name).charAt(0).toUpperCase() : "?"
-                                    color: "#F4F6FF"
-                                    font.pixelSize: 16
+                                    color: "#F4F7FB"
+                                    font.pixelSize: Theme.fontBodyLg
                                     font.bold: true
                                 }
                             }
@@ -815,7 +821,7 @@ PanelWindow {
                         width: dockItem.pinned ? 12 : 8
                         height: 3
                         radius: 1.5
-                        color: dockItem.pinned ? "#00BFFF" : "#B84DFF"
+                        color: dockItem.pinned ? "#BF6BFF" : "#BF6BFF"
                     }
 
                     Rectangle {
@@ -825,7 +831,7 @@ PanelWindow {
                         width: tooltipText.implicitWidth + 20
                         height: 25
                         radius: 9
-                        color: "#F20B0E1A"
+                        color: "#D9090B14"
                         border.width: 1
                         border.color: "#28FFFFFF"
 
@@ -838,8 +844,8 @@ PanelWindow {
                             text: dockItem.appObj
                                 ? dockItem.appObj.name + (dockItem.runningNow ? " · Abierta" : "")
                                 : ""
-                            color: "#F4F6FF"
-                            font.pixelSize: 11
+                            color: "#F4F7FB"
+                            font.pixelSize: Theme.fontCaption
                             font.weight: Font.Medium
                         }
                     }
@@ -862,7 +868,7 @@ PanelWindow {
                                     root.contextApp = dockItem.appObj
                                     root.contextIsPinned = dockItem.pinned
                                     root.contextAppIndex = dockItem.pinnedIndex
-                                    root.contextMenuX = Math.max(12, Math.min(root.width - 196, p.x - 90))
+                                    root.contextMenuX = Math.max(12, Math.min(root.width - 216, p.x - 90))
                                     root.contextMenuOpen = true
                                 }
                                 return
@@ -952,9 +958,9 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: 13
-                color: "#E60F1426"
+                color: "#A60F1424"
                 border.width: 1
-                border.color: "#8800BFFF"
+                border.color: "#88BF6BFF"
 
                 IconImage {
                     anchors.fill: parent
@@ -970,7 +976,7 @@ PanelWindow {
                     visible: root.iconSource(root.draggedIcon).length === 0
                     text: root.draggedAppName ? root.draggedAppName.charAt(0).toUpperCase() : "?"
                     color: "#FFFFFF"
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.fontBodyLg
                     font.bold: true
                 }
             }
@@ -1003,8 +1009,8 @@ PanelWindow {
         anchors.bottomMargin: 8
         width: 204
         height: ctxCol.implicitHeight + 16
-        radius: 16
-        color: "#F40A0D18"
+        radius: Theme.radiusMd
+        color: "#D9090B14"
         border.width: 1
         border.color: "#26FFFFFF"
 
@@ -1025,8 +1031,8 @@ PanelWindow {
             Text {
                 width: parent.width
                 text: root.contextApp ? root.contextApp.name : ""
-                color: "#C4B5FD"
-                font.pixelSize: 11
+                color: "#C3CCDC"
+                font.pixelSize: Theme.fontCaption
                 font.bold: true
                 elide: Text.ElideRight
                 leftPadding: 8
@@ -1038,8 +1044,8 @@ PanelWindow {
 
             Rectangle {
                 width: parent.width; height: 29; radius: 8
-                color: openItemMa.containsMouse ? "#2800BFFF" : "transparent"
-                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Abrir / Enfocar"; color: "#F4F6FF"; font.pixelSize: 11; font.weight: Font.Medium }
+                color: openItemMa.containsMouse ? "#28BF6BFF" : "transparent"
+                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Abrir / Enfocar"; color: "#F4F7FB"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
                 MouseArea {
                     id: openItemMa
                     anchors.fill: parent
@@ -1055,8 +1061,8 @@ PanelWindow {
             Rectangle {
                 visible: root.contextIsPinned && root.contextAppIndex > 0
                 width: parent.width; height: 29; radius: 8
-                color: leftItemMa.containsMouse ? "#28B84DFF" : "transparent"
-                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Mover a la izquierda"; color: "#F4F6FF"; font.pixelSize: 11 }
+                color: leftItemMa.containsMouse ? "#28BF6BFF" : "transparent"
+                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Mover a la izquierda"; color: "#F4F7FB"; font.pixelSize: Theme.fontCaption }
                 MouseArea {
                     id: leftItemMa
                     anchors.fill: parent
@@ -1071,8 +1077,8 @@ PanelWindow {
             Rectangle {
                 visible: root.contextIsPinned && root.contextAppIndex >= 0 && root.contextAppIndex < root.apps.length - 1
                 width: parent.width; height: 29; radius: 8
-                color: rightItemMa.containsMouse ? "#28B84DFF" : "transparent"
-                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Mover a la derecha"; color: "#F4F6FF"; font.pixelSize: 11 }
+                color: rightItemMa.containsMouse ? "#28BF6BFF" : "transparent"
+                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Mover a la derecha"; color: "#F4F7FB"; font.pixelSize: Theme.fontCaption }
                 MouseArea {
                     id: rightItemMa
                     anchors.fill: parent
@@ -1087,8 +1093,8 @@ PanelWindow {
             Rectangle {
                 visible: !root.contextIsPinned
                 width: parent.width; height: 29; radius: 8
-                color: pinItemMa.containsMouse ? "#2834D399" : "transparent"
-                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Fijar en el Dock"; color: "#34D399"; font.pixelSize: 11; font.weight: Font.Medium }
+                color: pinItemMa.containsMouse ? "#28BF6BFF" : "transparent"
+                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Fijar en el Dock"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
                 MouseArea {
                     id: pinItemMa
                     anchors.fill: parent
@@ -1103,8 +1109,8 @@ PanelWindow {
             Rectangle {
                 visible: root.contextIsPinned
                 width: parent.width; height: 29; radius: 8
-                color: unpinItemMa.containsMouse ? "#28FB7185" : "transparent"
-                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Quitar del Dock"; color: "#FB7185"; font.pixelSize: 11; font.weight: Font.Medium }
+                color: unpinItemMa.containsMouse ? "#28FF4D7E" : "transparent"
+                Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Quitar del Dock"; color: "#FF4D7E"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
                 MouseArea {
                     id: unpinItemMa
                     anchors.fill: parent
@@ -1125,10 +1131,10 @@ PanelWindow {
         z: 20
         anchors.horizontalCenter: parent.horizontalCenter
         y: 10
-        width: 584
-        height: 386
+        width: Math.min(584, parent.width - 16)
+        height: Math.min(386, parent.height - 16)
         radius: 20
-        color: "#F20A0D18"
+        color: "#D9090B14"
         border.width: 1
         border.color: "#26FFFFFF"
 
@@ -1138,11 +1144,11 @@ PanelWindow {
             color: "#2CFFFFFF"
         }
 
-        Text { x: 22; y: 18; text: "Inicio · Aplicaciones"; color: "#F4F6FF"; font.pixelSize: 17; font.weight: Font.DemiBold }
+        Text { x: 22; y: 18; text: "Inicio · Aplicaciones"; color: "#F4F7FB"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
         Text {
             x: 22; y: 42
             text: root.catalog.length + " aplicaciones disponibles (.desktop)"
-            color: "#8F9BBF"; font.pixelSize: 11
+            color: "#8B96AC"; font.pixelSize: Theme.fontCaption
         }
 
         Rectangle {
@@ -1150,10 +1156,10 @@ PanelWindow {
             anchors.top: parent.top
             anchors.rightMargin: 8
             anchors.topMargin: 18
-            width: 88; height: 30; radius: 10
-            color: kickoffBtnMa.containsMouse ? "#32B84DFF" : "#7813182E"
-            border.width: 1; border.color: kickoffBtnMa.containsMouse ? "#88B84DFF" : "#22FFFFFF"
-            Text { anchors.centerIn: parent; text: "Menú KDE"; color: "#C4B5FD"; font.pixelSize: 11; font.weight: Font.Medium }
+            width: 88; height: 30; radius: Theme.radiusSm
+            color: kickoffBtnMa.containsMouse ? "#32BF6BFF" : "#780F1424"
+            border.width: 1; border.color: kickoffBtnMa.containsMouse ? "#88BF6BFF" : "#4D2E9BFF"
+            Text { anchors.centerIn: parent; text: "Menú KDE"; color: "#C3CCDC"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
             MouseArea {
                 id: kickoffBtnMa
                 anchors.fill: parent
@@ -1172,10 +1178,10 @@ PanelWindow {
             anchors.top: parent.top
             anchors.rightMargin: 8
             anchors.topMargin: 18
-            width: 82; height: 30; radius: 10
-            color: rescanMa.containsMouse ? "#2800BFFF" : "#7813182E"
-            border.width: 1; border.color: rescanMa.containsMouse ? "#8800BFFF" : "#22FFFFFF"
-            Text { anchors.centerIn: parent; text: "Recargar"; color: "#00BFFF"; font.pixelSize: 11; font.weight: Font.Medium }
+            width: 82; height: 30; radius: Theme.radiusSm
+            color: rescanMa.containsMouse ? "#28BF6BFF" : "#780F1424"
+            border.width: 1; border.color: rescanMa.containsMouse ? "#88BF6BFF" : "#4D2E9BFF"
+            Text { anchors.centerIn: parent; text: "Recargar"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
             MouseArea {
                 id: rescanMa
                 anchors.fill: parent
@@ -1193,10 +1199,10 @@ PanelWindow {
             anchors.right: parent.right; anchors.top: parent.top
             anchors.rightMargin: 18; anchors.topMargin: 18
             width: 30; height: 30; radius: 15
-            color: closeMgrMa.containsMouse ? "#30FB7185" : "#18FFFFFF"
+            color: closeMgrMa.containsMouse ? "#30FF4D7E" : "#18FFFFFF"
             border.width: 1
-            border.color: closeMgrMa.containsMouse ? "#66FB7185" : "#20FFFFFF"
-            Text { anchors.centerIn: parent; text: "×"; color: "#F4F6FF"; font.pixelSize: 17 }
+            border.color: closeMgrMa.containsMouse ? "#66FF4D7E" : "#452E9BFF"
+            Text { anchors.centerIn: parent; text: "×"; color: "#F4F7FB"; font.pixelSize: 17 }
             MouseArea { id: closeMgrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.managerOpen = false }
         }
 
@@ -1205,23 +1211,23 @@ PanelWindow {
             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
             anchors.leftMargin: 18; anchors.rightMargin: 18; anchors.topMargin: 68
             height: 36; radius: 11
-            color: "#8813182E"
+            color: "#880F1424"
             border.width: 1
-            border.color: appSearchInput.activeFocus ? "#7700BFFF" : "#20FFFFFF"
+            border.color: appSearchInput.activeFocus ? "#77BF6BFF" : "#452E9BFF"
 
             TextInput {
                 id: appSearchInput
                 focus: root.managerOpen
                 anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                 verticalAlignment: TextInput.AlignVCenter
-                color: "#F4F6FF"; font.pixelSize: 12
+                color: "#F4F7FB"; font.pixelSize: Theme.fontBodySm
                 onTextChanged: root.searchText = text
             }
 
             Text {
                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                 visible: appSearchInput.text.length === 0
-                text: "Buscar aplicación por nombre, categoría o comando..."; color: "#8F9BBF"; font.pixelSize: 12
+                text: "Buscar aplicación por nombre, categoría o comando..."; color: "#8B96AC"; font.pixelSize: Theme.fontBodySm
             }
         }
 
@@ -1244,9 +1250,9 @@ PanelWindow {
             delegate: Rectangle {
                 width: ListView.view ? ListView.view.width : 0; height: 48
                 radius: 12
-                color: "#5513182E"
+                color: "#550F1424"
                 border.width: 1
-                border.color: "#16FFFFFF"
+                border.color: "#302E9BFF"
 
                 property bool alreadyAdded: {
                     const rev = root.appsRevision
@@ -1276,14 +1282,14 @@ PanelWindow {
                             anchors.fill: parent
                             visible: catIconBroken
                             radius: 9
-                            color: "#1A223D"
+                            color: "#0F1424"
                             border.width: 1
-                            border.color: "#44B84DFF"
+                            border.color: "#44BF6BFF"
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.name ? String(modelData.name).charAt(0).toUpperCase() : "?"
-                                color: "#F4F6FF"
-                                font.pixelSize: 13
+                                color: "#F4F7FB"
+                                font.pixelSize: Theme.fontBody
                                 font.bold: true
                             }
                         }
@@ -1291,36 +1297,36 @@ PanelWindow {
 
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 214
+                        width: Math.max(60, parent.width - 274)
                         Text {
                             width: parent.width
                             text: modelData.name
-                            color: "#F4F6FF"; font.pixelSize: 12; font.weight: Font.Medium
+                            color: "#F4F7FB"; font.pixelSize: Theme.fontBodySm; font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
                         Text {
                             width: parent.width
                             visible: String(modelData.genericName || "").length > 0
                             text: String(modelData.genericName || "")
-                            color: "#8F9BBF"; font.pixelSize: 10
+                            color: "#8B96AC"; font.pixelSize: Theme.fontCaption
                             elide: Text.ElideRight
                         }
                     }
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter; width: 64; height: 28; radius: 8
-                        color: "#2200BFFF"
-                        border.width: 1; border.color: "#5500BFFF"
-                        Text { anchors.centerIn: parent; text: "Abrir"; color: "#00BFFF"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        color: "#22BF6BFF"
+                        border.width: 1; border.color: "#55BF6BFF"
+                        Text { anchors.centerIn: parent; text: "Abrir"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.launchAppEntry(modelData) }
                     }
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter; width: 72; height: 28; radius: 8
-                        color: alreadyAdded ? "#24283450" : "#1E34D399"; opacity: alreadyAdded ? 0.65 : 1
+                        color: alreadyAdded ? "#24161C30" : "#1EBF6BFF"; opacity: alreadyAdded ? 0.65 : 1
                         border.width: 1
-                        border.color: alreadyAdded ? "#22FFFFFF" : "#5534D399"
-                        Text { anchors.centerIn: parent; text: alreadyAdded ? "Fijada" : "Fijar"; color: alreadyAdded ? "#8F9BBF" : "#34D399"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        border.color: alreadyAdded ? "#4D2E9BFF" : "#55BF6BFF"
+                        Text { anchors.centerIn: parent; text: alreadyAdded ? "Fijada" : "Fijar"; color: alreadyAdded ? "#8B96AC" : "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; enabled: !alreadyAdded; cursorShape: Qt.PointingHandCursor; onClicked: root.addApp(modelData) }
                     }
 
@@ -1329,16 +1335,16 @@ PanelWindow {
                         width: 68
                         height: 28
                         radius: 8
-                        color: "#1EFB7185"
+                        color: "#1EFF4D7E"
                         opacity: alreadyAdded ? 1 : 0.35
                         border.width: 1
-                        border.color: "#44FB7185"
+                        border.color: "#44FF4D7E"
 
                         Text {
                             anchors.centerIn: parent
                             text: "Quitar"
-                            color: "#FB7185"
-                            font.pixelSize: 11
+                            color: "#FF4D7E"
+                            font.pixelSize: Theme.fontCaption
                             font.weight: Font.DemiBold
                         }
 

@@ -503,7 +503,7 @@ export function App() {
   return (
     <div
       className={`relative h-screen w-screen overflow-hidden select-none ${
-        settings.darkMode ? "bg-[#090B14]" : "bg-[#192038]"
+        settings.darkMode ? "bg-[#090B14]" : "bg-[#161C30]/43"
       }`}
       style={{
         filter: `brightness(${effectiveBrightness / 100}) contrast(${display.contrastPct / 100})`,
@@ -518,8 +518,8 @@ export function App() {
       <div
         className={`pointer-events-none absolute inset-0 bg-gradient-to-b ${
           settings.darkMode
-            ? "from-[#090C16]/60 via-[#090B14]/15 to-[#090C16]/75"
-            : "from-[#1A2138]/35 via-transparent to-[#090C16]/45"
+            ? "from-[#090B14]/46 via-[#090B14]/15 to-[#090B14]/75"
+            : "from-[#161C30]/28 via-transparent to-[#090B14]/34"
         }`}
         aria-hidden="true"
       />

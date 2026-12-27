@@ -265,17 +265,17 @@ Item {
 
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/ajustes.png")
+            source: Theme.bgSettings
             fillMode: Image.PreserveAspectCrop
-            opacity: 0.14
+            opacity: Theme.moduleBgOpacity
         }
 
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#CC090C16" }
-                GradientStop { position: 0.55; color: "#DD090C16" }
-                GradientStop { position: 1.0; color: "#EC090C16" }
+                GradientStop { position: 0.0; color: "#73090B14" }
+                GradientStop { position: 0.55; color: "#80090B14" }
+                GradientStop { position: 1.0; color: "#99090B14" }
             }
         }
 
@@ -299,9 +299,9 @@ Item {
                     Layout.preferredHeight: 158
                     Layout.maximumHeight: 158
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -331,14 +331,14 @@ Item {
                                     Layout.preferredHeight: 46
                                     implicitHeight: 46
                                     radius: 10
-                                    color: root.energyProfile === modelData.key ? "#30B84DFF" : "#66141A30"
+                                    color: root.energyProfile === modelData.key ? "#30BF6BFF" : "#660F1424"
                                     border.width: 1
-                                    border.color: root.energyProfile === modelData.key ? "#7700BFFF" : "#1CFFFFFF"
+                                    border.color: root.energyProfile === modelData.key ? "#77BF6BFF" : "#402E9BFF"
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 1
                                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.label; color: Theme.textPrimary; font.pixelSize: 11; font.bold: true }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.hint; color: root.energyProfile === modelData.key ? Theme.cyan : Theme.textMuted; font.pixelSize: 9 }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.hint; color: root.energyProfile === modelData.key ? Theme.accent : Theme.textMuted; font.pixelSize: 9 }
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setEnergyProfile(modelData.key) }
                                 }
@@ -367,9 +367,9 @@ Item {
                                     implicitWidth: 50
                                     implicitHeight: 26
                                     radius: 8
-                                    color: root.refreshRateHz === modelData ? "#2800BFFF" : "#66141A30"
+                                    color: root.refreshRateHz === modelData ? "#28BF6BFF" : "#660F1424"
                                     border.width: 1
-                                    border.color: root.refreshRateHz === modelData ? "#7700BFFF" : "#1CFFFFFF"
+                                    border.color: root.refreshRateHz === modelData ? "#77BF6BFF" : "#402E9BFF"
                                     Text { anchors.centerIn: parent; text: modelData + " Hz"; color: Theme.textPrimary; font.pixelSize: 11; font.bold: true }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setRefreshRate(modelData) }
                                 }
@@ -383,9 +383,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -397,7 +397,7 @@ Item {
                             IconImage { source: Quickshell.iconPath("input-keyboard"); implicitSize: 16 }
                             Text { text: "Hardware XTRATECH"; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.hasKbdBacklight ? "LED detectado" : "Tecla Fn"; color: Theme.cyan; font.pixelSize: 10 }
+                            Text { text: root.hasKbdBacklight ? "LED detectado" : "Tecla Fn"; color: Theme.accentBlue; font.pixelSize: 10 }
                         }
 
                         RowLayout {
@@ -416,9 +416,9 @@ Item {
                                     Layout.preferredHeight: 28
                                     implicitHeight: 28
                                     radius: 8
-                                    color: root.kbdLevel === modelData.lvl ? "#2800BFFF" : "#66141A30"
+                                    color: root.kbdLevel === modelData.lvl ? "#28BF6BFF" : "#660F1424"
                                     border.width: 1
-                                    border.color: root.kbdLevel === modelData.lvl ? "#7700BFFF" : "#1CFFFFFF"
+                                    border.color: root.kbdLevel === modelData.lvl ? "#77BF6BFF" : "#402E9BFF"
                                     Text { anchors.centerIn: parent; text: modelData.label; color: Theme.textPrimary; font.pixelSize: 11; font.bold: root.kbdLevel === modelData.lvl }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setKbdBacklight(modelData.lvl) }
                                 }
@@ -443,8 +443,8 @@ Item {
                                 implicitWidth: 42; implicitHeight: 22
                                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                                 radius: 11
-                                color: root.touchpadEnabled ? Theme.violet : "#1E243E"
-                                border.width: 1; border.color: root.touchpadEnabled ? Theme.cyan : "#26FFFFFF"
+                                color: root.touchpadEnabled ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.touchpadEnabled ? Theme.accent : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -469,8 +469,8 @@ Item {
                                 implicitWidth: 42; implicitHeight: 22
                                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                                 radius: 11
-                                color: (root.touchpadEnabled && root.touchpadTap) ? Theme.violet : "#1E243E"
-                                border.width: 1; border.color: (root.touchpadEnabled && root.touchpadTap) ? Theme.cyan : "#26FFFFFF"
+                                color: (root.touchpadEnabled && root.touchpadTap) ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: (root.touchpadEnabled && root.touchpadTap) ? Theme.accent : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -492,7 +492,7 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
                                 Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Modo Cafeína"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.caffeineOn ? "Evitando suspensión (systemd-inhibit)" : "Suspensión automática normal"; color: root.caffeineOn ? Theme.emerald : Theme.textMuted; font.pixelSize: 10 }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.caffeineOn ? "Evitando suspensión (systemd-inhibit)" : "Suspensión automática normal"; color: root.caffeineOn ? Theme.success : Theme.textMuted; font.pixelSize: 10 }
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
@@ -500,8 +500,8 @@ Item {
                                 implicitWidth: 42; implicitHeight: 22
                                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                                 radius: 11
-                                color: root.caffeineOn ? Theme.violet : "#1E243E"
-                                border.width: 1; border.color: root.caffeineOn ? Theme.cyan : "#26FFFFFF"
+                                color: root.caffeineOn ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.caffeineOn ? Theme.accent : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -528,9 +528,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -544,7 +544,7 @@ Item {
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 width: 78; height: 26; radius: 8
-                                color: "#66141A30"
+                                color: "#660F1424"
                                 border.width: 1; border.color: "#24FFFFFF"
                                 Text { anchors.centerIn: parent; text: root.darkMode ? "Oscuro" : "Claro"; color: Theme.textPrimary; font.pixelSize: 11; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleTheme() }
@@ -588,7 +588,7 @@ Item {
                                     radius: 9
                                     clip: true
                                     border.width: root.selectedWall === modelData.file ? 2 : 1
-                                    border.color: root.selectedWall === modelData.file ? Theme.cyan : Qt.rgba(1, 1, 1, 0.22)
+                                    border.color: root.selectedWall === modelData.file ? Theme.accent : Qt.rgba(1, 1, 1, 0.22)
 
                                     Image {
                                         anchors.fill: parent
@@ -640,8 +640,8 @@ Item {
                                 implicitWidth: 42; implicitHeight: 22
                                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                                 radius: 11
-                                color: root.dockAutoHide ? Theme.violet : "#1E243E"
-                                border.width: 1; border.color: root.dockAutoHide ? Theme.cyan : "#26FFFFFF"
+                                color: root.dockAutoHide ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.dockAutoHide ? Theme.accent : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -674,8 +674,8 @@ Item {
                                 implicitWidth: 42; implicitHeight: 22
                                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                                 radius: 11
-                                color: root.dashboardPinned ? Theme.violet : "#1E243E"
-                                border.width: 1; border.color: root.dashboardPinned ? Theme.cyan : "#26FFFFFF"
+                                color: root.dashboardPinned ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.dashboardPinned ? Theme.accent : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -693,8 +693,10 @@ Item {
 
                         Text {
                             visible: root.statusHint.length > 0
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
                             text: root.statusHint
-                            color: Theme.cyan
+                            color: Theme.accentBlue
                             font.pixelSize: 10
                         }
                     }
@@ -708,9 +710,9 @@ Item {
                     Layout.preferredHeight: 138
                     Layout.maximumHeight: 138
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -722,7 +724,7 @@ Item {
                             IconImage { source: Quickshell.iconPath("preferences-system"); implicitSize: 16 }
                             Text { text: "Mantenimiento Kubuntu"; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.freeDiskLabel; color: Theme.emerald; font.pixelSize: 11; font.bold: true }
+                            Text { Layout.maximumWidth: 180; elide: Text.ElideRight; text: root.freeDiskLabel; color: Theme.success; font.pixelSize: 11; font.bold: true }
                         }
 
                         RowLayout {
@@ -731,10 +733,10 @@ Item {
 
                             Repeater {
                                 model: [
-                                    { key: "suspend", label: "Suspender", icon: "system-suspend", col: "#00BFFF" },
-                                    { key: "reload", label: "Recargar", icon: "view-refresh", col: "#C4B5FD" },
-                                    { key: "clean", label: "Limpiar", icon: "edit-clear", col: "#E879F9" },
-                                    { key: "info", label: "Info PC", icon: "dialog-information", col: "#34D399" }
+                                    { key: "suspend", label: "Suspender", icon: "system-suspend", col: "#2E9BFF" },
+                                    { key: "reload", label: "Recargar", icon: "view-refresh", col: "#C3CCDC" },
+                                    { key: "clean", label: "Limpiar", icon: "edit-clear", col: "#2E9BFF" },
+                                    { key: "info", label: "Info PC", icon: "dialog-information", col: "#2E9BFF" }
                                 ]
                                 delegate: Rectangle {
                                     required property var modelData
@@ -742,9 +744,9 @@ Item {
                                     Layout.preferredHeight: 38
                                     implicitHeight: 38
                                     radius: 10
-                                    color: "#66141A30"
+                                    color: "#660F1424"
                                     border.width: 1
-                                    border.color: "#1EFFFFFF"
+                                    border.color: "#402E9BFF"
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 1
@@ -774,8 +776,8 @@ Item {
                             border.color: "#38FFFFFF"
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: "#7D3CFF" }
-                                GradientStop { position: 1.0; color: "#00BFFF" }
+                                GradientStop { position: 0.0; color: "#BF6BFF" }
+                                GradientStop { position: 1.0; color: "#00E5FF" }
                             }
                             Row {
                                 anchors.centerIn: parent

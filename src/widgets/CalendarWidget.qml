@@ -25,8 +25,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: "#302B4263"
-        border.color: "#555C91C5"
+        color: "#30161C30"
+        border.color: "#662E9BFF"
 
         // La columna LLENA la caja, pero con márgenes para que no se pegue a los bordes
         Column {
@@ -43,7 +43,7 @@ Item {
                     spacing: 8
                     Text {
                         text: "‹"
-                        color: "#69C8FF"
+                        color: "#BF6BFF"
                         font.pixelSize: 18
                         MouseArea {
                             anchors.fill: parent
@@ -55,13 +55,13 @@ Item {
                     }
                     Text {
                         text: root.monthNames[root.currentMonth] + " " + root.currentYear
-                        color: "#EAF3FF"
+                        color: "#F4F7FB"
                         font.pixelSize: 14
                         font.bold: true
                     }
                     Text {
                         text: "›"
-                        color: "#69C8FF"
+                        color: "#BF6BFF"
                         font.pixelSize: 18
                         MouseArea {
                             anchors.fill: parent
@@ -83,7 +83,7 @@ Item {
                     Text {
                         width: parent.width / 7
                         text: modelData
-                        color: "#7188A8"
+                        color: "#8B96AC"
                         font.pixelSize: 10
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -109,7 +109,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: index + 1
-                            color: (index + 1) === root.currentDay && root.currentMonth === new Date().getMonth() && root.currentYear === new Date().getFullYear() ? "#55FF88" : "#EAF3FF"
+                            color: (index + 1) === root.currentDay && root.currentMonth === new Date().getMonth() && root.currentYear === new Date().getFullYear() ? "#BF6BFF" : "#F4F7FB"
                             font.pixelSize: 12
                             font.bold: (index + 1) === root.currentDay
                         }
@@ -118,7 +118,7 @@ Item {
                             width: 24; height: 24; radius: 12
                             color: "transparent"
                             border.width: (index + 1) === root.currentDay ? 1 : 0
-                            border.color: "#55FF88"
+                            border.color: "#BF6BFF"
                         }
                     }
                 }

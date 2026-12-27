@@ -12,13 +12,13 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: "#302B4263"
-        border.color: "#555C91C5"
+        color: "#30161C30"
+        border.color: "#662E9BFF"
 
         // Texto de marca a la derecha (fijo)
         Text {
             text: "MINATO • CONTROL CENTER"
-            color: "#7188A8"
+            color: "#8B96AC"
             font.pixelSize: 10
             font.letterSpacing: 1
             anchors.right: parent.right
@@ -38,8 +38,8 @@ Item {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text { text: "🌙"; font.pixelSize: 16; color: "#A96FFF"; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Reposo"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "🌙"; font.pixelSize: 16; color: "#BF6BFF"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Reposo"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -54,8 +54,8 @@ Item {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text { text: "⟳"; font.pixelSize: 16; color: "#55BFFF"; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Reiniciar"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "⟳"; font.pixelSize: 16; color: "#BF6BFF"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Reiniciar"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -70,8 +70,8 @@ Item {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text { text: "⏻"; font.pixelSize: 16; color: "#55FF88"; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 1 }
-                    Text { text: "Apagar"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "⏻"; font.pixelSize: 16; color: "#BF6BFF"; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 1 }
+                    Text { text: "Apagar"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -86,9 +86,9 @@ Item {
                 Row {
                     anchors.centerIn: parent
                     spacing: 8
-                    Text { text: "➜"; font.pixelSize: 16; color: "#A96FFF"; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Sesión"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "▾"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "➜"; font.pixelSize: 16; color: "#BF6BFF"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "Sesión"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "▾"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -101,8 +101,8 @@ Item {
                     width: 160
                     height: 110
                     radius: 12
-                    color: "#EE0A0F1A"
-                    border.color: "#665D8FE8"
+                    color: "#EE090B14"
+                    border.color: "#662E9BFF"
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 10
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -120,7 +120,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 Text { text: "🔒"; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Bloquear"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "Bloquear"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -139,7 +139,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 Text { text: "➜"; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Cerrar sesión"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "Cerrar sesión"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -158,7 +158,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 Text { text: "👤"; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "Cambiar usuario"; color: "#EAF3FF"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "Cambiar usuario"; color: "#F4F7FB"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                             }
                             MouseArea {
                                 anchors.fill: parent

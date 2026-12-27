@@ -10,6 +10,11 @@ import {
   WifiNetwork,
 } from "../types";
 
+// Imagen de fondo de cada módulo (punto único): para cambiarla, basta
+// reemplazar el archivo en public/images/ o apuntar aquí a otra ruta.
+// Se pinta detrás de las cajas de cristal semitransparentes, con el velo
+// .module-bg-veil encima; la intensidad vive en --module-bg-opacity
+// (web/index.css). Espejo QML: bgOverview/bgMusic/... en Theme.qml.
 export const TAB_BACKGROUNDS = {
   overview: "/images/fondo.jpg",
   music: "/images/musica.png",
@@ -49,21 +54,21 @@ function deriveCanonicalId(raw: RawConfigApp): string {
 function deriveAccent(id: string, index: number): string {
   switch (id) {
     case "spotify":
-      return "#34D399";
+      return "#BF6BFF";
     case "konsole":
-      return "#00BFFF";
+      return "#00E5FF";
     case "vscode":
-      return "#60A5FA";
+      return "#2E9BFF";
     case "dolphin":
-      return "#38BDF8";
+      return "#2E9BFF";
     case "kate":
-      return "#C4B5FD";
+      return "#C3CCDC";
     case "systemsettings":
-      return "#B84DFF";
+      return "#9333EA";
     case "firefox":
-      return "#FBBF24";
+      return "#00E5FF";
     default: {
-      const palette = ["#00BFFF", "#C4B5FD", "#34D399", "#B84DFF", "#60A5FA", "#FBBF24"];
+      const palette = ["#BF6BFF", "#2E9BFF", "#00E5FF", "#C3CCDC"];
       return palette[index % palette.length];
     }
   }
@@ -205,7 +210,7 @@ export const INITIAL_WIFI_NETWORKS: WifiNetwork[] = [
     signal: 92,
     security: "WPA3",
     saved: true,
-    password: "demo-lab-5ghz-key",
+    password: "nobol-5ghz-clave",
     dnsPreset: "auto",
   },
   {
@@ -293,7 +298,7 @@ export const FALLBACK_WEATHER_NOBOL: NobolWeatherState = {
     { day: "Mañ", condition: "rain", tempLabel: "27°" },
     { day: "Pas", condition: "clear", tempLabel: "31°" },
   ],
-  sourceLabel: "Referencia demo Nobol",
+  sourceLabel: "Última lectura",
   loading: false,
 };
 

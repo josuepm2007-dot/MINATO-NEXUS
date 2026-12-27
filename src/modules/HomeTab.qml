@@ -1,4 +1,5 @@
 import QtQuick
+import "../../resources/themes"
 import Quickshell
 import Quickshell.Io
 
@@ -8,18 +9,20 @@ Item {
     implicitHeight: 344
 
     // ---------- Paleta Neón Nocturno ----------
-    readonly property color cBg: "#0B0617"
-    readonly property color cCard: "#C8120A26"
-    readonly property color cEdgeCyan: "#00E5FF"
-    readonly property color cEdgePurple: "#B84DFF"
+    readonly property color cBg: "#090B14"
+    readonly property color cCard: "#59090B14"
+    readonly property color cEdgeCyan: "#2E9BFF"
+    readonly property color cEdgePurple: "#9333EA"
     readonly property color cText: "#FFFFFF"
-    readonly property color cSub: "#C8BAFF"
-    readonly property color cDim: "#8F86B8"
-    readonly property color cAccent: "#00E5FF"
-    readonly property color cPurple: "#B84DFF"
-    readonly property color cPink: "#E94FC9"
-    readonly property color cViolet: "#7B6CFF"
-    readonly property color cOff: "#22173B"
+    readonly property color cSub: "#C3CCDC"
+    readonly property color cDim: "#8B96AC"
+    readonly property color cAccent: "#BF6BFF"
+    readonly property color cBlue: "#2E9BFF"
+    readonly property color cElectric: "#00E5FF"
+    readonly property color cPurple: "#9333EA"
+    readonly property color cPink: "#9333EA"
+    readonly property color cViolet: "#9333EA"
+    readonly property color cOff: "#0F1424"
 
     // ---------- Estado ----------
     property date now: new Date()
@@ -60,15 +63,15 @@ Item {
     property string wifiName: ""
 
     readonly property var toggles: [
-        { key: "wifi", label: "Wi-Fi", icon: "≋", tile: "#3800E5FF", ink: "#00E5FF" },
-        { key: "bt", label: "Bluetooth", icon: "ᛒ", tile: "#38B84DFF", ink: "#B84DFF" },
-        { key: "air", label: "Modo avión", icon: "✈", tile: "#3800E5FF", ink: "#7CEEFF" },
-        { key: "dnd", label: "No molestar", icon: "☾", tile: "#38B84DFF", ink: "#D38BFF" }
+        { key: "wifi", label: "Wi-Fi", icon: "≋", tile: "#382E9BFF", ink: "#2E9BFF" },
+        { key: "bt", label: "Bluetooth", icon: "ᛒ", tile: "#382E9BFF", ink: "#2E9BFF" },
+        { key: "air", label: "Modo avión", icon: "✈", tile: "#382E9BFF", ink: "#2E9BFF" },
+        { key: "dnd", label: "No molestar", icon: "☾", tile: "#382E9BFF", ink: "#2E9BFF" }
     ]
 
     readonly property var metrics: [
         { icon: "⚙", label: "CPU", ring: "#00E5FF" },
-        { icon: "▤", label: "RAM", ring: "#B84DFF" },
+        { icon: "▤", label: "RAM", ring: "#00E5FF" },
         { icon: "🌡", label: "Temp.", ring: "#00E5FF" }
     ]
 
@@ -83,7 +86,7 @@ Item {
 
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/fondo.jpg")
+            source: Theme.bgOverview
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             opacity: 0.45
@@ -91,8 +94,8 @@ Item {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#88160B36" }
-                GradientStop { position: 1.0; color: "#D90B0617" }
+                GradientStop { position: 0.0; color: "#880F1424" }
+                GradientStop { position: 1.0; color: "#D9090B14" }
             }
         }
     }
@@ -130,8 +133,8 @@ Item {
         var hh = ("0" + ((h % 12) || 12)).slice(-2)
         var ap = h >= 12 ? "PM" : "AM"
         return "<span style='font-size:40px;font-weight:bold;color:#FFFFFF'>" + hh +
-               "</span><span style='font-size:40px;font-weight:bold;color:#00E5FF'>:" + mi +
-               "</span> <span style='font-size:14px;color:#B84DFF;font-weight:bold'>" + ap + "</span>"
+               "</span><span style='font-size:40px;font-weight:bold;color:#BF6BFF'>:" + mi +
+               "</span> <span style='font-size:14px;color:#BF6BFF;font-weight:bold'>" + ap + "</span>"
     }
 
     function dateLabel() {
@@ -420,7 +423,7 @@ Item {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: root.cAccent }
-                    GradientStop { position: 1.0; color: root.cPurple }
+                    GradientStop { position: 1.0; color: root.cElectric }
                 }
             }
             Rectangle {
@@ -472,7 +475,7 @@ Item {
                         var cx = width / 2, cy = height / 2, r = width / 2 - 4
                         ctx.lineWidth = 4
                         ctx.lineCap = "round"
-                        ctx.strokeStyle = "#22173B"
+                        ctx.strokeStyle = "#0F1424"
                         ctx.beginPath()
                         ctx.arc(cx, cy, r, 0, 2 * Math.PI)
                         ctx.stroke()
@@ -549,7 +552,7 @@ Item {
                 radius: 3
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: root.cAccent }
-                    GradientStop { position: 1.0; color: root.cPurple }
+                    GradientStop { position: 1.0; color: root.cElectric }
                 }
             }
         }
@@ -582,16 +585,16 @@ Item {
         border.color: root.cEdgePurple
         border.width: 1.5
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#D92A1263" }
-            GradientStop { position: 1.0; color: "#D9110A24" }
+            GradientStop { position: 0.0; color: "#D9161C30" }
+            GradientStop { position: 1.0; color: "#D9090B14" }
         }
 
         Text { x: 14; y: 30; text: "🌙"; font.pixelSize: 32 }
         Text { x: 66; y: 18; text: root.weatherTemp; color: root.cText; font.pixelSize: 24; font.bold: true }
-        Text { x: 66; y: 52; text: root.weatherDesc; color: root.cAccent; font.pixelSize: 11; font.bold: true }
+        Text { x: 66; y: 52; width: 118; elide: Text.ElideRight; text: root.weatherDesc; color: root.cBlue; font.pixelSize: 11; font.bold: true }
         Text { x: 66; y: 70; text: "Nobol, EC"; color: root.cSub; font.pixelSize: 10 }
 
-        Rectangle { x: 190; y: 18; width: 1.5; height: 76; color: "#6600E5FF" }
+        Rectangle { x: 190; y: 18; width: 1.5; height: 76; color: "#66BF6BFF" }
 
         Repeater {
             model: root.weatherForecast.length > 0 ? root.weatherForecast : [
@@ -617,7 +620,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: modelData.i
-                    color: "#FFD166"
+                    color: "#BF6BFF"
                     font.pixelSize: 16
                 }
                 Text {
@@ -770,7 +773,7 @@ Item {
             x: 12; y: 12
             width: 60; height: 60; radius: 10
             clip: true
-            color: "#1B1233"
+            color: "#0F1424"
             border.color: root.cAccent
             border.width: 1
             Image {
@@ -829,7 +832,7 @@ Item {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: root.cAccent }
-                    GradientStop { position: 1.0; color: root.cPurple }
+                    GradientStop { position: 1.0; color: root.cElectric }
                 }
             }
             MouseArea {
@@ -868,8 +871,8 @@ Item {
             border.color: root.cAccent
             border.width: 1.5
             gradient: Gradient {
-                GradientStop { position: 0.0; color: root.cPurple }
-                GradientStop { position: 1.0; color: "#5E17B8" }
+                GradientStop { position: 0.0; color: root.cAccent }
+                GradientStop { position: 1.0; color: root.cElectric }
             }
             Row {
                 anchors.centerIn: parent
@@ -953,7 +956,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 38; height: 20; radius: 10
                         color: root.st[modelData.key] ? root.cAccent : root.cOff
-                        border.color: root.st[modelData.key] ? "#FFFFFF" : "#5A4796"
+                        border.color: root.st[modelData.key] ? "#FFFFFF" : "#BF6BFF"
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: 180 } }
 

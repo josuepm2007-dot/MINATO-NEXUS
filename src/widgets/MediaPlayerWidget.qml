@@ -72,8 +72,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: "#302B4263"
-        border.color: "#555C91C5"
+        color: "#30161C30"
+        border.color: "#662E9BFF"
 
         Column {
             anchors.centerIn: parent
@@ -81,7 +81,7 @@ Item {
 
             Text {
                 text: root.trackTitle
-                color: root.trackTitle !== "No Media" ? "#EAF3FF" : "#7188A8"
+                color: root.trackTitle !== "No Media" ? "#F4F7FB" : "#8B96AC"
                 font.pixelSize: 13
                 font.bold: true
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -92,7 +92,7 @@ Item {
 
             Text {
                 text: root.trackArtist
-                color: root.trackTitle !== "No Media" ? "#83CFFF" : "#555C91C5"
+                color: root.trackTitle !== "No Media" ? "#BF6BFF" : "#55BF6BFF"
                 font.pixelSize: 11
                 anchors.horizontalCenter: parent.horizontalCenter
                 elide: Text.ElideRight
@@ -107,19 +107,19 @@ Item {
 
                 Text {
                     text: "⏮"
-                    color: "#EAF3FF"
+                    color: "#F4F7FB"
                     font.pixelSize: 16
                     MouseArea { anchors.fill: parent; onClicked: { prevProcess.running = true } }
                 }
                 Text {
                     text: root.isPlaying ? "⏸" : "▶"
-                    color: "#69C8FF"
+                    color: "#BF6BFF"
                     font.pixelSize: 18
                     MouseArea { anchors.fill: parent; onClicked: { toggleProcess.running = true } }
                 }
                 Text {
                     text: "⏭"
-                    color: "#EAF3FF"
+                    color: "#F4F7FB"
                     font.pixelSize: 16
                     MouseArea { anchors.fill: parent; onClicked: { nextProcess.running = true } }
                 }

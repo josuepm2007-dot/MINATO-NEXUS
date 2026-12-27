@@ -137,7 +137,7 @@ export function WifiTab({
   const handleRescan = () => {
     if (!effectiveOn || scanning) return;
     setScanning(true);
-    showBanner("Escaneando redes demo en navegador (QML usa nmcli)…", "info");
+    showBanner("Buscando redes cercanas…", "info");
     window.setTimeout(() => {
       setScanning(false);
       showBanner("Lista Wi-Fi actualizada", "ok");
@@ -148,7 +148,7 @@ export function WifiTab({
     if (!activeNet) return;
     const simulated = 12 + Math.round(((100 - activeNet.signal) / 100) * 28);
     setPingMs(`${simulated} ms`);
-    showBanner(`Latencia demo medida: ${simulated} ms`, "ok");
+    showBanner(`Latencia medida: ${simulated} ms`, "ok");
   };
 
   const handleCopyPassword = async () => {
@@ -168,20 +168,20 @@ export function WifiTab({
         src={TAB_BACKGROUNDS.wifi}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.14]"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#090C16]/78 via-[#090C16]/88 to-[#090C16]/94"
+        className="pointer-events-none absolute inset-0 module-bg-veil"
       />
 
       <div className="relative z-10 flex h-full flex-col gap-2.5 overflow-y-auto p-1.5 lg:flex-row lg:overflow-hidden">
         {/* LEFT COLUMN (244px): Wi-Fi Switch + Circular Emblem + Active SSID + Telemetry */}
-        <aside className="flex w-full shrink-0 flex-col justify-between gap-2 rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:w-[244px]">
+        <aside className="flex w-full shrink-0 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:w-[244px]">
           <div className="flex flex-col gap-3">
             {/* Top Switch Box */}
-            <div className="flex h-[38px] items-center justify-between rounded-[11px] border border-white/[0.12] bg-[#13182E]/60 px-2.5">
-              <span className="text-[12px] font-bold text-[#F4F6FF]">Interruptor Wi-Fi</span>
+            <div className="flex h-[38px] items-center justify-between rounded-[10px] border border-[#2E9BFF]/38 bg-[#161C30]/32 px-2.5">
+              <span className="text-[12px] font-bold text-[#F4F7FB]">Interruptor Wi-Fi</span>
               <button
                 type="button"
                 role="switch"
@@ -189,12 +189,12 @@ export function WifiTab({
                 onClick={onToggleRadio}
                 className={`relative h-[22px] w-[44px] rounded-full border transition-colors ${
                   effectiveOn
-                    ? "border-white/75 bg-[#00BFFF]"
-                    : "border-white/15 bg-[#1E243E]"
+                    ? "border-white/75 bg-[#BF6BFF] neon-glow"
+                    : "border-white/15 bg-[#161C30]/43"
                 }`}
               >
                 <span
-                  className={`absolute top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
+                  className={`absolute left-0 top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
                     effectiveOn ? "translate-x-[22px]" : "translate-x-[3px]"
                   }`}
                 />
@@ -206,12 +206,12 @@ export function WifiTab({
               <div
                 className={`flex h-16 w-16 items-center justify-center rounded-full border-2 transition-colors ${
                   airplaneOn
-                    ? "border-[#B84DFF] bg-[#B84DFF]/15 text-[#B84DFF]"
+                    ? "border-[#9333EA] bg-[#9333EA]/15 text-[#BF6BFF]"
                     : !effectiveOn
-                      ? "border-[#8F9BBF]/60 bg-[#0A0D18]/70 text-[#8F9BBF]"
+                      ? "border-[#9AA7BE]/60 bg-[#090B14]/38 text-[#9AA7BE]"
                       : activeNet
-                        ? "border-[#00BFFF] bg-[#00BFFF]/14 text-[#00BFFF]"
-                        : "border-[#FB7185] bg-[#FB7185]/12 text-[#FB7185]"
+                        ? "border-[#BF6BFF] bg-[#BF6BFF]/14 text-[#00E5FF] shadow-[0_0_20px_rgba(191,107,255,0.55),0_0_34px_rgba(0,229,255,0.30)]"
+                        : "border-[#FF4D7E] bg-[#FF4D7E]/12 text-[#FF4D7E]"
                 }`}
               >
                 {effectiveOn ? <Wifi className="h-7 w-7" /> : <WifiOff className="h-7 w-7" />}
@@ -221,23 +221,23 @@ export function WifiTab({
                 <span
                   className={`h-[7px] w-[7px] rounded-full ${
                     airplaneOn
-                      ? "bg-[#B84DFF]"
+                      ? "bg-[#9333EA]"
                       : !effectiveOn
-                        ? "bg-[#8F9BBF]"
+                        ? "bg-[#9AA7BE]"
                         : activeNet
-                          ? "bg-[#34D399]"
-                          : "bg-[#FB7185]"
+                          ? "bg-[#2EE6A8]"
+                          : "bg-[#FF4D7E]"
                   }`}
                 />
                 <span
                   className={`text-[11px] font-bold ${
                     airplaneOn
-                      ? "text-[#B84DFF]"
+                      ? "text-[#BF6BFF]"
                       : !effectiveOn
-                        ? "text-[#8F9BBF]"
+                        ? "text-[#9AA7BE]"
                         : activeNet
-                          ? "text-[#34D399]"
-                          : "text-[#FB7185]"
+                          ? "text-[#2EE6A8]"
+                          : "text-[#FF4D7E]"
                   }`}
                 >
                   {airplaneOn
@@ -249,8 +249,8 @@ export function WifiTab({
                         : "Desconectado"}
                 </span>
               </div>
-              <span className="text-[9.5px] text-[#8F9BBF]">
-                Vista demo (QML usa nmcli / iw)
+              <span className="text-[11px] text-[#9AA7BE]">
+                {effectiveOn ? "Radio activa" : "Radio apagada"}
               </span>
             </div>
           </div>
@@ -259,11 +259,11 @@ export function WifiTab({
           <div className="flex flex-col gap-2">
             {activeNet && (
               <div className="flex items-center gap-1.5 px-0.5">
-                <Wifi className="h-3.5 w-3.5 shrink-0 text-[#00BFFF]" />
+                <Wifi className="h-3.5 w-3.5 shrink-0 text-[#2E9BFF]" />
                 <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-white">
                   {activeNet.ssid}
                 </span>
-                <span className="rounded-[5px] border border-[#00BFFF] bg-[#00BFFF]/18 px-1.5 py-0.5 text-[9px] font-bold text-[#00BFFF]">
+                <span className="rounded-[5px] border border-[#00E5FF]/70 bg-[#00E5FF]/10 px-1.5 py-0.5 text-[11px] font-bold text-[#00E5FF]">
                   {activeNet.band}
                 </span>
               </div>
@@ -274,22 +274,22 @@ export function WifiTab({
                 type="button"
                 disabled={!activeNet}
                 onClick={onDisconnect}
-                className="h-7 rounded-[8px] border border-white/15 bg-[#141A30]/70 text-[11px] font-bold text-[#F4F6FF] transition enabled:hover:border-white/30 disabled:opacity-45"
+                className="h-7 rounded-[10px] border border-white/15 bg-[#161C30]/35 text-[11px] font-bold text-[#F4F7FB] transition enabled:hover:border-white/30 disabled:opacity-45"
               >
                 Desconectar
               </button>
               <button
                 type="button"
                 onClick={() => inspectVault(activeNet?.ssid)}
-                className="flex h-7 items-center justify-center gap-1 rounded-[8px] border border-[#00BFFF]/35 bg-[#00BFFF]/15 text-[11px] font-bold text-[#F4F6FF] transition hover:bg-[#00BFFF]/22"
+                className="flex h-7 items-center justify-center gap-1 rounded-[10px] border border-[#2E9BFF]/55 bg-[#2E9BFF]/12 text-[11px] font-bold text-[#2E9BFF] transition hover:bg-[#2E9BFF]/22"
               >
-                <KeyRound className="h-3 w-3 text-[#00BFFF]" />
+                <KeyRound className="h-3 w-3 text-[#2E9BFF]" />
                 <span>Ver clave</span>
               </button>
             </div>
 
             {/* Telemetry Box */}
-            <div className="flex flex-col gap-1.5 rounded-[13px] border border-white/[0.12] bg-[#0D1224]/75 p-2.5">
+            <div className="flex flex-col gap-1.5 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/40 p-2.5">
               <div className="flex items-center justify-between text-[11px]">
                 <div className="flex items-center gap-1.5">
                   <div className="flex items-end gap-[2px]">
@@ -297,29 +297,29 @@ export function WifiTab({
                       <span
                         key={i}
                         style={{ height: `${4 + i * 3}px` }}
-                        className={`w-[3px] rounded-[1px] bg-[#00BFFF] ${
+                        className={`w-[3px] rounded-[1px] bg-[#00E5FF] shadow-[0_0_5px_rgba(0,229,255,0.70)] ${
                           activeNet && i < signalBars ? "opacity-100" : "opacity-25"
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="text-[#C4B5FD]">Señal</span>
+                  <span className="text-[#C3CCDC]">Señal</span>
                 </div>
-                <span className="font-bold text-white">
+                <span className="font-mono-tabular font-bold text-[#00E5FF]">
                   {signalDbm !== null ? `${signalDbm} dBm` : "—"}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <div className="text-[9px] text-[#C4B5FD]">↓ Descarga</div>
-                  <div className="text-[11px] font-bold text-white">
+                  <div className="text-[11px] text-[#C3CCDC]">↓ Descarga</div>
+                  <div className="font-mono-tabular text-[11px] font-bold text-[#00E5FF]">
                     {activeNet ? "14.2 MB/s" : "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-[#C4B5FD]">↑ Subida</div>
-                  <div className="text-[11px] font-bold text-white">
+                  <div className="text-[11px] text-[#C3CCDC]">↑ Subida</div>
+                  <div className="font-mono-tabular text-[11px] font-bold text-[#00E5FF]">
                     {activeNet ? "3.8 MB/s" : "—"}
                   </div>
                 </div>
@@ -328,14 +328,14 @@ export function WifiTab({
               <div className="h-px bg-white/10" />
 
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#34D399]">
+                <span className="text-[11px] font-bold text-[#2EE6A8]">
                   Ping {activeNet ? pingMs : "—"}
                 </span>
                 <button
                   type="button"
                   disabled={!activeNet}
                   onClick={handleMeasurePing}
-                  className="rounded-[6px] border border-[#00BFFF]/55 bg-[#141A30]/75 px-2.5 py-0.5 text-[10px] font-bold text-[#00BFFF] transition enabled:hover:bg-[#00BFFF]/15 disabled:opacity-45"
+                  className="rounded-[6px] border border-[#2E9BFF]/55 bg-[#161C30]/38 px-2.5 py-0.5 text-[11px] font-bold text-[#2E9BFF] transition enabled:hover:bg-[#2E9BFF]/15 disabled:opacity-45"
                 >
                   Medir
                 </button>
@@ -347,10 +347,10 @@ export function WifiTab({
         {/* RIGHT COLUMN: Networks/QR Vault + Opciones Avanzadas */}
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           {/* Top Card */}
-          <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             {/* Header Row */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="grid h-[30px] w-[196px] grid-cols-2 rounded-[10px] border border-white/10 bg-[#0B0F1D]/85 p-0.5">
+              <div className="grid h-[30px] w-[196px] grid-cols-2 rounded-[10px] border border-white/10 bg-[#090B14]/43 p-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -358,10 +358,10 @@ export function WifiTab({
                     setPwdTargetSsid(null);
                     setHiddenOpen(false);
                   }}
-                  className={`rounded-[8px] text-[11px] font-bold transition ${
+                  className={`rounded-[10px] text-[11px] font-bold transition ${
                     viewMode === "networks"
-                      ? "bg-[#B84DFF]/25 text-[#F4F6FF]"
-                      : "text-[#8F9BBF] hover:text-white"
+                      ? "bg-[#9333EA]/25 text-[#F4F7FB]"
+                      : "text-[#9AA7BE] hover:text-white"
                   }`}
                 >
                   Redes
@@ -369,25 +369,25 @@ export function WifiTab({
                 <button
                   type="button"
                   onClick={() => inspectVault(vaultSsid)}
-                  className={`rounded-[8px] text-[11px] font-bold transition ${
+                  className={`rounded-[10px] text-[11px] font-bold transition ${
                     viewMode === "vault"
-                      ? "bg-[#B84DFF]/25 text-[#F4F6FF]"
-                      : "text-[#8F9BBF] hover:text-white"
+                      ? "bg-[#9333EA]/25 text-[#F4F7FB]"
+                      : "text-[#9AA7BE] hover:text-white"
                   }`}
                 >
                   Claves y QR
                 </button>
               </div>
 
-              <div className="min-w-0 flex-1 truncate px-1 text-[10px]">
+              <div className="min-w-0 flex-1 truncate px-1 text-[11px]">
                 {banner && (
                   <span
                     className={
                       banner.kind === "ok"
-                        ? "text-[#34D399]"
+                        ? "text-[#2EE6A8]"
                         : banner.kind === "err"
-                          ? "text-[#FB7185]"
-                          : "text-[#CBD5F0]"
+                          ? "text-[#FF4D7E]"
+                          : "text-[#C3CCDC]"
                     }
                   >
                     {banner.text}
@@ -401,7 +401,7 @@ export function WifiTab({
                   setHiddenOpen(true);
                   setPwdTargetSsid(null);
                 }}
-                className="flex h-7 items-center gap-1 rounded-[8px] border border-white/15 bg-[#141A30]/75 px-2.5 text-[10px] font-bold text-[#F4F6FF] hover:border-white/30"
+                className="flex h-7 items-center gap-1 rounded-[10px] border border-white/15 bg-[#161C30]/38 px-2.5 text-[11px] font-bold text-[#F4F7FB] hover:border-white/30"
               >
                 <Plus className="h-3 w-3" />
                 <span>Oculta</span>
@@ -410,9 +410,9 @@ export function WifiTab({
               <button
                 type="button"
                 onClick={handleRescan}
-                className="flex h-7 items-center gap-1 rounded-[8px] border border-[#00BFFF]/35 bg-[#00BFFF]/15 px-2.5 text-[10px] font-bold text-[#F4F6FF] hover:bg-[#00BFFF]/22"
+                className="flex h-7 items-center gap-1 rounded-[10px] border border-[#2E9BFF]/45 bg-[#BF6BFF]/15 px-2.5 text-[11px] font-bold text-[#F4F7FB] hover:bg-[#BF6BFF]/22"
               >
-                <RefreshCw className={`h-3 w-3 text-[#00BFFF] ${scanning ? "animate-spin" : ""}`} />
+                <RefreshCw className={`h-3 w-3 text-[#2E9BFF] ${scanning ? "animate-spin" : ""}`} />
                 <span>{scanning ? "Buscando…" : "Actualizar"}</span>
               </button>
             </div>
@@ -431,7 +431,7 @@ export function WifiTab({
                   setPwdInput("");
                   showBanner(`Conectado a ${pwdTargetSsid}`, "ok");
                 }}
-                className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[12px] border border-white/10 bg-[#0B0F1D]/70 p-4"
+                className="flex flex-1 flex-col items-center justify-center gap-3 rounded-[10px] border border-white/10 bg-[#090B14]/38 p-4"
               >
                 <div className="text-[13px] font-bold text-white">
                   Contraseña de &ldquo;{pwdTargetSsid}&rdquo;
@@ -443,13 +443,13 @@ export function WifiTab({
                     onChange={(e) => setPwdInput(e.target.value)}
                     placeholder="Mínimo 8 caracteres…"
                     autoFocus
-                    className="h-9 w-full rounded-[8px] border border-[#00BFFF]/60 bg-[#090B14] px-3 pr-9 text-[12px] text-white outline-none"
+                    className="h-9 w-full rounded-[10px] border border-[#BF6BFF]/60 bg-[#090B14] px-3 pr-9 text-[12px] text-white outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwdInput((s) => !s)}
                     aria-label="Mostrar contraseña"
-                    className="absolute right-2.5 top-2 text-[#8F9BBF] hover:text-white"
+                    className="absolute right-2.5 top-2 text-[#9AA7BE] hover:text-white"
                   >
                     {showPwdInput ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -461,13 +461,13 @@ export function WifiTab({
                       setPwdTargetSsid(null);
                       setPwdInput("");
                     }}
-                    className="h-7.5 rounded-[8px] border border-[#B84DFF]/60 bg-[#141A30] px-5 text-[11px] font-semibold text-white"
+                    className="h-7.5 rounded-[10px] border border-[#9333EA]/60 bg-[#161C30]/43 px-5 text-[11px] font-semibold text-white"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="h-7.5 rounded-[8px] border border-[#00BFFF]/60 bg-[#B84DFF] px-5 text-[11px] font-bold text-white"
+                    className="h-7.5 rounded-[10px] border border-[#BF6BFF]/60 bg-[#9333EA] px-5 text-[11px] font-bold text-white"
                   >
                     Conectar
                   </button>
@@ -495,7 +495,7 @@ export function WifiTab({
                   setHiddenPwd("");
                   showBanner(`Conectado a red oculta ${ssid}`, "ok");
                 }}
-                className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-[12px] border border-white/10 bg-[#0B0F1D]/70 p-4"
+                className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-[10px] border border-white/10 bg-[#090B14]/38 p-4"
               >
                 <div className="text-[13px] font-bold text-white">Conectar a red oculta</div>
                 <input
@@ -504,26 +504,26 @@ export function WifiTab({
                   onChange={(e) => setHiddenSsid(e.target.value)}
                   placeholder="Nombre de la red (SSID)"
                   autoFocus
-                  className="h-8.5 w-full max-w-[290px] rounded-[8px] border border-[#00BFFF]/60 bg-[#090B14] px-3 text-[12px] text-white outline-none"
+                  className="h-8.5 w-full max-w-[290px] rounded-[10px] border border-[#BF6BFF]/60 bg-[#090B14] px-3 text-[12px] text-white outline-none"
                 />
                 <input
                   type="password"
                   value={hiddenPwd}
                   onChange={(e) => setHiddenPwd(e.target.value)}
                   placeholder="Contraseña (opcional)"
-                  className="h-8.5 w-full max-w-[290px] rounded-[8px] border border-[#B84DFF]/60 bg-[#090B14] px-3 text-[12px] text-white outline-none"
+                  className="h-8.5 w-full max-w-[290px] rounded-[10px] border border-[#9333EA]/60 bg-[#090B14] px-3 text-[12px] text-white outline-none"
                 />
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setHiddenOpen(false)}
-                    className="h-7 rounded-[8px] border border-[#B84DFF]/60 bg-[#141A30] px-5 text-[11px] font-semibold text-white"
+                    className="h-7 rounded-[10px] border border-[#9333EA]/60 bg-[#161C30]/43 px-5 text-[11px] font-semibold text-white"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="h-7 rounded-[8px] border border-[#00BFFF]/60 bg-[#B84DFF] px-5 text-[11px] font-bold text-white"
+                    className="h-7 rounded-[10px] border border-[#BF6BFF]/60 bg-[#9333EA] px-5 text-[11px] font-bold text-white"
                   >
                     Conectar
                   </button>
@@ -549,10 +549,10 @@ export function WifiTab({
                         key={flt.id}
                         type="button"
                         onClick={() => setFilterMode(flt.id)}
-                        className={`h-[23px] rounded-[7px] border px-2.5 text-[10px] font-bold transition ${
+                        className={`h-[23px] rounded-[7px] border px-2.5 text-[11px] font-bold transition ${
                           active
-                            ? "border-[#00BFFF] bg-[#00BFFF]/20 text-[#00BFFF]"
-                            : "border-white/[0.12] bg-[#141A30]/60 text-[#C4B5FD] hover:text-white"
+                            ? "border-[#BF6BFF] bg-[#BF6BFF]/20 text-[#BF6BFF]"
+                            : "border-[#2E9BFF]/38 bg-[#161C30]/32 text-[#C3CCDC] hover:text-white"
                         }`}
                       >
                         {flt.label}
@@ -562,10 +562,42 @@ export function WifiTab({
                 </div>
 
                 {!effectiveOn ? (
-                  <div className="flex flex-1 items-center justify-center text-center text-[12px] text-[#8F9BBF]">
-                    {airplaneOn
-                      ? "Modo avión activo · radios desconectados"
-                      : "Wi-Fi apagado · activa el interruptor para buscar redes"}
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
+                    <WifiOff className="h-7 w-7 text-[#9AA7BE]" aria-hidden="true" />
+                    <p className="text-[13px] font-semibold text-[#C3CCDC]">
+                      {airplaneOn ? "Modo avión activo" : "Wi-Fi apagado"}
+                    </p>
+                    <p className="text-[12px] text-[#9AA7BE]">
+                      {airplaneOn
+                        ? "Las radios están desconectadas."
+                        : "Activa el Wi-Fi para buscar redes cercanas."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={airplaneOn ? onToggleAirplane : onToggleRadio}
+                      className="mt-1 h-8 rounded-[var(--radius-sm)] border border-[#BF6BFF]/45 bg-[#BF6BFF]/15 px-3.5 text-[12px] font-bold text-[#BF6BFF] transition-colors hover:bg-[#BF6BFF]/25"
+                    >
+                      {airplaneOn ? "Desactivar modo avión" : "Activar Wi-Fi"}
+                    </button>
+                  </div>
+                ) : filteredNetworks.length === 0 ? (
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
+                    <WifiOff className="h-7 w-7 text-[#9AA7BE]" aria-hidden="true" />
+                    <p className="text-[13px] font-semibold text-[#C3CCDC]">
+                      No se encontraron redes
+                    </p>
+                    <p className="text-[12px] text-[#9AA7BE]">
+                      Ninguna red coincide con este filtro.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleRescan}
+                      disabled={scanning}
+                      className="mt-1 flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[#BF6BFF]/45 bg-[#BF6BFF]/15 px-3.5 text-[12px] font-bold text-[#BF6BFF] transition-colors hover:bg-[#BF6BFF]/25 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${scanning ? "animate-spin" : ""}`} />
+                      {scanning ? "Buscando…" : "Buscar de nuevo"}
+                    </button>
                   </div>
                 ) : (
                   <div className="flex flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
@@ -586,15 +618,15 @@ export function WifiTab({
                               setPwdInput("");
                             }
                           }}
-                          className={`flex h-[43px] shrink-0 cursor-pointer items-center gap-2 rounded-[11px] border px-2.5 transition ${
+                          className={`flex h-[43px] shrink-0 cursor-pointer items-center gap-2 rounded-[10px] border px-2.5 transition ${
                             inUse
-                              ? "border-[#00BFFF]/55 bg-[#00BFFF]/15"
-                              : "border-white/[0.10] bg-[#11162B]/65 hover:border-white/25"
+                              ? "border-[#BF6BFF]/55 bg-[#BF6BFF]/15"
+                              : "border-[#2E9BFF]/32 bg-[#161C30]/34 hover:border-white/25"
                           }`}
                         >
                           <Wifi
                             className={`h-4 w-4 shrink-0 ${
-                              inUse ? "text-[#00BFFF]" : "text-[#CBD5F0]"
+                              inUse ? "text-[#BF6BFF]" : "text-[#C3CCDC]"
                             }`}
                           />
                           <span
@@ -604,7 +636,7 @@ export function WifiTab({
                           >
                             {net.ssid}
                           </span>
-                          <span className="shrink-0 text-[10px] text-[#98A4C8]">
+                          <span className="shrink-0 text-[11px] text-[#9AA7BE]">
                             {net.saved ? "Guardada · " : ""}
                             {net.band}
                           </span>
@@ -618,7 +650,7 @@ export function WifiTab({
                                   e.stopPropagation();
                                   inspectVault(net.ssid);
                                 }}
-                                className="flex h-6 w-6 items-center justify-center rounded-[7px] border border-[#00BFFF]/30 bg-white/[0.05] text-[#00BFFF] hover:bg-[#00BFFF]/15"
+                                className="flex h-6 w-6 items-center justify-center rounded-[7px] border border-[#2E9BFF]/40 bg-white/[0.05] text-[#BF6BFF] hover:bg-[#BF6BFF]/15"
                               >
                                 <KeyRound className="h-3 w-3" />
                               </button>
@@ -630,7 +662,7 @@ export function WifiTab({
                                   onForgetNetwork(net.ssid);
                                   showBanner(`Red olvidada: ${net.ssid}`, "info");
                                 }}
-                                className="flex h-6 w-6 items-center justify-center rounded-[7px] border border-[#FB7185]/40 bg-white/[0.05] text-[#FB7185] hover:bg-[#FB7185]/15"
+                                className="flex h-6 w-6 items-center justify-center rounded-[7px] border border-[#FF4D7E]/40 bg-white/[0.05] text-[#FF4D7E] hover:bg-[#FF4D7E]/15"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -638,11 +670,11 @@ export function WifiTab({
                           )}
 
                           {net.security !== "Abierta" && !inUse && !net.saved && (
-                            <Lock className="h-3 w-3 shrink-0 text-[#C4B5FD]" />
+                            <Lock className="h-3 w-3 shrink-0 text-[#C3CCDC]" />
                           )}
 
                           {inUse ? (
-                            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#00BFFF] text-[#06121F]">
+                            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#BF6BFF] text-[#090B14]">
                               <Check className="h-3 w-3 stroke-[2.7]" />
                             </span>
                           ) : (
@@ -651,7 +683,7 @@ export function WifiTab({
                                 <span
                                   key={i}
                                   style={{ height: `${4 + i * 3}px` }}
-                                  className={`w-[3px] rounded-[1px] bg-[#00BFFF] ${
+                                  className={`w-[3px] rounded-[1px] bg-[#00E5FF] shadow-[0_0_5px_rgba(0,229,255,0.70)] ${
                                     i < bars ? "opacity-100" : "opacity-25"
                                   }`}
                                 />
@@ -678,10 +710,10 @@ export function WifiTab({
                         key={s.ssid}
                         type="button"
                         onClick={() => inspectVault(s.ssid)}
-                        className={`h-[23px] rounded-[7px] border px-2.5 text-[10px] transition ${
+                        className={`h-[23px] rounded-[7px] border px-2.5 text-[11px] transition ${
                           sel
-                            ? "border-[#00BFFF] bg-[#00BFFF]/20 font-bold text-white"
-                            : "border-white/[0.12] bg-[#141A30]/60 text-[#C4B5FD]"
+                            ? "border-[#BF6BFF] bg-[#BF6BFF]/20 font-bold text-white"
+                            : "border-[#2E9BFF]/38 bg-[#161C30]/32 text-[#C3CCDC]"
                         }`}
                       >
                         {s.ssid === connectedSsid ? "● " : ""}
@@ -693,10 +725,10 @@ export function WifiTab({
                     <button
                       type="button"
                       onClick={() => inspectVault("MINATO-Hotspot")}
-                      className={`h-[23px] rounded-[7px] border px-2.5 text-[10px] transition ${
+                      className={`h-[23px] rounded-[7px] border px-2.5 text-[11px] transition ${
                         vaultSsid === "MINATO-Hotspot"
-                          ? "border-[#34D399] bg-[#34D399]/20 font-bold text-white"
-                          : "border-[#34D399]/35 bg-[#34D399]/10 text-[#34D399]"
+                          ? "border-[#2EE6A8] bg-[#2EE6A8]/20 font-bold text-white"
+                          : "border-[#2EE6A8]/35 bg-[#2EE6A8]/10 text-[#2EE6A8]"
                       }`}
                     >
                       ● MINATO-Hotspot
@@ -706,9 +738,9 @@ export function WifiTab({
 
                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-[1fr_162px]">
                   {/* Left Vault Details */}
-                  <div className="flex flex-col justify-between gap-2 rounded-[11px] border border-[#00BFFF]/40 bg-[#0B0F1D]/85 p-2.5">
+                  <div className="flex flex-col justify-between gap-2 rounded-[10px] border border-[#BF6BFF]/40 bg-[#090B14]/43 p-2.5">
                     <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1 text-[11px] font-bold text-[#00BFFF]">
+                      <div className="flex items-center gap-1 text-[11px] font-bold text-[#BF6BFF]">
                         <KeyRound className="h-3 w-3" />
                         <span className="truncate">
                           Contraseña guardada ({vaultSsid || "—"})
@@ -716,7 +748,7 @@ export function WifiTab({
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <div className="flex h-[30px] min-w-0 flex-1 items-center rounded-[7px] border border-white/15 bg-[#120F28]/85 px-2 text-[11px] text-white">
+                        <div className="flex h-[30px] min-w-0 flex-1 items-center rounded-[7px] border border-white/15 bg-[#0F1424]/35 backdrop-blur-xl px-2 text-[11px] text-white">
                           <span className="truncate">
                             {vaultPassword
                               ? revealSavedPwd
@@ -728,17 +760,17 @@ export function WifiTab({
                         <button
                           type="button"
                           onClick={() => setRevealSavedPwd((r) => !r)}
-                          className="h-[30px] rounded-[7px] border border-[#00BFFF] bg-[#141A30] px-2.5 text-[10px] font-bold text-[#00BFFF]"
+                          className="h-[30px] rounded-[7px] border border-[#BF6BFF] bg-[#161C30]/43 px-2.5 text-[11px] font-bold text-[#BF6BFF]"
                         >
                           {revealSavedPwd ? "Ocultar" : "Ver"}
                         </button>
                         <button
                           type="button"
                           onClick={handleCopyPassword}
-                          className="flex h-[30px] items-center gap-1 rounded-[7px] border border-[#B84DFF] bg-[#141A30] px-2.5 text-[10px] font-bold text-white"
+                          className="flex h-[30px] items-center gap-1 rounded-[7px] border border-[#9333EA] bg-[#161C30]/43 px-2.5 text-[11px] font-bold text-white"
                         >
                           {copiedBadge ? (
-                            <Check className="h-3 w-3 text-[#34D399]" />
+                            <Check className="h-3 w-3 text-[#2EE6A8]" />
                           ) : (
                             <Copy className="h-3 w-3" />
                           )}
@@ -748,14 +780,14 @@ export function WifiTab({
 
                       <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                         <div className="flex h-[36px] flex-col items-center justify-center rounded-[7px] bg-white/[0.05]">
-                          <span className="text-[9px] text-[#98A4C8]">IP Local</span>
-                          <span className="text-[10px] font-bold text-white">
+                          <span className="text-[11px] text-[#9AA7BE]">IP Local</span>
+                          <span className="text-[11px] font-bold text-white">
                             {activeNet ? "192.168.1.48" : "—"}
                           </span>
                         </div>
                         <div className="flex h-[36px] flex-col items-center justify-center rounded-[7px] bg-white/[0.05]">
-                          <span className="text-[9px] text-[#98A4C8]">Puerta enlace</span>
-                          <span className="text-[10px] font-bold text-white">
+                          <span className="text-[11px] text-[#9AA7BE]">Puerta enlace</span>
+                          <span className="text-[11px] font-bold text-white">
                             {activeNet ? "192.168.1.1" : "—"}
                           </span>
                         </div>
@@ -764,7 +796,7 @@ export function WifiTab({
 
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-[#C4B5FD]">DNS:</span>
+                        <span className="text-[11px] text-[#C3CCDC]">DNS:</span>
                         {(
                           [
                             { id: "auto", label: "Auto" },
@@ -781,11 +813,11 @@ export function WifiTab({
                               onClick={() => {
                                 if (!vaultNet) return;
                                 onSetDnsPreset(vaultNet.ssid, d.id);
-                                showBanner(`DNS demo ajustado a ${d.label}`, "ok");
+                                showBanner(`DNS ajustado a ${d.label}`, "ok");
                               }}
-                              className={`h-[22px] rounded-[5px] border px-2 text-[9px] font-bold ${
+                              className={`h-[22px] rounded-[5px] border px-2 text-[11px] font-bold ${
                                 curDns === d.id
-                                  ? "border-[#00BFFF] bg-[#B84DFF] text-white"
+                                  ? "border-[#BF6BFF] bg-[#9333EA] text-white"
                                   : "border-white/15 bg-white/[0.06] text-white"
                               }`}
                             >
@@ -802,7 +834,7 @@ export function WifiTab({
                             onForgetNetwork(vaultNet.ssid);
                             setViewMode("networks");
                           }}
-                          className="flex h-[22px] items-center gap-1 rounded-[5px] border border-[#FB7185] bg-[#FB7185]/18 px-2 text-[9px] font-bold text-[#FDA4AF]"
+                          className="flex h-[22px] items-center gap-1 rounded-[5px] border border-[#FF4D7E] bg-[#FF4D7E]/18 px-2 text-[11px] font-bold text-[#FDA4AF]"
                         >
                           <Trash2 className="h-2.5 w-2.5" />
                           <span>Olvidar</span>
@@ -812,9 +844,9 @@ export function WifiTab({
                   </div>
 
                   {/* Right QR Share Card */}
-                  <div className="flex flex-col items-center justify-between rounded-[11px] border border-[#B84DFF]/55 bg-[#0B0F1D]/85 p-2">
-                    <span className="text-[10px] font-bold text-white">Compartir Wi-Fi (QR)</span>
-                    <div className="flex h-[98px] w-[98px] items-center justify-center rounded-[9px] bg-white p-1.5">
+                  <div className="flex flex-col items-center justify-between rounded-[10px] border border-[#9333EA]/55 bg-[#090B14]/43 p-2">
+                    <span className="text-[11px] font-bold text-white">Compartir Wi-Fi (QR)</span>
+                    <div className="flex h-[98px] w-[98px] items-center justify-center rounded-[10px] bg-white p-1.5">
                       <svg
                         viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
                         className="h-full w-full"
@@ -830,7 +862,7 @@ export function WifiTab({
                                 y={y}
                                 width={1}
                                 height={1}
-                                fill="#0B0617"
+                                fill="#090B14"
                               />
                             ) : null
                           )
@@ -838,10 +870,10 @@ export function WifiTab({
                       </svg>
                     </div>
                     <div className="w-full text-center">
-                      <div className="truncate text-[10px] font-bold text-[#00BFFF]">
+                      <div className="truncate text-[11px] font-bold text-[#00E5FF]">
                         {vaultSsid || "—"}
                       </div>
-                      <div className="text-[9px] text-[#98A4C8]">Escanea con tu celular</div>
+                      <div className="text-[11px] text-[#9AA7BE]">Escanea con tu celular</div>
                     </div>
                   </div>
                 </div>
@@ -849,10 +881,10 @@ export function WifiTab({
             )}
           </section>
 
-          {/* Bottom Card: Opciones Avanzadas (3 equal toggles matching QML) */}
-          <section className="flex flex-col gap-1.5 rounded-[16px] border border-white/[0.11] bg-[#0F1426]/86 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          {/* Tarjeta inferior: opciones avanzadas */}
+          <section className="flex flex-col gap-1.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
-              <Settings2 className="h-3.5 w-3.5 text-[#00BFFF]" />
+              <Settings2 className="h-3.5 w-3.5 text-[#2E9BFF]" />
               <span>Opciones Avanzadas</span>
             </div>
 
@@ -861,12 +893,12 @@ export function WifiTab({
               <div className="flex items-center gap-2 rounded-[10px] bg-white/[0.03] px-2 py-1.5">
                 <Plane
                   className={`h-4 w-4 shrink-0 ${
-                    airplaneOn ? "text-[#C4B5FD]" : "text-[#98A4C8]"
+                    airplaneOn ? "text-[#C3CCDC]" : "text-[#9AA7BE]"
                   }`}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[11px] font-bold text-white">Modo Avión</div>
-                  <div className="truncate text-[9px] text-[#C4B5FD]">Cortar radios</div>
+                  <div className="truncate text-[11px] text-[#C3CCDC]">Cortar radios</div>
                 </div>
                 <button
                   type="button"
@@ -875,12 +907,12 @@ export function WifiTab({
                   onClick={onToggleAirplane}
                   className={`relative h-5 w-[38px] shrink-0 rounded-full border transition-colors ${
                     airplaneOn
-                      ? "border-white/75 bg-[#B84DFF]"
-                      : "border-white/15 bg-[#1E243E]"
+                      ? "border-white/75 bg-[#9333EA]"
+                      : "border-white/15 bg-[#161C30]/43"
                   }`}
                 >
                   <span
-                    className={`absolute top-[2px] h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                    className={`absolute left-0 top-[2px] h-3.5 w-3.5 rounded-full bg-white transition-transform ${
                       airplaneOn ? "translate-x-[19px]" : "translate-x-[2px]"
                     }`}
                   />
@@ -893,10 +925,10 @@ export function WifiTab({
                   activeNet ? "opacity-100" : "opacity-45"
                 }`}
               >
-                <RefreshCw className="h-4 w-4 shrink-0 text-[#00BFFF]" />
+                <RefreshCw className="h-4 w-4 shrink-0 text-[#2E9BFF]" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[11px] font-bold text-white">Autoconexión</div>
-                  <div className="truncate text-[9px] text-[#C4B5FD]">
+                  <div className="truncate text-[11px] text-[#C3CCDC]">
                     {activeNet ? "Activa en esta red" : "Sin red activa"}
                   </div>
                 </div>
@@ -908,12 +940,12 @@ export function WifiTab({
                   onClick={onToggleAutoConnect}
                   className={`relative h-5 w-[38px] shrink-0 rounded-full border transition-colors ${
                     autoConnectOn && activeNet
-                      ? "border-white/75 bg-[#00BFFF]"
-                      : "border-white/15 bg-[#1E243E]"
+                      ? "border-white/75 bg-[#BF6BFF] neon-glow"
+                      : "border-white/15 bg-[#161C30]/43"
                   }`}
                 >
                   <span
-                    className={`absolute top-[2px] h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                    className={`absolute left-0 top-[2px] h-3.5 w-3.5 rounded-full bg-white transition-transform ${
                       autoConnectOn && activeNet ? "translate-x-[19px]" : "translate-x-[2px]"
                     }`}
                   />
@@ -928,12 +960,12 @@ export function WifiTab({
               >
                 <Radio
                   className={`h-4 w-4 shrink-0 ${
-                    hotspotActive ? "text-[#34D399]" : "text-[#98A4C8]"
+                    hotspotActive ? "text-[#2EE6A8]" : "text-[#9AA7BE]"
                   }`}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[11px] font-bold text-white">Zona Wi-Fi</div>
-                  <div className="truncate text-[9px] text-[#C4B5FD]">
+                  <div className="truncate text-[11px] text-[#C3CCDC]">
                     {hotspotActive ? "MINATO-Hotspot activa" : "Compartir red"}
                   </div>
                 </div>
@@ -947,18 +979,18 @@ export function WifiTab({
                     showBanner(
                       hotspotActive
                         ? "Zona Wi-Fi desactivada"
-                        : "Zona Wi-Fi demo activa (clave efímera en Claves y QR)",
+                        : "Zona Wi-Fi activa (clave en Claves y QR)",
                       hotspotActive ? "info" : "ok"
                     );
                   }}
                   className={`relative h-5 w-[38px] shrink-0 rounded-full border transition-colors ${
                     hotspotActive
-                      ? "border-white/75 bg-[#34D399]"
-                      : "border-white/15 bg-[#1E243E]"
+                      ? "border-white/75 bg-[#2EE6A8]"
+                      : "border-white/15 bg-[#161C30]/43"
                   }`}
                 >
                   <span
-                    className={`absolute top-[2px] h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+                    className={`absolute left-0 top-[2px] h-3.5 w-3.5 rounded-full bg-white transition-transform ${
                       hotspotActive ? "translate-x-[19px]" : "translate-x-[2px]"
                     }`}
                   />

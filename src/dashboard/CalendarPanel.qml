@@ -26,9 +26,9 @@ PanelWindow {
         anchors.fill: parent
         anchors.margins: 8
         radius: 24
-        color: "#CC0A0F1A"
+        color: "#73090B14"
         border.width: 1
-        border.color: "#665D8FE8"
+        border.color: "#662E9BFF"
 
         Column {
             anchors.fill: parent
@@ -37,13 +37,13 @@ PanelWindow {
 
             Text {
                 text: "CALENDARIO"
-                color: "#EAF3FF"
+                color: "#F4F7FB"
                 font.pixelSize: 14
                 font.bold: true
                 font.letterSpacing: 2
             }
 
-            Rectangle { width: parent.width; height: 1; color: "#334C75A8" }
+            Rectangle { width: parent.width; height: 1; color: "#332E9BFF" }
 
             CalendarWidget {
                 width: parent.width

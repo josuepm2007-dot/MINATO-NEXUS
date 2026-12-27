@@ -305,17 +305,17 @@ Item {
 
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/blutu.png")
+            source: Theme.bgBluetooth
             fillMode: Image.PreserveAspectCrop
-            opacity: 0.14
+            opacity: Theme.moduleBgOpacity
         }
 
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#CC090C16" }
-                GradientStop { position: 0.55; color: "#DD090C16" }
-                GradientStop { position: 1.0; color: "#EC090C16" }
+                GradientStop { position: 0.0; color: "#73090B14" }
+                GradientStop { position: 0.55; color: "#80090B14" }
+                GradientStop { position: 1.0; color: "#99090B14" }
             }
         }
 
@@ -331,9 +331,9 @@ Item {
                 Layout.maximumWidth: 274
                 Layout.fillHeight: true
                 cornerRadius: 18
-                surfaceOpacity: 0.86
-                borderAccent: "#FFFFFF"
-                borderOpacity: 0.11
+                surfaceOpacity: Theme.glassCardOpacity
+                borderAccent: Theme.accentBlue
+                borderOpacity: 0.38
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -348,9 +348,9 @@ Item {
                         Rectangle {
                             Layout.alignment: Qt.AlignHCenter
                             width: 84; height: 84; radius: 42
-                            color: root.powered ? "#CC121933" : "#99101424"
+                            color: root.powered ? "#8C0F1424" : "#800F1424"
                             border.width: 1
-                            border.color: root.powered ? "#44FFFFFF" : "#20FFFFFF"
+                            border.color: root.powered ? "#44FFFFFF" : "#452E9BFF"
 
                             Canvas {
                                 anchors.fill: parent
@@ -362,8 +362,8 @@ Item {
                                     ctx.lineWidth = 3.8
                                     ctx.lineCap = "round"
                                     var grad = ctx.createLinearGradient(0, 0, width, height)
-                                    grad.addColorStop(0, "#00BFFF")
-                                    grad.addColorStop(1, "#B84DFF")
+                                    grad.addColorStop(0, "#BF6BFF")
+                                    grad.addColorStop(1, "#BF6BFF")
                                     ctx.beginPath()
                                     ctx.arc(width / 2, height / 2, 37, -Math.PI * 0.72, Math.PI * 0.35)
                                     ctx.strokeStyle = grad
@@ -375,7 +375,7 @@ Item {
                                 anchors.centerIn: parent
                                 kind: "bluetooth"
                                 iconSize: 34
-                                iconColor: root.powered ? Theme.cyan : "#7870A8"
+                                iconColor: root.powered ? Theme.accentBlue : "#8B96AC"
                             }
 
                             MouseArea {
@@ -388,7 +388,7 @@ Item {
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: "Bluetooth"
-                            color: "#F4F0FF"
+                            color: "#F4F7FB"
                             font.pixelSize: 20
                             font.bold: true
                         }
@@ -399,14 +399,14 @@ Item {
                             Rectangle {
                                 width: 8; height: 8; radius: 4
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: root.powered ? "#22E58B" : "#9C6BFF"
+                                color: root.powered ? "#2EE6A8" : "#BF6BFF"
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.powered
                                     ? (root.connectedCount > 0 ? (root.connectedCount + " conectado" + (root.connectedCount > 1 ? "s" : "")) : "Activado")
                                     : "Desactivado"
-                                color: root.powered ? "#22E58B" : "#B4AADF"
+                                color: root.powered ? "#2EE6A8" : "#C3CCDC"
                                 font.pixelSize: 12
                                 font.bold: true
                             }
@@ -417,13 +417,13 @@ Item {
                             Layout.topMargin: 2
                             width: 174; height: 28; radius: 14
                             opacity: root.powered ? 1.0 : 0.45
-                            color: (root.discoverable && root.powered) ? "#2400BFFF" : "#66141A30"
+                            color: (root.discoverable && root.powered) ? "#24BF6BFF" : "#660F1424"
                             border.width: 1
-                            border.color: (root.discoverable && root.powered) ? "#7700BFFF" : "#22FFFFFF"
+                            border.color: (root.discoverable && root.powered) ? "#77BF6BFF" : "#4D2E9BFF"
                             Text {
                                 anchors.centerIn: parent
                                 text: (root.discoverable && root.powered) ? "Equipo visible (2m)" : "Hacer equipo visible"
-                                color: (root.discoverable && root.powered) ? "#00BFFF" : "#CBD5F0"
+                                color: (root.discoverable && root.powered) ? "#BF6BFF" : "#C3CCDC"
                                 font.pixelSize: 11
                                 font.bold: true
                             }
@@ -441,9 +441,9 @@ Item {
                         Layout.preferredHeight: 68
                         implicitHeight: 68
                         radius: 14
-                        color: "#7A11162B"
+                        color: "#7A0F1424"
                         border.width: 1
-                        border.color: root.primaryMac.length > 0 ? "#6600BFFF" : "#1EFFFFFF"
+                        border.color: root.primaryMac.length > 0 ? "#66BF6BFF" : "#402E9BFF"
 
                         RowLayout {
                             anchors.fill: parent
@@ -453,14 +453,14 @@ Item {
 
                             Rectangle {
                                 width: 34; height: 34; radius: 10
-                                color: root.primaryMac.length > 0 ? "#2400BFFF" : "#22B84DFF"
+                                color: root.primaryMac.length > 0 ? "#24BF6BFF" : "#22BF6BFF"
                                 border.width: 1
-                                border.color: root.primaryMac.length > 0 ? "#5500BFFF" : "#33FFFFFF"
+                                border.color: root.primaryMac.length > 0 ? "#55BF6BFF" : "#33FFFFFF"
                                 BtDeviceIcon {
                                     anchors.centerIn: parent
                                     kind: root.primaryMac.length > 0 ? root.primaryKind : "headphones"
                                     iconSize: 18
-                                    iconColor: root.primaryMac.length > 0 ? Theme.cyan : "#A79DD1"
+                                    iconColor: root.primaryMac.length > 0 ? Theme.accentBlue : "#C3CCDC"
                                 }
                             }
 
@@ -469,14 +469,14 @@ Item {
                                 spacing: 1
                                 Text {
                                     text: "Principal activo:"
-                                    color: "#B4AADF"
+                                    color: "#C3CCDC"
                                     font.pixelSize: 10
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: root.primaryName
-                                    color: "#F4F0FF"
+                                    color: "#F4F7FB"
                                     font.pixelSize: 13
                                     font.bold: true
                                 }
@@ -484,7 +484,7 @@ Item {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: root.primaryMac.length > 0 ? "Conectado · Multipunto" : "Multipunto listo"
-                                    color: root.primaryMac.length > 0 ? Theme.cyan : "#968EC4"
+                                    color: root.primaryMac.length > 0 ? Theme.accent : "#8B96AC"
                                     font.pixelSize: 10
                                 }
                             }
@@ -497,7 +497,7 @@ Item {
                                 Rectangle {
                                     width: 30; height: 13; radius: 3
                                     color: "transparent"
-                                    border.width: 1; border.color: "#22E58B"
+                                    border.width: 1; border.color: "#2EE6A8"
                                     Rectangle {
                                         anchors.left: parent.left
                                         anchors.top: parent.top
@@ -505,13 +505,13 @@ Item {
                                         anchors.margins: 2
                                         width: Math.max(2, (parent.width - 4) * Math.max(0, Math.min(100, root.primaryBattery)) / 100.0)
                                         radius: 1
-                                        color: "#22E58B"
+                                        color: "#2EE6A8"
                                     }
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.primaryBattery + "%"
-                                    color: "#F4F0FF"
+                                    color: "#F4F7FB"
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
@@ -531,8 +531,8 @@ Item {
                         border.color: "#38FFFFFF"
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "#7D3CFF" }
-                            GradientStop { position: 1.0; color: "#9C4DFF" }
+                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                            GradientStop { position: 1.0; color: "#00E5FF" }
                         }
                         Text {
                             anchors.centerIn: parent
@@ -560,13 +560,13 @@ Item {
                         implicitHeight: 36
                         radius: 11
                         opacity: root.powered ? 1.0 : 0.48
-                        color: "#7713182E"
+                        color: "#770F1424"
                         border.width: 1
-                        border.color: "#22FFFFFF"
+                        border.color: "#4D2E9BFF"
                         Text {
                             anchors.centerIn: parent
                             text: root.scanning ? "Buscando…" : "Buscar dispositivos"
-                            color: "#F4F6FF"
+                            color: "#F4F7FB"
                             font.pixelSize: 12
                             font.bold: true
                         }
@@ -583,7 +583,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: root.statusMsg
-                        color: Theme.cyan
+                        color: Theme.accent
                         font.pixelSize: 10
                     }
                 }
@@ -600,9 +600,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     cornerRadius: 18
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -616,7 +616,7 @@ Item {
                             IconImage { source: Quickshell.iconPath("emblem-symbolic-link"); implicitSize: 15 }
                             Text {
                                 text: "Dispositivos emparejados"
-                                color: "#F4F0FF"
+                                color: "#F4F7FB"
                                 font.pixelSize: 13
                                 font.bold: true
                             }
@@ -626,12 +626,12 @@ Item {
                                 radius: 6
                                 color: Qt.rgba(1, 1, 1, 0.10)
                                 border.width: 1
-                                border.color: Qt.rgba(0.0, 0.75, 1.0, 0.35)
+                                border.color: Qt.rgba(0.18, 0.61, 1.00, 0.45)
                                 Text {
                                     id: pairedBadgeTxt
                                     anchors.centerIn: parent
                                     text: root.connectedCount + "/" + root.pairedDevices.length
-                                    color: Theme.cyan
+                                    color: Theme.accentElectric
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
@@ -639,11 +639,11 @@ Item {
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 width: 82; height: 22; radius: 7
-                                color: manageMa.containsMouse ? Qt.rgba(0.0, 0.75, 1.0, 0.16) : "transparent"
+                                color: manageMa.containsMouse ? Qt.rgba(0.75, 0.42, 1.00, 0.16) : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: "Gestionar ›"
-                                    color: Theme.cyan
+                                    color: Theme.accentBlue
                                     font.pixelSize: 11
                                     font.bold: true
                                 }
@@ -665,7 +665,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: "No hay dispositivos emparejados"
-                                color: "#B4AADF"
+                                color: "#C3CCDC"
                                 font.pixelSize: 12
                             }
                         }
@@ -684,9 +684,9 @@ Item {
                                 width: ListView.view ? ListView.view.width : 0
                                 height: expanded ? 104 : 52
                                 radius: 13
-                                color: isConn ? "#2400BFFF" : "#6611162B"
+                                color: isConn ? "#24BF6BFF" : "#660F1424"
                                 border.width: 1
-                                border.color: isConn ? "#6600BFFF" : "#18FFFFFF"
+                                border.color: isConn ? "#66BF6BFF" : "#382E9BFF"
 
                                 ColumnLayout {
                                     anchors.fill: parent
@@ -701,14 +701,14 @@ Item {
                                         BtDeviceIcon {
                                             kind: modelData.kind || "bluetooth"
                                             iconSize: 20
-                                            iconColor: isConn ? Theme.cyan : "#D8CFFF"
+                                            iconColor: isConn ? Theme.accent : "#C3CCDC"
                                             Layout.alignment: Qt.AlignVCenter
                                         }
 
                                         Rectangle {
                                             width: 7; height: 7; radius: 4
                                             Layout.alignment: Qt.AlignVCenter
-                                            color: isConn ? "#22E58B" : "#9C6BFF"
+                                            color: isConn ? "#2EE6A8" : "#BF6BFF"
                                         }
 
                                         ColumnLayout {
@@ -721,16 +721,16 @@ Item {
                                                     Layout.maximumWidth: 260
                                                     elide: Text.ElideRight
                                                     text: modelData.name
-                                                    color: "#F4F0FF"
+                                                    color: "#F4F7FB"
                                                     font.pixelSize: 12
                                                     font.bold: true
                                                 }
                                                 Rectangle {
                                                     visible: modelData.trusted
                                                     width: 16; height: 16; radius: 5
-                                                    color: Qt.rgba(0.13, 0.90, 0.55, 0.16)
-                                                    border.width: 1; border.color: Qt.rgba(0.13, 0.90, 0.55, 0.55)
-                                                    Text { anchors.centerIn: parent; text: "✓"; color: "#22E58B"; font.pixelSize: 9; font.bold: true }
+                                                    color: Qt.rgba(0.18, 0.90, 0.66, 0.16)
+                                                    border.width: 1; border.color: Qt.rgba(0.18, 0.90, 0.66, 0.55)
+                                                    Text { anchors.centerIn: parent; text: "✓"; color: "#2EE6A8"; font.pixelSize: 9; font.bold: true }
                                                 }
                                             }
                                             Text {
@@ -739,7 +739,7 @@ Item {
                                                 text: (isConn ? "Conectado" : "Emparejado") +
                                                       (modelData.battery >= 0 ? " · " + modelData.battery + "%" : "") +
                                                       (modelData.trusted ? " · Confiable" : "")
-                                                color: isConn ? "#8EF6FF" : "#B4AADF"
+                                                color: isConn ? "#BF6BFF" : "#C3CCDC"
                                                 font.pixelSize: 10
                                             }
                                         }
@@ -749,9 +749,9 @@ Item {
                                             width: 30; height: 30; radius: 15
                                             Layout.alignment: Qt.AlignVCenter
                                             opacity: root.powered ? 1.0 : 0.45
-                                            color: isConn ? "#2800BFFF" : "#77141A30"
+                                            color: isConn ? "#28BF6BFF" : "#770F1424"
                                             border.width: 1
-                                            border.color: isConn ? "#7700BFFF" : "#22FFFFFF"
+                                            border.color: isConn ? "#77BF6BFF" : "#4D2E9BFF"
                                             Canvas {
                                                 anchors.centerIn: parent
                                                 width: 13; height: 13
@@ -761,7 +761,7 @@ Item {
                                                 onPaint: {
                                                     var ctx = getContext("2d")
                                                     ctx.clearRect(0, 0, width, height)
-                                                    ctx.fillStyle = conn ? "#00BFFF" : "#E6DFFF"
+                                                    ctx.fillStyle = conn ? "#BF6BFF" : "#F4F7FB"
                                                     if (conn) {
                                                         // Pause/Disconnect bars or check
                                                         ctx.fillRect(3, 2, 2.5, 9)
@@ -788,9 +788,9 @@ Item {
                                         Rectangle {
                                             width: 30; height: 30; radius: 15
                                             Layout.alignment: Qt.AlignVCenter
-                                            color: expanded ? "#2800BFFF" : "#77141A30"
+                                            color: expanded ? "#28BF6BFF" : "#770F1424"
                                             border.width: 1
-                                            border.color: expanded ? "#7700BFFF" : "#22FFFFFF"
+                                            border.color: expanded ? "#77BF6BFF" : "#4D2E9BFF"
                                             IconImage {
                                                 anchors.centerIn: parent
                                                 source: Quickshell.iconPath("preferences-system")
@@ -809,31 +809,31 @@ Item {
                                         visible: expanded
                                         Layout.fillWidth: true
                                         spacing: 6
-                                        Text { text: modelData.mac; color: "#968EC4"; font.pixelSize: 10 }
+                                        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; text: modelData.mac; color: "#8B96AC"; font.pixelSize: 10 }
                                         Item { Layout.fillWidth: true }
                                         Rectangle {
                                             width: 60; height: 24; radius: 7
-                                            color: Theme.bgDeep; border.width: 1; border.color: Theme.cyan
-                                            Text { anchors.centerIn: parent; text: "A2DP HD"; color: Theme.cyan; font.pixelSize: 10; font.bold: true }
+                                            color: Theme.bgDeep; border.width: 1; border.color: Theme.accent
+                                            Text { anchors.centerIn: parent; text: "A2DP HD"; color: Theme.accent; font.pixelSize: 10; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setAudioProfile(modelData.mac, "a2dp") }
                                         }
                                         Rectangle {
                                             width: 58; height: 24; radius: 7
-                                            color: Theme.bgDeep; border.width: 1; border.color: Theme.violet
+                                            color: Theme.bgDeep; border.width: 1; border.color: Theme.accent
                                             Text { anchors.centerIn: parent; text: "HFP Mic"; color: Theme.textPrimary; font.pixelSize: 10 }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setAudioProfile(modelData.mac, "hfp") }
                                         }
                                         Rectangle {
                                             width: 64; height: 24; radius: 7
-                                            color: Theme.bgDeep; border.width: 1; border.color: Theme.emerald
-                                            Text { anchors.centerIn: parent; text: modelData.trusted ? "Confiable" : "Confiar"; color: Theme.emerald; font.pixelSize: 10; font.bold: true }
+                                            color: Theme.bgDeep; border.width: 1; border.color: Theme.success
+                                            Text { anchors.centerIn: parent; text: modelData.trusted ? "Confiable" : "Confiar"; color: Theme.success; font.pixelSize: 10; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleTrust(modelData.mac, modelData.trusted) }
                                         }
                                         Rectangle {
                                             width: 54; height: 24; radius: 7
                                             color: Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.25)
                                             border.width: 1; border.color: Theme.danger
-                                            Text { anchors.centerIn: parent; text: "Olvidar"; color: "#FF9EB2"; font.pixelSize: 10; font.bold: true }
+                                            Text { anchors.centerIn: parent; text: "Olvidar"; color: "#FF4D7E"; font.pixelSize: 10; font.bold: true }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.forgetDevice(modelData.mac) }
                                         }
                                     }
@@ -851,9 +851,9 @@ Item {
                     Layout.preferredHeight: 176
                     Layout.maximumHeight: 176
                     cornerRadius: 18
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -867,7 +867,7 @@ Item {
                             IconImage { source: Quickshell.iconPath("network-wireless"); implicitSize: 14 }
                             Text {
                                 text: "Disponibles"
-                                color: "#F4F0FF"
+                                color: "#F4F7FB"
                                 font.pixelSize: 13
                                 font.bold: true
                             }
@@ -878,9 +878,9 @@ Item {
                                 Layout.preferredHeight: 24
                                 implicitHeight: 24
                                 radius: 7
-                                color: Qt.rgba(0.05, 0.03, 0.13, 0.88)
+                                color: Qt.rgba(0.035, 0.043, 0.078, 0.88)
                                 border.width: 1
-                                border.color: filterInput.activeFocus ? Theme.cyan : Qt.rgba(1, 1, 1, 0.16)
+                                border.color: filterInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.16)
 
                                 TextInput {
                                     id: filterInput
@@ -902,7 +902,7 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 8
                                     text: "Filtrar…"
-                                    color: "#8F88B8"
+                                    color: "#8B96AC"
                                     font.pixelSize: 11
                                 }
                             }
@@ -910,12 +910,12 @@ Item {
                             Rectangle {
                                 width: 82; height: 24; radius: 7
                                 opacity: root.powered ? 1.0 : 0.45
-                                color: refreshBtMa.containsMouse ? Qt.rgba(0.0, 0.75, 1.0, 0.16) : "#66141A30"
-                                border.width: 1; border.color: Qt.rgba(0.0, 0.75, 1.0, 0.55)
+                                color: refreshBtMa.containsMouse ? Qt.rgba(0.75, 0.42, 1.00, 0.16) : "#660F1424"
+                                border.width: 1; border.color: Qt.rgba(0.75, 0.42, 1.00, 0.55)
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.scanning ? "Buscando…" : "↻ Actualizar"
-                                    color: Theme.cyan
+                                    color: Theme.accentBlue
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
@@ -939,7 +939,7 @@ Item {
                                 text: !root.powered
                                     ? "Activa el Bluetooth para buscar"
                                     : (root.scanning ? "Buscando dispositivos cercanos…" : "Sin dispositivos disponibles · Pulsa Actualizar")
-                                color: "#B4AADF"
+                                color: "#C3CCDC"
                                 font.pixelSize: 12
                             }
                         }
@@ -956,9 +956,9 @@ Item {
                                 width: ListView.view ? ListView.view.width : 0
                                 height: 42
                                 radius: 12
-                                color: "#6611162B"
+                                color: "#660F1424"
                                 border.width: 1
-                                border.color: "#18FFFFFF"
+                                border.color: "#382E9BFF"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -969,7 +969,7 @@ Item {
                                     BtDeviceIcon {
                                         kind: modelData.kind || "bluetooth"
                                         iconSize: 18
-                                        iconColor: "#CBD5F0"
+                                        iconColor: "#C3CCDC"
                                         Layout.alignment: Qt.AlignVCenter
                                     }
 
@@ -980,7 +980,7 @@ Item {
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             text: modelData.name
-                                            color: "#F4F6FF"
+                                            color: "#F4F7FB"
                                             font.pixelSize: 12
                                             font.bold: true
                                         }
@@ -988,7 +988,7 @@ Item {
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             text: (modelData.rssi && modelData.rssi.length > 0 ? (modelData.rssi + " dBm · ") : "") + modelData.mac
-                                            color: "#8F9BBF"
+                                            color: "#8B96AC"
                                             font.pixelSize: 10
                                         }
                                     }
@@ -998,8 +998,8 @@ Item {
                                         border.width: 1; border.color: "#38FFFFFF"
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: "#7D3CFF" }
-                                            GradientStop { position: 1.0; color: "#9C4DFF" }
+                                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                                            GradientStop { position: 1.0; color: "#00E5FF" }
                                         }
                                         Text { anchors.centerIn: parent; text: "Conectar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.connectDevice(modelData.mac) }

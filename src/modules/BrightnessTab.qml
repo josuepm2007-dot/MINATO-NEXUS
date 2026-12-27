@@ -251,17 +251,17 @@ Item {
         // Fondo sutil integrado detrás del vidrio obsidiana
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/brillo.png")
+            source: Theme.bgBrightness
             fillMode: Image.PreserveAspectCrop
-            opacity: 0.15
+            opacity: Theme.moduleBgOpacity
         }
 
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#CC090C16" }
-                GradientStop { position: 0.6; color: "#DD090C16" }
-                GradientStop { position: 1.0; color: "#EC090C16" }
+                GradientStop { position: 0.0; color: "#73090B14" }
+                GradientStop { position: 0.6; color: "#80090B14" }
+                GradientStop { position: 1.0; color: "#99090B14" }
             }
         }
 
@@ -284,9 +284,9 @@ Item {
                     Layout.preferredHeight: 38
                     implicitHeight: 38
                     radius: 13
-                    color: "#CF0F1426"
+                    color: "#8C0F1424"
                     border.width: 1
-                    border.color: "#1EFFFFFF"
+                    border.color: "#402E9BFF"
 
                     RowLayout {
                         id: monitorRow
@@ -305,9 +305,9 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: 9
-                                color: active ? "#30B84DFF" : "transparent"
+                                color: active ? "#30BF6BFF" : "transparent"
                                 border.width: 1
-                                border.color: active ? "#7700BFFF" : "transparent"
+                                border.color: active ? "#77BF6BFF" : "transparent"
 
                                 Row {
                                     anchors.centerIn: parent
@@ -320,7 +320,7 @@ Item {
                                     Text {
                                         id: mLbl
                                         text: modelData.label
-                                        color: active ? "#F4F6FF" : "#CBD5F0"
+                                        color: active ? "#F4F7FB" : "#C3CCDC"
                                         font.pixelSize: 11
                                         font.bold: active
                                         anchors.verticalCenter: parent.verticalCenter
@@ -343,9 +343,9 @@ Item {
                     Layout.preferredHeight: 38
                     implicitHeight: 38
                     radius: 13
-                    color: "#CF0F1426"
+                    color: "#8C0F1424"
                     border.width: 1
-                    border.color: "#1EFFFFFF"
+                    border.color: "#402E9BFF"
 
                     RowLayout {
                         id: presetRow
@@ -365,9 +365,9 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: 9
-                                color: active ? "#34B84DFF" : "transparent"
+                                color: active ? "#34BF6BFF" : "transparent"
                                 border.width: 1
-                                border.color: active ? "#66C4B5FD" : "transparent"
+                                border.color: active ? "#66C3CCDC" : "transparent"
 
                                 Row {
                                     anchors.centerIn: parent
@@ -375,12 +375,12 @@ Item {
                                     Rectangle {
                                         width: 6; height: 6; radius: 3
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: active ? "#00BFFF" : "#8F9BBF"
+                                        color: active ? "#BF6BFF" : "#8B96AC"
                                     }
                                     Text {
                                         id: pLbl
                                         text: modelData.label
-                                        color: active ? "#F4F6FF" : "#CBD5F0"
+                                        color: active ? "#F4F7FB" : "#C3CCDC"
                                         font.pixelSize: 11
                                         font.bold: true
                                         anchors.verticalCenter: parent.verticalCenter
@@ -415,9 +415,9 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         cornerRadius: 18
-                        surfaceOpacity: 0.86
-                        borderAccent: "#FFFFFF"
-                        borderOpacity: 0.11
+                        surfaceOpacity: Theme.glassCardOpacity
+                        borderAccent: Theme.accentBlue
+                        borderOpacity: 0.38
 
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -454,18 +454,18 @@ Item {
                                             : (root.displayTarget === "sync"
                                                 ? ("Sincronizando eDP-1 y " + root.extOutputName)
                                                 : "Panel integrado eDP-1")
-                                        color: (root.displayTarget === "hdmi" && !root.extConnected) ? "#FF9E7A" : "#D6CCFF"
+                                        color: (root.displayTarget === "hdmi" && !root.extConnected) ? "#FFCE3A" : "#C3CCDC"
                                         font.pixelSize: 11
                                     }
                                     Text {
                                         text: "Consumo panel: ~" + (1.1 + (root.shownBrightness / 100) * 4.2).toFixed(1) + " W"
-                                        color: Theme.cyan
+                                        color: Theme.accentElectric
                                         font.pixelSize: 11
                                         font.bold: true
                                     }
                                 }
 
-                                // Interactive Thick Purple->Cyan Arc Gauge
+                                // Interactive Thick Violet Arc Gauge
                                 Item {
                                     id: ringArea
                                     Layout.preferredWidth: 130
@@ -503,8 +503,8 @@ Item {
 
                                             var endAng = -Math.PI / 2 + Math.PI * 2 * (root.shownBrightness / 100.0)
                                             var grad = ctx.createLinearGradient(0, 0, width, height)
-                                            grad.addColorStop(0, "#B84DFF")
-                                            grad.addColorStop(1, "#00BFFF")
+                                            grad.addColorStop(0, "#BF6BFF")
+                                            grad.addColorStop(1, "#00E5FF")
                                             ctx.beginPath()
                                             ctx.arc(cx, cy, r, -Math.PI / 2, endAng)
                                             ctx.strokeStyle = grad
@@ -517,7 +517,7 @@ Item {
                                             ctx.fillStyle = "#FFFFFF"
                                             ctx.fill()
                                             ctx.lineWidth = 2.5
-                                            ctx.strokeStyle = "#00BFFF"
+                                            ctx.strokeStyle = "#00E5FF"
                                             ctx.stroke()
                                         }
                                     }
@@ -525,7 +525,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: root.shownBrightness + "%"
-                                        color: "#FFFFFF"
+                                        color: "#00E5FF"
                                         font.pixelSize: 23
                                         font.bold: true
                                     }
@@ -545,8 +545,8 @@ Item {
                                 spacing: 6
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 28; implicitHeight: 28; radius: 8
-                                    color: "#66141A30"; border.width: 1; border.color: "#1EFFFFFF"
-                                    Text { anchors.centerIn: parent; text: "-10%"; color: "#00BFFF"; font.pixelSize: 11; font.bold: true }
+                                    color: "#660F1424"; border.width: 1; border.color: "#402E9BFF"
+                                    Text { anchors.centerIn: parent; text: "-10%"; color: "#2E9BFF"; font.pixelSize: 11; font.bold: true }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; root.applyHardwareBrightness(root.shownBrightness - 10) } }
                                 }
                                 Repeater {
@@ -554,16 +554,16 @@ Item {
                                     delegate: Rectangle {
                                         required property int modelData
                                         Layout.fillWidth: true; Layout.preferredHeight: 28; implicitHeight: 28; radius: 8
-                                        color: root.shownBrightness === modelData ? "#30B84DFF" : "#55141A30"
-                                        border.width: 1; border.color: root.shownBrightness === modelData ? "#8800BFFF" : "#18FFFFFF"
-                                        Text { anchors.centerIn: parent; text: modelData + "%"; color: root.shownBrightness === modelData ? "#FFFFFF" : "#CBD5F0"; font.pixelSize: 11; font.bold: true }
+                                        color: root.shownBrightness === modelData ? "#30BF6BFF" : "#550F1424"
+                                        border.width: 1; border.color: root.shownBrightness === modelData ? "#88BF6BFF" : "#382E9BFF"
+                                        Text { anchors.centerIn: parent; text: modelData + "%"; color: root.shownBrightness === modelData ? "#FFFFFF" : "#C3CCDC"; font.pixelSize: 11; font.bold: true }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; root.applyHardwareBrightness(modelData) } }
                                     }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 28; implicitHeight: 28; radius: 8
-                                    color: "#66141A30"; border.width: 1; border.color: "#1EFFFFFF"
-                                    Text { anchors.centerIn: parent; text: "+10%"; color: "#00BFFF"; font.pixelSize: 11; font.bold: true }
+                                    color: "#660F1424"; border.width: 1; border.color: "#402E9BFF"
+                                    Text { anchors.centerIn: parent; text: "+10%"; color: "#2E9BFF"; font.pixelSize: 11; font.bold: true }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; root.applyHardwareBrightness(root.shownBrightness + 10) } }
                                 }
                             }
@@ -576,9 +576,9 @@ Item {
                         Layout.preferredHeight: 56
                         implicitHeight: 56
                         cornerRadius: 16
-                        surfaceOpacity: 0.86
-                        borderAccent: "#FFFFFF"
-                        borderOpacity: 0.11
+                        surfaceOpacity: Theme.glassCardOpacity
+                        borderAccent: Theme.accentBlue
+                        borderOpacity: 0.38
 
                         RowLayout {
                             anchors.fill: parent
@@ -594,22 +594,22 @@ Item {
                                     Layout.fillWidth: true
                                     Text { text: "Atenuación"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     Item { Layout.fillWidth: true }
-                                    Text { text: root.extraDim + "%"; color: Theme.cyan; font.pixelSize: 11; font.bold: true }
+                                    Text { text: root.extraDim + "%"; color: Theme.accentElectric; font.pixelSize: 11; font.bold: true }
                                 }
                                 Item {
                                     Layout.fillWidth: true; Layout.preferredHeight: 14; implicitHeight: 14
                                     Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width; height: 5; radius: 3; color: "#1E243E"
+                                        width: parent.width; height: 5; radius: 3; color: "#161C30"
                                         Rectangle {
                                             width: Math.max(4, parent.width * (root.extraDim / 50.0))
-                                            height: parent.height; radius: 3; color: "#B84DFF"
+                                            height: parent.height; radius: 3; color: "#00E5FF"
                                         }
                                     }
                                     Rectangle {
                                         width: 12; height: 12; radius: 6; anchors.verticalCenter: parent.verticalCenter
                                         x: Math.max(0, Math.min(parent.width - 12, parent.width * (root.extraDim / 50.0) - 6))
-                                        color: "#FFFFFF"; border.width: 2; border.color: "#B84DFF"
+                                        color: "#FFFFFF"; border.width: 2; border.color: "#00E5FF"
                                     }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -635,22 +635,22 @@ Item {
                                     Layout.fillWidth: true
                                     Text { text: "Contraste"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     Item { Layout.fillWidth: true }
-                                    Text { text: root.contrastPct + "%"; color: Theme.cyan; font.pixelSize: 11; font.bold: true }
+                                    Text { text: root.contrastPct + "%"; color: Theme.accentElectric; font.pixelSize: 11; font.bold: true }
                                 }
                                 Item {
                                     Layout.fillWidth: true; Layout.preferredHeight: 14; implicitHeight: 14
                                     Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width; height: 5; radius: 3; color: "#1E243E"
+                                        width: parent.width; height: 5; radius: 3; color: "#161C30"
                                         Rectangle {
                                             width: Math.max(4, parent.width * ((root.contrastPct - 85) / 30.0))
-                                            height: parent.height; radius: 3; color: Theme.cyan
+                                            height: parent.height; radius: 3; color: Theme.accentElectric
                                         }
                                     }
                                     Rectangle {
                                         width: 12; height: 12; radius: 6; anchors.verticalCenter: parent.verticalCenter
                                         x: Math.max(0, Math.min(parent.width - 12, parent.width * ((root.contrastPct - 85) / 30.0) - 6))
-                                        color: "#FFFFFF"; border.width: 2; border.color: Theme.cyan
+                                        color: "#FFFFFF"; border.width: 2; border.color: Theme.accentElectric
                                     }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -676,9 +676,9 @@ Item {
                         Layout.preferredHeight: 60
                         implicitHeight: 60
                         cornerRadius: 16
-                        surfaceOpacity: 0.86
-                        borderAccent: "#FFFFFF"
-                        borderOpacity: 0.11
+                        surfaceOpacity: Theme.glassCardOpacity
+                        borderAccent: Theme.accentBlue
+                        borderOpacity: 0.38
 
                         RowLayout {
                             anchors.fill: parent
@@ -689,12 +689,12 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 1
                                 Text { text: "Modo descanso"; color: "#FFFFFF"; font.pixelSize: 13; font.bold: true }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Baja a 20%, activa tono cálido y atenuación extra"; color: "#CBD5F0"; font.pixelSize: 10 }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Baja a 20%, activa tono cálido y atenuación extra"; color: "#C3CCDC"; font.pixelSize: 10 }
                             }
                             Rectangle {
                                 width: 44; height: 23; radius: 12
-                                color: root.restMode ? "#B84DFF" : "#1E243E"
-                                border.width: 1; border.color: root.restMode ? "#00BFFF" : "#26FFFFFF"
+                                color: root.restMode ? "#BF6BFF" : "#161C30"
+                                border.width: 1; border.color: root.restMode ? "#BF6BFF" : "#26FFFFFF"
                                 Rectangle {
                                     width: 17; height: 17; radius: 9
                                     anchors.verticalCenter: parent.verticalCenter
@@ -713,9 +713,9 @@ Item {
                         Layout.preferredHeight: 92
                         implicitHeight: 92
                         cornerRadius: 16
-                        surfaceOpacity: 0.86
-                        borderAccent: "#FFFFFF"
-                        borderOpacity: 0.11
+                        surfaceOpacity: Theme.glassCardOpacity
+                        borderAccent: Theme.accentBlue
+                        borderOpacity: 0.38
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -733,13 +733,13 @@ Item {
                                     Text {
                                         Layout.fillWidth: true; elide: Text.ElideRight
                                         text: root.nightOn ? ("Filtro de luz azul al " + root.blueFilterPct + "%") : "Reduce la fatiga visual de noche"
-                                        color: root.nightOn ? "#00BFFF" : "#CBD5F0"
+                                        color: root.nightOn ? "#BF6BFF" : "#C3CCDC"
                                         font.pixelSize: 10
                                     }
                                 }
                                 Rectangle {
                                     width: 44; height: 23; radius: 12
-                                    color: root.nightOn ? "#00BFFF" : "#1E243E"
+                                    color: root.nightOn ? "#BF6BFF" : "#161C30"
                                     border.width: 1; border.color: root.nightOn ? "#FFFFFF" : "#26FFFFFF"
                                     Rectangle {
                                         width: 17; height: 17; radius: 9
@@ -758,17 +758,17 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 6
                                 IconImage { source: Quickshell.iconPath("preferences-system-time"); implicitSize: 13 }
-                                Text { text: "Horario automático (19:00 – 06:30)"; color: "#CBD5F0"; font.pixelSize: 10 }
+                                Text { text: "Horario automático (19:00 – 06:30)"; color: "#C3CCDC"; font.pixelSize: 10 }
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
                                     width: 78; height: 21; radius: 6
-                                    color: root.nightSchedule ? "#2800BFFF" : "#44141A30"
+                                    color: root.nightSchedule ? "#28BF6BFF" : "#440F1424"
                                     border.width: 1
-                                    border.color: root.nightSchedule ? "#7700BFFF" : "#1CFFFFFF"
+                                    border.color: root.nightSchedule ? "#77BF6BFF" : "#402E9BFF"
                                     Text {
                                         anchors.centerIn: parent
                                         text: root.nightSchedule ? "Programado" : "Manual"
-                                        color: root.nightSchedule ? "#00BFFF" : "#8F9BBF"
+                                        color: root.nightSchedule ? "#BF6BFF" : "#8B96AC"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
@@ -787,9 +787,9 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         cornerRadius: 16
-                        surfaceOpacity: 0.86
-                        borderAccent: "#FFFFFF"
-                        borderOpacity: 0.11
+                        surfaceOpacity: Theme.glassCardOpacity
+                        borderAccent: Theme.accentBlue
+                        borderOpacity: 0.38
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -801,7 +801,7 @@ Item {
                                 IconImage { source: Quickshell.iconPath("preferences-desktop-theme"); implicitSize: 15 }
                                 Text { text: "Temperatura de color"; color: "#FFFFFF"; font.pixelSize: 13; font.bold: true }
                                 Item { Layout.fillWidth: true }
-                                Text { text: root.kelvin + "K"; color: Theme.cyan; font.pixelSize: 13; font.bold: true }
+                                Text { text: root.kelvin + "K"; color: Theme.accentElectric; font.pixelSize: 13; font.bold: true }
                             }
 
                             Item { Layout.fillHeight: true }
@@ -818,8 +818,8 @@ Item {
                                         orientation: Gradient.Horizontal
                                         GradientStop { position: 0.0; color: "#FF9436" }
                                         GradientStop { position: 0.42; color: "#FFD59E" }
-                                        GradientStop { position: 0.72; color: "#F6F4FF" }
-                                        GradientStop { position: 1.0; color: "#8CE8FF" }
+                                        GradientStop { position: 0.72; color: "#F4F7FB" }
+                                        GradientStop { position: 1.0; color: "#BF6BFF" }
                                     }
                                 }
                                 Rectangle {
@@ -849,11 +849,11 @@ Item {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: "2700K Cálida"; color: "#B8C4FF"; font.pixelSize: 10 }
+                                Text { text: "2700K Cálida"; color: "#C3CCDC"; font.pixelSize: 10 }
                                 Item { Layout.fillWidth: true }
-                                Text { text: "4500K Neutra"; color: "#B8C4FF"; font.pixelSize: 10 }
+                                Text { text: "4500K Neutra"; color: "#C3CCDC"; font.pixelSize: 10 }
                                 Item { Layout.fillWidth: true }
-                                Text { text: "6500K Fría"; color: "#B8C4FF"; font.pixelSize: 10 }
+                                Text { text: "6500K Fría"; color: "#C3CCDC"; font.pixelSize: 10 }
                             }
                         }
                     }
@@ -868,9 +868,9 @@ Item {
                 Layout.preferredHeight: 48
                 Layout.maximumHeight: 48
                 cornerRadius: 16
-                surfaceOpacity: 0.86
-                borderAccent: "#FFFFFF"
-                borderOpacity: 0.11
+                surfaceOpacity: Theme.glassCardOpacity
+                borderAccent: Theme.accentBlue
+                borderOpacity: 0.38
 
                 RowLayout {
                     anchors.fill: parent
@@ -894,7 +894,7 @@ Item {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: "1920×1080 · " + root.refreshHzLabel + " · " + (root.nightOn ? (root.kelvin + "K activo") : "Tono estándar")
-                            color: "#CBD5F0"
+                            color: "#C3CCDC"
                             font.pixelSize: 10
                         }
                     }
@@ -904,13 +904,13 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: 112; Layout.preferredHeight: 30; implicitWidth: 112; implicitHeight: 30; radius: 9
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        color: "#77141A30"
+                        color: "#770F1424"
                         border.width: 1; border.color: "#28FFFFFF"
                         Row {
                             anchors.centerIn: parent
                             spacing: 5
-                            Text { text: "↺"; color: "#00BFFF"; font.pixelSize: 12; font.bold: true }
-                            Text { text: "Restablecer"; color: "#F4F6FF"; font.pixelSize: 11; font.bold: true }
+                            Text { text: "↺"; color: "#2E9BFF"; font.pixelSize: 12; font.bold: true }
+                            Text { text: "Restablecer"; color: "#F4F7FB"; font.pixelSize: 11; font.bold: true }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.resetDisplay() }
                     }

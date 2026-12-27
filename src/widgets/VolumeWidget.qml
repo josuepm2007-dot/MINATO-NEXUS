@@ -75,8 +75,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: "#302B4263"
-        border.color: "#555C91C5"
+        color: "#30161C30"
+        border.color: "#662E9BFF"
 
         // Row centrado horizontal y verticalmente
         Row {
@@ -87,13 +87,13 @@ Item {
             Column {
                 spacing: 5
                 Text { text: "🔊"; font.pixelSize: 16; anchors.horizontalCenter: parent.horizontalCenter }
-                Text { text: "Speakers"; color: "#EAF3FF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
+                Text { text: "Speakers"; color: "#2E9BFF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
                 Item {
                     width: 20; height: 80; anchors.horizontalCenter: parent.horizontalCenter
                     readonly property real ratio: root.speakerVol >= 0 ? root.speakerVol : 0
-                    Rectangle { width: 6; height: parent.height; radius: 3; color: "#39465F"; anchors.centerIn: parent }
-                    Rectangle { width: 6; height: parent.height * parent.ratio; radius: 3; color: "#55BFFF"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
-                    Rectangle { width: 12; height: 12; radius: 6; color: "#EAF7FF"; border.color: "#55BFFF"; border.width: 2; x: (parent.width - width) / 2; y: (parent.height * (1 - parent.ratio)) - (height / 2) }
+                    Rectangle { width: 6; height: parent.height; radius: 3; color: "#161C30"; anchors.centerIn: parent }
+                    Rectangle { width: 6; height: parent.height * parent.ratio; radius: 3; color: "#00E5FF"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
+                    Rectangle { width: 12; height: 12; radius: 6; color: "#F4F7FB"; border.color: "#00E5FF"; border.width: 2; x: (parent.width - width) / 2; y: (parent.height * (1 - parent.ratio)) - (height / 2) }
                     MouseArea {
                         anchors.fill: parent
                         onPressed: (mouse) => {
@@ -114,7 +114,7 @@ Item {
                 }
                 Text {
                     text: root.speakerVol >= 0 ? (Math.round(root.speakerVol * 100) + "%") : "N/D"
-                    color: "#83CFFF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter
+                    color: "#00E5FF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
 
@@ -122,13 +122,13 @@ Item {
             Column {
                 spacing: 5
                 Text { text: "🎤"; font.pixelSize: 16; anchors.horizontalCenter: parent.horizontalCenter }
-                Text { text: "Mic"; color: "#EAF3FF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
+                Text { text: "Mic"; color: "#2E9BFF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
                 Item {
                     width: 20; height: 80; anchors.horizontalCenter: parent.horizontalCenter
                     readonly property real ratio: root.micVol >= 0 ? root.micVol : 0
-                    Rectangle { width: 6; height: parent.height; radius: 3; color: "#39465F"; anchors.centerIn: parent }
-                    Rectangle { width: 6; height: parent.height * parent.ratio; radius: 3; color: "#55BFFF"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
-                    Rectangle { width: 12; height: 12; radius: 6; color: "#EAF7FF"; border.color: "#55BFFF"; border.width: 2; x: (parent.width - width) / 2; y: (parent.height * (1 - parent.ratio)) - (height / 2) }
+                    Rectangle { width: 6; height: parent.height; radius: 3; color: "#161C30"; anchors.centerIn: parent }
+                    Rectangle { width: 6; height: parent.height * parent.ratio; radius: 3; color: "#00E5FF"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
+                    Rectangle { width: 12; height: 12; radius: 6; color: "#F4F7FB"; border.color: "#00E5FF"; border.width: 2; x: (parent.width - width) / 2; y: (parent.height * (1 - parent.ratio)) - (height / 2) }
                     MouseArea {
                         anchors.fill: parent
                         onPressed: (mouse) => {
@@ -149,7 +149,7 @@ Item {
                 }
                 Text {
                     text: root.micVol >= 0 ? (Math.round(root.micVol * 100) + "%") : "N/D"
-                    color: "#83CFFF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter
+                    color: "#00E5FF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
 
@@ -158,13 +158,13 @@ Item {
                 spacing: 5
                 opacity: (root.activePlayerName.length > 0 || root.appSinkInputId.length > 0 || root.appVol >= 0) ? 1.0 : 0.45
                 Text { text: "🌐"; font.pixelSize: 16; anchors.horizontalCenter: parent.horizontalCenter }
-                Text { text: "Apps"; color: "#EAF3FF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
+                Text { text: "Apps"; color: "#2E9BFF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter }
                 Item {
                     width: 20; height: 80; anchors.horizontalCenter: parent.horizontalCenter
                     readonly property real ratio: root.appVol >= 0 ? root.appVol : 0
-                    Rectangle { width: 6; height: parent.height; radius: 3; color: "#39465F"; anchors.centerIn: parent }
-                    Rectangle { width: 6; height: parent.height * parent.ratio; radius: 3; color: "#55BFFF"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
-                    Rectangle { width: 12; height: 12; radius: 6; color: "#EAF7FF"; border.color: "#55BFFF"; border.width: 2; x: (parent.width - width) / 2; y: (parent.height * (1 - parent.ratio)) - (height / 2) }
+                    Rectangle { width: 6; height: parent.height; radius: 3; color: "#161C30"; anchors.centerIn: parent }
+                    Rectangle { width: 6; height: parent.height * parent.ratio; radius: 3; color: "#00E5FF"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
+                    Rectangle { width: 12; height: 12; radius: 6; color: "#F4F7FB"; border.color: "#00E5FF"; border.width: 2; x: (parent.width - width) / 2; y: (parent.height * (1 - parent.ratio)) - (height / 2) }
                     MouseArea {
                         anchors.fill: parent
                         enabled: root.activePlayerName.length > 0 || root.appSinkInputId.length > 0
@@ -184,7 +184,7 @@ Item {
                 }
                 Text {
                     text: root.appVol >= 0 ? (Math.round(root.appVol * 100) + "%") : "N/D"
-                    color: "#83CFFF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter
+                    color: "#00E5FF"; font.pixelSize: 10; anchors.horizontalCenter: parent.horizontalCenter
                 }
             }
         }

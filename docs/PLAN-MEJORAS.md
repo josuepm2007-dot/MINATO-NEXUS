@@ -24,7 +24,7 @@
 
 ---
 
-## Fase 0 — Cerrar la base (hecha en local, falta publicar)
+## Fase 0 — Cerrar la base (publicada en GitHub el 2026-12-27)
 
 **Objetivo:** dejar el repositorio honesto y seguro antes de seguir creciendo.
 
@@ -32,7 +32,7 @@
 - [x] Instalador con respaldo, rutas con espacios y desinstalador.
 - [x] Documentación fiel a la estructura real (incluida la demo web).
 - [x] Higiene: catálogo generado fuera de Git, lockfile, permisos de ejecución.
-- [ ] Revisar el diff completo y subir a GitHub con un commit (aprobación de Josué).
+- [x] Revisar el diff completo y subir a GitHub con un commit (aprobación de Josué).
 
 **Aceptación:** `tests/validate.sh` en verde y commit publicado.
 
@@ -51,20 +51,51 @@
 **Aceptación:** shell arranca sin errores de consola; las 6 pestañas responden;
 autoarranque instala/desinstala limpio. **Responsable:** Josué en su máquina, Ash corrige.
 
-## Fase 2 — Sistema de diseño y pulido visual
+## Fase 2 — Sistema de diseño y pulido visual (hecha en local el 2026-12-27, pendiente de aprobación y publicación)
 
 **Objetivo:** que se vea profesional, no solo llamativo. Menos densidad, más jerarquía.
 
-- [ ] Un solo color de acento + neutros (hoy compiten cian, morado, verde, naranja y rosa);
-      los demás colores solo para estados (éxito, aviso, error).
-- [ ] Escala tipográfica y de espaciado única en `resources/themes/Theme.qml`,
-      reutilizada por QML y reflejada en la demo web.
-- [ ] Desaturar la pestaña Inicio: menos tarjetas, textos más grandes, calendario
-      reducido o movido (hoy ocupa un tercio del panel para lo poco que aporta).
-- [ ] Corregir detalles que delatan la demo: textos cortados con "…", hora consistente
-      (24 h en barra y panel), fuera los avisos de "referencia web" de la interfaz.
-- [ ] Estados vacíos y de error diseñados (sin Wi-Fi, sin música, sin Bluetooth).
-- [ ] Capturas antes/después de cada vista para aprobar el cambio visual.
+- [x] **Trío neón** (pedido por Josué el 2026-12-27: «más neón, de 3 colores
+      distintos: azul, morado, azul eléctrico, más transparentes»; antes fue
+      un solo acento violeta neón ese mismo día). Reparto con criterio:
+      morado `#BF6BFF` (fuerte `#9333EA`) = acento principal (pestaña activa,
+      selección, toggles encendidos, botón primario, foco); azul eléctrico
+      `#00E5FF` = datos/valores vivos (cifras %, °C, Mbps, sliders, anillos
+      de progreso, indicadores en vivo); azul neón `#2E9BFF` = secundario/
+      informativo (iconos de sección, etiquetas de grupo, bordes finos de
+      tarjetas, acciones secundarias). Gradientes morado → azul eléctrico y
+      glow de borde más marcado en activos. Verde/ámbar/rojo en tono neón
+      sobrio, solo para estados reales. Excepción funcional: gradiente Kelvin.
+      Tokens en `Theme.qml` (`accent`/`accentBlue`/`accentElectric`, con alias
+      viejos de compatibilidad) y regla M-03 de la validación exigiendo los tres.
+- [x] Cajas de **cristal semitransparente**, un escalón más (2026-12-27):
+      tarjetas ~35 %, panel ~48 %, barra ~45 % y dock ~48 % de opacidad con
+      borde fino azul neón, para que la imagen de fondo de cada módulo se vea
+      a través sin perder legibilidad.
+- [x] Corrección Wi-Fi «Opciones avanzadas» (Josué vio los botones salidos de
+      su contenedor el 2026-12-27): en QML la fila era un `Row` con anchos
+      calculados a mano y toggles sin tamaño declarado al layout; ahora es
+      `RowLayout` con tercios exactos contenidos en la tarjeta. Misma
+      auditoría: ecualizador de Música, chips de la Bóveda Wi-Fi (ahora
+      `Flow`), menú contextual y gestor del Dock acotados, textos largos
+      con elide (SSID, MAC, IPs, pestañas).
+- [x] Imagen de fondo por módulo en un punto único: QML en `Theme.qml`
+      (`bgOverview`, `bgMusic`, `bgBrightness`, `bgWifi`, `bgBluetooth`,
+      `bgSettings` + `moduleBgOpacity`) y demo web en `TAB_BACKGROUNDS`
+      (`web/data/minatoData.ts`) + `--module-bg-opacity` (`web/index.css`).
+      Para poner otra imagen: reemplazar el archivo en `resources/images/`
+      (y su espejo en `public/images/`) o cambiar la ruta en ese punto.
+- [x] Escala tipográfica (11/12/13/15/18/24/32) y de espaciado (4/8/12/16/20/24) única
+      en `resources/themes/Theme.qml`, reflejada como variables CSS en `web/index.css`.
+- [x] Desaturar la pestaña Inicio: textos más grandes (nada bajo 11 px en la demo),
+      más aire entre tarjetas y calendario compacto que ya no ocupa un tercio del panel.
+- [x] Corregir detalles que delatan la demo: sin textos cortados en vistas principales,
+      hora en 24 h en barra y panel, fuera los avisos de "referencia web/demo".
+- [x] Estados vacíos y de error diseñados (sin Wi-Fi, sin música, sin Bluetooth).
+- [x] Capturas antes/después de cada vista para aprobar el cambio visual
+      (variante neón + cristal en `minato-nexus-capturas/fase2-neon/`).
+- [ ] Validación visual del QML real en Plasma 6 (con la Fase 1, en el Kubuntu de Josué):
+      import de Theme en Bar/Dock/MainDashboard y densidad de Inicio a ancho mínimo.
 
 **Aceptación:** Centro de Control legible de un vistazo; una sola paleta;
 cero textos cortados en las vistas principales.

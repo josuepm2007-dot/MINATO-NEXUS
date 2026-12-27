@@ -4,9 +4,11 @@ import "../../resources/themes"
 Rectangle {
     id: root
 
-    property color borderAccent: "#FFFFFF"
-    property real surfaceOpacity: 0.86
-    property real borderOpacity: 0.11
+    // Borde fino azul neón por defecto (rol secundario del trío);
+    // las tarjetas van al cristal del tema (~35 % de opacidad).
+    property color borderAccent: Theme.accentBlue
+    property real surfaceOpacity: Theme.glassCardOpacity
+    property real borderOpacity: 0.38
     property real borderWidth: 1
     property int cornerRadius: Theme.radiusMd
     property bool showSpecular: true
@@ -17,11 +19,11 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0.0
-            color: Qt.rgba(0.085, 0.105, 0.185, Math.min(0.95, root.surfaceOpacity + 0.02))
+            color: Qt.rgba(0.086, 0.110, 0.188, Math.min(0.95, root.surfaceOpacity + 0.02))
         }
         GradientStop {
             position: 1.0
-            color: Qt.rgba(0.048, 0.060, 0.118, Math.min(0.97, root.surfaceOpacity + 0.05))
+            color: Qt.rgba(0.059, 0.078, 0.141, Math.min(0.97, root.surfaceOpacity + 0.05))
         }
     }
     border.width: borderWidth
@@ -38,7 +40,7 @@ Rectangle {
             rightMargin: Math.max(10, Math.round(root.cornerRadius * 0.75))
         }
         height: 1
-        color: "#22FFFFFF"
+        color: "#3300E5FF"
         z: 99
     }
 }

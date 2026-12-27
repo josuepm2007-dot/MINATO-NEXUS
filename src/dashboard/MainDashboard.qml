@@ -1,4 +1,5 @@
 import QtQuick
+import "../../resources/themes"
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -173,10 +174,10 @@ PanelWindow {
         id: mainFocus
         anchors.fill: parent
         anchors.margins: 6
-        radius: 22
-        color: "#EC0A0D18"
+        radius: Theme.radiusLg
+        color: "#7A090B14"
         border.width: 1
-        border.color: "#24FFFFFF"
+        border.color: Theme.accentGlow
 
         opacity: root.animProgress
         enabled: root.panelVisible
@@ -216,7 +217,7 @@ PanelWindow {
             z: -1
         }
 
-        // Luz ambiental discreta superior (identidad MINATO lila/cian sobre vidrio oscuro)
+        // Luz ambiental discreta superior (identidad MINATO violeta sobre vidrio oscuro)
         Rectangle {
             anchors {
                 top: parent.top
@@ -224,9 +225,9 @@ PanelWindow {
                 right: parent.right
             }
             height: 76
-            radius: 22
+            radius: Theme.radiusLg
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1A7C3AED" }
+                GradientStop { position: 0.0; color: "#1A2E9BFF" }
                 GradientStop { position: 1.0; color: "transparent" }
             }
             z: 0
@@ -257,21 +258,21 @@ PanelWindow {
                 id: headerBar
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.compactMode ? 38 : 42
-                spacing: 8
+                spacing: Theme.spaceSm
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 14
-                    color: "#B80F1426"
+                    color: "#590F1424"
                     border.width: 1
-                    border.color: "#1CFFFFFF"
+                    border.color: "#402E9BFF"
 
                     RowLayout {
                         id: tabsRow
                         anchors.fill: parent
                         anchors.margins: 4
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         Repeater {
                             model: [
@@ -292,7 +293,7 @@ PanelWindow {
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                radius: 10
+                                radius: Theme.radiusSm
                                 scale: tabMa.pressed ? 0.97 : 1.0
 
                                 Behavior on scale {
@@ -305,16 +306,16 @@ PanelWindow {
                                 gradient: Gradient {
                                     GradientStop {
                                         position: 0.0
-                                        color: tabBtn.isActive ? "#80252E52" : (tabBtn.isHovered ? "#30FFFFFF" : "#00000000")
+                                        color: tabBtn.isActive ? "#80161C30" : (tabBtn.isHovered ? "#30FFFFFF" : "#00000000")
                                     }
                                     GradientStop {
                                         position: 1.0
-                                        color: tabBtn.isActive ? "#601B213D" : (tabBtn.isHovered ? "#18FFFFFF" : "#00000000")
+                                        color: tabBtn.isActive ? "#600F1424" : (tabBtn.isHovered ? "#18FFFFFF" : "#00000000")
                                     }
                                 }
 
                                 border.width: 1
-                                border.color: tabBtn.isActive ? "#7500BFFF" : (tabBtn.isHovered ? "#24FFFFFF" : "transparent")
+                                border.color: tabBtn.isActive ? "#A6BF6BFF" : (tabBtn.isHovered ? "#24FFFFFF" : "transparent")
 
                                 Row {
                                     anchors.centerIn: parent
@@ -328,8 +329,10 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        width: Math.max(0, Math.min(implicitWidth, tabBtn.width - (root.compactMode ? 30 : 38)))
+                                        elide: Text.ElideRight
                                         text: tabBtn.modelData.name
-                                        color: tabBtn.isActive ? "#F4F6FF" : (tabBtn.isHovered ? "#CBD5F0" : "#8F9BBF")
+                                        color: tabBtn.isActive ? "#F4F7FB" : (tabBtn.isHovered ? "#C3CCDC" : "#8B96AC")
                                         font.pixelSize: root.compactMode ? 10 : 11
                                         font.weight: tabBtn.isActive ? Font.DemiBold : Font.Medium
                                         anchors.verticalCenter: parent.verticalCenter
@@ -360,11 +363,11 @@ PanelWindow {
                     radius: 17
                     scale: pinMa.pressed ? 0.94 : 1.0
                     color: root.panelPinned
-                        ? "#3000BFFF"
-                        : (pinMa.containsMouse ? "#24FFFFFF" : "#B80F1426")
+                        ? "#30BF6BFF"
+                        : (pinMa.containsMouse ? "#24FFFFFF" : "#800F1424")
                     border.width: 1
                     border.color: root.panelPinned
-                        ? "#9000BFFF"
+                        ? "#90BF6BFF"
                         : (pinMa.containsMouse ? "#40FFFFFF" : "#1CFFFFFF")
 
                     Behavior on scale { NumberAnimation { duration: 120 } }
@@ -389,8 +392,8 @@ PanelWindow {
                             var s = Math.min(width, height) / 24.0
                             ctx.save()
                             ctx.scale(s, s)
-                            ctx.strokeStyle = root.panelPinned ? "#00BFFF" : (pinMa.containsMouse ? "#F4F6FF" : "#94A0C4")
-                            ctx.fillStyle = root.panelPinned ? "#00BFFF" : "transparent"
+                            ctx.strokeStyle = root.panelPinned ? "#BF6BFF" : (pinMa.containsMouse ? "#F4F7FB" : "#8B96AC")
+                            ctx.fillStyle = root.panelPinned ? "#BF6BFF" : "transparent"
                             ctx.lineWidth = 2.0
                             ctx.lineCap = "round"
                             ctx.lineJoin = "round"
@@ -435,9 +438,9 @@ PanelWindow {
                     Layout.alignment: Qt.AlignVCenter
                     radius: 17
                     scale: closeMa.pressed ? 0.94 : 1.0
-                    color: closeMa.containsMouse ? "#38FB7185" : "#B80F1426"
+                    color: closeMa.containsMouse ? "#38FF4D7E" : "#800F1424"
                     border.width: 1
-                    border.color: closeMa.containsMouse ? "#88FB7185" : "#1CFFFFFF"
+                    border.color: closeMa.containsMouse ? "#88FF4D7E" : "#402E9BFF"
 
                     Behavior on scale { NumberAnimation { duration: 120 } }
                     Behavior on color { ColorAnimation { duration: 140 } }
@@ -456,7 +459,7 @@ PanelWindow {
                             var s = Math.min(width, height) / 24.0
                             ctx.save()
                             ctx.scale(s, s)
-                            ctx.strokeStyle = closeMa.containsMouse ? "#FFE4E9" : "#94A0C4"
+                            ctx.strokeStyle = closeMa.containsMouse ? "#FF4D7E" : "#8B96AC"
                             ctx.lineWidth = 2.2
                             ctx.lineCap = "round"
                             ctx.beginPath()
@@ -580,8 +583,8 @@ PanelWindow {
                         }
                         Text {
                             text: Quickshell.env("USER") || "Usuario"
-                            color: "#CBD5F0"
-                            font.pixelSize: 11
+                            color: "#C3CCDC"
+                            font.pixelSize: Theme.fontCaption
                             font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -602,10 +605,10 @@ PanelWindow {
                         radius: 8
                         scale: logoutMa.pressed ? 0.96 : 1.0
                         color: root.confirmLogout
-                            ? "#38FB7185"
+                            ? "#38FF4D7E"
                             : (logoutMa.containsMouse ? "#18FFFFFF" : "transparent")
                         border.width: root.confirmLogout || logoutMa.containsMouse ? 1 : 0
-                        border.color: root.confirmLogout ? "#99FB7185" : "#26FFFFFF"
+                        border.color: root.confirmLogout ? "#99FF4D7E" : "#26FFFFFF"
 
                         Behavior on scale { NumberAnimation { duration: 120 } }
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -621,8 +624,8 @@ PanelWindow {
                             }
                             Text {
                                 text: root.confirmLogout ? "¿Confirmar?" : "Cerrar sesión"
-                                color: root.confirmLogout ? "#FFE4E9" : "#CBD5F0"
-                                font.pixelSize: 11
+                                color: root.confirmLogout ? "#FF4D7E" : "#C3CCDC"
+                                font.pixelSize: Theme.fontCaption
                                 font.weight: root.confirmLogout ? Font.DemiBold : Font.Normal
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -656,10 +659,10 @@ PanelWindow {
                         radius: 8
                         scale: rebootMa.pressed ? 0.96 : 1.0
                         color: root.confirmReboot
-                            ? "#38FBBF24"
+                            ? "#38FFCE3A"
                             : (rebootMa.containsMouse ? "#18FFFFFF" : "transparent")
                         border.width: root.confirmReboot || rebootMa.containsMouse ? 1 : 0
-                        border.color: root.confirmReboot ? "#99FBBF24" : "#26FFFFFF"
+                        border.color: root.confirmReboot ? "#99FFCE3A" : "#26FFFFFF"
 
                         Behavior on scale { NumberAnimation { duration: 120 } }
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -675,8 +678,8 @@ PanelWindow {
                             }
                             Text {
                                 text: root.confirmReboot ? "¿Confirmar?" : "Reiniciar"
-                                color: root.confirmReboot ? "#FEF3C7" : "#CBD5F0"
-                                font.pixelSize: 11
+                                color: root.confirmReboot ? "#FFCE3A" : "#C3CCDC"
+                                font.pixelSize: Theme.fontCaption
                                 font.weight: root.confirmReboot ? Font.DemiBold : Font.Normal
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -727,8 +730,8 @@ PanelWindow {
                             }
                             Text {
                                 text: "Bloquear"
-                                color: "#CBD5F0"
-                                font.pixelSize: 11
+                                color: "#C3CCDC"
+                                font.pixelSize: Theme.fontCaption
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -747,8 +750,8 @@ PanelWindow {
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: root.narrowFooter ? "MINATO" : "MINATO · CONTROL CENTER"
-                        color: "#8F9BBF"
-                        font.pixelSize: 10
+                        color: "#8B96AC"
+                        font.pixelSize: Theme.fontCaption
                         font.letterSpacing: 1.6
                         font.weight: Font.DemiBold
                     }

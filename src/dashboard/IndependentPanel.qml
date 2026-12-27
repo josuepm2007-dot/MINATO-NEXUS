@@ -1,4 +1,5 @@
 import QtQuick
+import "../../resources/themes"
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -7,16 +8,17 @@ Item {
     id: root
 
     // ---------- Paleta Neón Nocturno con Transparencia ----------
-    readonly property color cCard: "#80120E26"
-    readonly property color cEdge: "#5B6A5BFF"
-    readonly property color cText: "#F4F2FF"
-    readonly property color cSub: "#B8C4FF"
-    readonly property color cDim: "#8F88B8"
-    readonly property color cAccent: "#00E5FF"
-    readonly property color cBlue: "#5FB8FF"
-    readonly property color cPink: "#E94FC9"
-    readonly property color cViolet: "#B84DFF"
-    readonly property color cOff: "#2E2A4D"
+    readonly property color cCard: "#59090B14"
+    readonly property color cEdge: "#662E9BFF"
+    readonly property color cText: "#F4F7FB"
+    readonly property color cSub: "#C3CCDC"
+    readonly property color cDim: "#8B96AC"
+    readonly property color cAccent: "#BF6BFF"
+    readonly property color cBlue: "#2E9BFF"
+    readonly property color cElectric: "#00E5FF"
+    readonly property color cPink: "#9333EA"
+    readonly property color cViolet: "#9333EA"
+    readonly property color cOff: "#161C30"
 
     readonly property string syncFile: Quickshell.env("HOME") + "/.cache/minato-net-sync.json"
 
@@ -47,16 +49,16 @@ Item {
     property var st: ({ wifi: true, bt: false, air: false, dnd: false })
 
     readonly property var toggles: [
-        { key: "wifi", label: "Wi-Fi", icon: "ᯤ", tile: "#3300E5FF", ink: "#00E5FF" },
-        { key: "bt", label: "Bluetooth", icon: "ᛒ", tile: "#335FB8FF", ink: "#5FB8FF" },
-        { key: "air", label: "Modo avión", icon: "✈", tile: "#33B84DFF", ink: "#D8B4FF" },
-        { key: "dnd", label: "No molestar", icon: "☾", tile: "#33E94FC9", ink: "#F29CFF" }
+        { key: "wifi", label: "Wi-Fi", icon: "ᯤ", tile: "#332E9BFF", ink: "#2E9BFF" },
+        { key: "bt", label: "Bluetooth", icon: "ᛒ", tile: "#332E9BFF", ink: "#2E9BFF" },
+        { key: "air", label: "Modo avión", icon: "✈", tile: "#332E9BFF", ink: "#C3CCDC" },
+        { key: "dnd", label: "No molestar", icon: "☾", tile: "#332E9BFF", ink: "#2E9BFF" }
     ]
 
     readonly property var metrics: [
         { icon: "⚙", label: "CPU", ring: "#00E5FF" },
-        { icon: "▤", label: "RAM", ring: "#5FB8FF" },
-        { icon: "🌡", label: "Temp.", ring: "#E94FC9" }
+        { icon: "▤", label: "RAM", ring: "#00E5FF" },
+        { icon: "🌡", label: "Temp.", ring: "#00E5FF" }
     ]
 
     // ---------- Fondo ----------
@@ -64,21 +66,21 @@ Item {
         anchors.fill: parent
         radius: 16
         clip: true
-        color: "#120C2E"
+        color: "#0F1424"
         border.color: root.cEdge
         border.width: 1
 
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/fondo.jpg")
+            source: Theme.bgOverview
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#36110A21" }
-                GradientStop { position: 1.0; color: "#520B0617" }
+                GradientStop { position: 0.0; color: "#36090B14" }
+                GradientStop { position: 1.0; color: "#52090B14" }
             }
         }
     }
@@ -122,9 +124,9 @@ Item {
         var mi = ("0" + now.getMinutes()).slice(-2)
         var hh = ("0" + ((h % 12) || 12)).slice(-2)
         var ap = h >= 12 ? "PM" : "AM"
-        return "<span style='font-size:46px;font-weight:bold;color:#F4F2FF'>" + hh +
-               "</span><span style='font-size:46px;font-weight:bold;color:#00E5FF'>:" + mi +
-               "</span> <span style='font-size:15px;color:#F4F2FF'>" + ap + "</span>"
+        return "<span style='font-size:46px;font-weight:bold;color:#F4F7FB'>" + hh +
+               "</span><span style='font-size:46px;font-weight:bold;color:#BF6BFF'>:" + mi +
+               "</span> <span style='font-size:15px;color:#F4F7FB'>" + ap + "</span>"
     }
 
     function dateLabel() {
@@ -402,7 +404,7 @@ Item {
                         Text { text: "🔊"; font.pixelSize: 14; color: root.cAccent }
                         Text { text: "Volumen"; color: root.cText; font.pixelSize: 13; font.bold: true }
                         Item { Layout.fillWidth: true }
-                        Text { text: root.volume >= 0 ? (root.volume + "%") : "N/D"; color: root.cSub; font.pixelSize: 12; font.bold: true }
+                        Text { text: root.volume >= 0 ? (root.volume + "%") : "N/D"; color: root.cElectric; font.pixelSize: 12; font.bold: true }
                     }
                     Item {
                         Layout.fillWidth: true
@@ -419,7 +421,7 @@ Item {
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0.0; color: root.cAccent }
-                                GradientStop { position: 1.0; color: root.cPink }
+                                GradientStop { position: 1.0; color: root.cElectric }
                             }
                         }
                         Rectangle {
@@ -469,7 +471,7 @@ Item {
                                     ctx.reset()
                                     var cx = width / 2, cy = height / 2, r = Math.max(8, width / 2 - 4)
                                     ctx.lineWidth = 4.5; ctx.lineCap = "round"
-                                    ctx.strokeStyle = "#2E2A4D"
+                                    ctx.strokeStyle = "#161C30"
                                     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.stroke()
                                     ctx.strokeStyle = root.metrics[index].ring
                                     ctx.beginPath()
@@ -520,8 +522,8 @@ Item {
                 border.color: root.cEdge
                 border.width: 1.1
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#A62A1F5E" }
-                    GradientStop { position: 1.0; color: "#A615102E" }
+                    GradientStop { position: 0.0; color: "#A6161C30" }
+                    GradientStop { position: 1.0; color: "#A60F1424" }
                 }
 
                 RowLayout {
@@ -534,7 +536,7 @@ Item {
                     ColumnLayout {
                         spacing: 1
                         Text { text: root.weatherTemp; color: root.cText; font.pixelSize: 28; font.bold: true }
-                        Text { text: root.weatherDesc; color: root.cSub; font.pixelSize: 13 }
+                        Text { Layout.maximumWidth: 220; elide: Text.ElideRight; text: root.weatherDesc; color: root.cBlue; font.pixelSize: 13 }
                         Text { text: "Nobol, EC"; color: root.cDim; font.pixelSize: 11 }
                     }
                     Item { Layout.fillWidth: true }
@@ -557,7 +559,7 @@ Item {
                                 required property var modelData
                                 spacing: 3
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.d; color: root.cSub; font.pixelSize: 11 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.i; color: "#FFD166"; font.pixelSize: 18 }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.i; color: "#BF6BFF"; font.pixelSize: 18 }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: root.cText; font.pixelSize: 11 }
                             }
                         }
@@ -588,7 +590,7 @@ Item {
                         Layout.preferredHeight: 24
                         Rectangle {
                             width: 26; height: 26; radius: 8
-                            color: prevCalMa.containsMouse ? "#3300E5FF" : "transparent"
+                            color: prevCalMa.containsMouse ? "#33BF6BFF" : "transparent"
                             Text { anchors.centerIn: parent; text: "‹"; color: root.cSub; font.pixelSize: 20 }
                             MouseArea { id: prevCalMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.shiftMonth(-1) }
                         }
@@ -597,7 +599,7 @@ Item {
                         Item { Layout.fillWidth: true }
                         Rectangle {
                             width: 26; height: 26; radius: 8
-                            color: nextCalMa.containsMouse ? "#3300E5FF" : "transparent"
+                            color: nextCalMa.containsMouse ? "#33BF6BFF" : "transparent"
                             Text { anchors.centerIn: parent; text: "›"; color: root.cSub; font.pixelSize: 20 }
                             MouseArea { id: nextCalMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.shiftMonth(1) }
                         }
@@ -646,8 +648,8 @@ Item {
                                     radius: width / 2
                                     visible: modelData.today
                                     gradient: Gradient {
-                                        GradientStop { position: 0.0; color: root.cViolet }
-                                        GradientStop { position: 1.0; color: root.cAccent }
+                                        GradientStop { position: 0.0; color: root.cAccent }
+                                        GradientStop { position: 1.0; color: root.cElectric }
                                     }
                                     border.color: "#FFFFFF"
                                     border.width: 1
@@ -655,7 +657,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.d
-                                    color: modelData.today ? "#FFFFFF" : (modelData.inMonth ? root.cText : "#7A73A6")
+                                    color: modelData.today ? "#FFFFFF" : (modelData.inMonth ? root.cText : "#8B96AC")
                                     opacity: modelData.inMonth ? 1.0 : 0.72
                                     font.pixelSize: 13
                                     font.bold: modelData.today
@@ -692,7 +694,7 @@ Item {
 
                         Rectangle {
                             width: 52; height: 52; radius: 10; clip: true
-                            color: "#261838"
+                            color: "#0F1424"
                             border.color: root.cViolet; border.width: 1
                             Image {
                                 anchors.fill: parent
@@ -727,7 +729,7 @@ Item {
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0.0; color: root.cAccent }
-                                GradientStop { position: 1.0; color: root.cViolet }
+                                GradientStop { position: 1.0; color: root.cElectric }
                             }
                         }
                         MouseArea {
@@ -755,8 +757,8 @@ Item {
                         Rectangle {
                             width: 36; height: 36; radius: 18
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: root.cViolet }
-                                GradientStop { position: 1.0; color: root.cAccent }
+                                GradientStop { position: 0.0; color: root.cAccent }
+                                GradientStop { position: 1.0; color: root.cElectric }
                             }
                             Text { anchors.centerIn: parent; text: root.isPlaying ? "⏸" : "▶"; color: "#FFFFFF"; font.pixelSize: 16 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.control("play-pause") }
@@ -807,7 +809,7 @@ Item {
                             Rectangle {
                                 Layout.preferredWidth: 40; Layout.preferredHeight: 22; radius: 11
                                 color: root.st[modelData.key] ? root.cViolet : root.cOff
-                                border.color: root.st[modelData.key] ? root.cAccent : "#554D7A"
+                                border.color: root.st[modelData.key] ? root.cAccent : "#8B96AC"
                                 border.width: 1
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Rectangle {

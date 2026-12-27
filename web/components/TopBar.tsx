@@ -122,22 +122,23 @@ export function TopBar({
   const days = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
   const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
   const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-  const formattedClock = `${days[clock.getDay()]}, ${clock.getDate()} ${months[clock.getMonth()]} · ${pad2(clock.getHours())}:${pad2(clock.getMinutes())}`;
+  const formattedDate = `${days[clock.getDay()]}, ${clock.getDate()} ${months[clock.getMonth()]}`;
+  const formattedTime = `${pad2(clock.getHours())}:${pad2(clock.getMinutes())}`;
 
   return (
-    <header className="relative z-40 mx-4 mt-2 flex h-[42px] items-center justify-between gap-4 overflow-hidden rounded-[14px] border border-white/[0.13] bg-[#090C16]/88 px-3.5 backdrop-blur-xl shadow-lg">
-      {/* Reflejo especular superior discreto (Tahoe + Bar.qml) */}
+    <header className="relative z-40 mx-4 mt-2 flex h-[42px] items-center justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/40 bg-[#090B14]/45 px-4 backdrop-blur-xl neon-glow-soft glass-text">
+      {/* Reflejo especular superior discreto */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.19]"
       />
-      {/* Resplandor ambiental sutil morado-cian */}
+      {/* Resplandor ambiental sutil en acento */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[1px] h-px w-[min(340px,42%)] -translate-x-1/2 bg-gradient-to-r from-[#B84DFF]/0 via-[#00BFFF]/40 to-[#00BFFF]/0"
+        className="pointer-events-none absolute left-1/2 top-[1px] h-px w-[min(340px,42%)] -translate-x-1/2 bg-gradient-to-r from-[#9333EA]/0 via-[#BF6BFF]/40 to-[#BF6BFF]/0"
       />
 
-      {/* ZONA IZQUIERDA: 5 escritorios virtuales con criterio uniforme QML */}
+      {/* ZONA IZQUIERDA: 5 escritorios virtuales */}
       <nav
         aria-label="Escritorios virtuales"
         className="flex flex-1 items-center gap-1 min-w-0"
@@ -149,7 +150,7 @@ export function TopBar({
           }
         }}
       >
-        <div className="flex items-center gap-1 rounded-[10px] border border-white/[0.10] bg-[#14192D]/35 px-1 py-0.5">
+        <div className="flex items-center gap-1 rounded-[var(--radius-sm)] border border-[#2E9BFF]/32 bg-[#161C30]/28 px-1 py-0.5">
           {VIRTUAL_DESKTOPS.map((ws) => {
             const active = currentWorkspace === ws;
             return (
@@ -159,17 +160,17 @@ export function TopBar({
                 onClick={() => onSelectWorkspace(ws)}
                 aria-label={`Escritorio ${ws}`}
                 aria-pressed={active}
-                className={`font-mono-tabular relative flex h-[22px] w-6 items-center justify-center rounded-[7px] border text-[11px] transition-all duration-150 ${
+                className={`font-mono-tabular relative flex h-6 w-7 items-center justify-center rounded-[7px] border text-[12px] transition-all duration-150 ${
                   active
-                    ? "border-[#00BFFF]/50 bg-[#26335A]/65 font-semibold text-[#F4F6FF]"
-                    : "border-transparent bg-transparent font-medium text-[#8F9BBF] hover:border-[#B84DFF]/25 hover:bg-white/[0.12] hover:text-[#CBD5F0]"
+                    ? "border-[#BF6BFF]/50 bg-[#161C30]/34 font-semibold text-[#F4F7FB]"
+                    : "border-transparent bg-transparent font-medium text-[#9AA7BE] hover:border-[#9333EA]/25 hover:bg-white/[0.12] hover:text-[#C3CCDC]"
                 }`}
               >
                 {ws}
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-[1.5px] h-[2px] w-2 rounded-full bg-[#00BFFF]"
+                    className="absolute bottom-[1.5px] h-[2px] w-2 rounded-full bg-[#BF6BFF]"
                   />
                 )}
               </button>
@@ -178,68 +179,68 @@ export function TopBar({
         </div>
       </nav>
 
-      {/* ZONA CENTRAL: Cápsula MINATO con punto lila/cian */}
+      {/* ZONA CENTRAL: cápsula MINATO con punto de acento */}
       <button
         type="button"
         onClick={onToggleControlCenter}
         aria-expanded={controlCenterOpen}
-        className={`group relative flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-[14px] border px-4 text-[11px] font-bold tracking-[0.20em] transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#00BFFF] ${
+        className={`group relative flex h-8 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-md)] border px-4 text-[12px] font-bold tracking-[0.18em] transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#BF6BFF] ${
           controlCenterOpen
-            ? "border-[#00BFFF]/60 bg-gradient-to-b from-[#242C52]/80 to-[#191F3E]/70 text-[#F4F6FF]"
-            : "border-[#C4B5FD]/25 bg-gradient-to-b from-[#161C34]/70 to-[#11162B]/60 text-[#DCE6FF] hover:border-[#00BFFF]/60 hover:from-[#242C52]/80 hover:to-[#191F3E]/70 hover:text-[#F4F6FF]"
+            ? "border-[#BF6BFF]/60 bg-gradient-to-b from-[#161C30]/42 to-[#161C30]/35 text-[#F4F7FB]"
+            : "border-[#C3CCDC]/25 bg-gradient-to-b from-[#161C30]/35 to-[#161C30]/32 text-[#C3CCDC] hover:border-[#BF6BFF]/60 hover:from-[#161C30]/42 hover:to-[#161C30]/35 hover:text-[#F4F7FB]"
         }`}
       >
         <span
           aria-hidden="true"
           className={`h-1.5 w-1.5 rounded-full transition-colors duration-150 ${
             controlCenterOpen
-              ? "bg-[#00BFFF]"
-              : "bg-[#B84DFF] group-hover:bg-[#00BFFF]"
+              ? "bg-[#BF6BFF]"
+              : "bg-[#9333EA] group-hover:bg-[#BF6BFF]"
           }`}
         />
         <span>MINATO</span>
       </button>
 
       {/* ZONA DERECHA: Wi-Fi, Volumen, Batería condicional, Fecha y hora */}
-      <div className="flex flex-1 items-center justify-end gap-2.5 text-[12px] text-[#DCEBFF] min-w-0">
+      <div className="flex flex-1 items-center justify-end gap-3 text-[13px] text-[#C3CCDC] min-w-0">
         <div className="hidden sm:flex items-center gap-2.5">
           <span
             className="flex items-center gap-1.5 whitespace-nowrap"
             title={wifiConnected ? wifiSsid : "Sin red"}
           >
             {wifiConnected ? (
-              <Wifi className="h-3.5 w-3.5 text-[#00BFFF]" />
+              <Wifi className="h-4 w-4 text-[#2E9BFF]" />
             ) : (
-              <WifiOff className="h-3.5 w-3.5 text-[#FB7185]" />
+              <WifiOff className="h-4 w-4 text-[#FF4D7E]" />
             )}
-            <span className="max-w-[120px] truncate text-[#DCEBFF]">
+            <span className="max-w-[160px] truncate text-[#C3CCDC]">
               {wifiConnected ? wifiSsid : "Sin red"}
             </span>
           </span>
 
-          <span className="h-3.5 w-px bg-[#7C82A0]/35" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-[#9AA7BE]/35" aria-hidden="true" />
 
           <span className="font-mono-tabular flex items-center gap-1.5 whitespace-nowrap">
             {muted || volume === 0 ? (
-              <VolumeX className="h-3.5 w-3.5 text-[#FB7185]" />
+              <VolumeX className="h-4 w-4 text-[#FF4D7E]" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5 text-[#00BFFF]" />
+              <Volume2 className="h-4 w-4 text-[#2E9BFF]" />
             )}
-            <span>{muted ? "Mute" : `${volume}%`}</span>
+            <span className={muted ? "text-[#FF4D7E]" : "text-[#00E5FF]"}>{muted ? "Mute" : `${volume}%`}</span>
           </span>
 
           {batteryPct !== null && (
             <>
-              <span className="h-3.5 w-px bg-[#7C82A0]/35" aria-hidden="true" />
+              <span className="h-3.5 w-px bg-[#9AA7BE]/35" aria-hidden="true" />
               <span
                 className={`font-mono-tabular flex items-center gap-1.5 whitespace-nowrap ${
-                  batteryCharging ? "text-[#34D399]" : "text-[#DCEBFF]"
+                  batteryCharging ? "text-[#2EE6A8]" : "text-[#C3CCDC]"
                 }`}
               >
                 {batteryCharging ? (
-                  <BatteryCharging className="h-3.5 w-3.5 text-[#34D399]" />
+                  <BatteryCharging className="h-4 w-4 text-[#2EE6A8]" />
                 ) : (
-                  <BatteryMedium className="h-3.5 w-3.5 text-[#00BFFF]" />
+                  <BatteryMedium className="h-4 w-4 text-[#2E9BFF]" />
                 )}
                 <span>{batteryPct}%</span>
               </span>
@@ -247,10 +248,10 @@ export function TopBar({
           )}
         </div>
 
-        <span className="hidden sm:block h-3.5 w-px bg-[#7C82A0]/35" aria-hidden="true" />
+        <span className="hidden sm:block h-3.5 w-px bg-[#9AA7BE]/35" aria-hidden="true" />
 
-        <time className="font-mono-tabular whitespace-nowrap text-[12px] font-semibold text-[#F4F6FF]">
-          {formattedClock}
+        <time className="font-mono-tabular whitespace-nowrap text-[13px] font-semibold text-[#F4F7FB]">
+          {formattedDate} · <span className="neon-text-electric">{formattedTime}</span>
         </time>
       </div>
     </header>

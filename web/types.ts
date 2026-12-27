@@ -124,6 +124,6 @@ export interface NobolWeatherState {
   description: string;
   condition: "clear" | "partly-cloudy" | "cloudy" | "rain" | "storm";
   forecast: { day: string; condition: "clear" | "partly-cloudy" | "cloudy" | "rain" | "storm"; tempLabel: string }[];
-  sourceLabel: "Open-Meteo (en vivo)" | "Referencia demo Nobol";
+  sourceLabel: "Open-Meteo" | "Última lectura";
   loading: boolean;
 }

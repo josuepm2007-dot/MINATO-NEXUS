@@ -682,17 +682,17 @@ Item {
         // Fondo sutil integrado detrás del vidrio obsidiana
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/wifi.png")
+            source: Theme.bgWifi
             fillMode: Image.PreserveAspectCrop
-            opacity: 0.14
+            opacity: Theme.moduleBgOpacity
         }
 
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#CC090C16" }
-                GradientStop { position: 0.55; color: "#DD090C16" }
-                GradientStop { position: 1.0; color: "#EC090C16" }
+                GradientStop { position: 0.0; color: "#73090B14" }
+                GradientStop { position: 0.55; color: "#80090B14" }
+                GradientStop { position: 1.0; color: "#99090B14" }
             }
         }
 
@@ -708,9 +708,9 @@ Item {
                 Layout.maximumWidth: 244
                 Layout.fillHeight: true
                 cornerRadius: 16
-                surfaceOpacity: 0.86
-                borderAccent: "#FFFFFF"
-                borderOpacity: 0.11
+                surfaceOpacity: Theme.glassCardOpacity
+                borderAccent: Theme.accentBlue
+                borderOpacity: 0.38
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -723,9 +723,9 @@ Item {
                         Layout.preferredHeight: 38
                         implicitHeight: 38
                         radius: 11
-                        color: "#7713182E"
+                        color: "#770F1424"
                         border.width: 1
-                        border.color: "#1EFFFFFF"
+                        border.color: "#402E9BFF"
 
                         RowLayout {
                             anchors.fill: parent
@@ -733,14 +733,14 @@ Item {
                             anchors.rightMargin: 8
                             Text {
                                 text: "Interruptor Wi-Fi"
-                                color: "#F4F6FF"
+                                color: "#F4F7FB"
                                 font.pixelSize: 12
                                 font.bold: true
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 width: 44; height: 22; radius: 11
-                                color: (root.wifiOn && !root.airplaneOn) ? "#00BFFF" : "#1E243E"
+                                color: (root.wifiOn && !root.airplaneOn) ? "#BF6BFF" : "#161C30"
                                 border.width: 1; border.color: (root.wifiOn && !root.airplaneOn) ? "#FFFFFF" : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
@@ -769,18 +769,18 @@ Item {
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 64; height: 64; radius: 32
-                            color: Qt.rgba(0.0, 0.75, 1.0, 0.14)
+                            color: Qt.rgba(0.75, 0.42, 1.00, 0.14)
                             border.width: 2
                             border.color: root.airplaneOn
-                                ? "#B84DFF"
-                                : (!root.wifiOn ? "#8F9BBF" : (root.activeSsid.length > 0 ? "#00BFFF" : "#FB7185"))
+                                ? "#BF6BFF"
+                                : (!root.wifiOn ? "#8B96AC" : (root.activeSsid.length > 0 ? "#BF6BFF" : "#FF4D7E"))
 
                             Canvas {
                                 id: emblemArcCanvas
                                 anchors.centerIn: parent
                                 width: 34; height: 34
                                 property bool isConnected: root.activeSsid.length > 0 && root.wifiOn && !root.airplaneOn
-                                property color arcCol: root.airplaneOn ? "#B84DFF" : (!root.wifiOn ? "#8F9BBF" : (isConnected ? "#00BFFF" : "#FB7185"))
+                                property color arcCol: root.airplaneOn ? "#BF6BFF" : (!root.wifiOn ? "#8B96AC" : (isConnected ? "#BF6BFF" : "#FF4D7E"))
                                 onArcColChanged: requestPaint()
                                 onIsConnectedChanged: requestPaint()
                                 Component.onCompleted: requestPaint()
@@ -821,8 +821,8 @@ Item {
                                 width: 7; height: 7; radius: 4
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: root.airplaneOn
-                                    ? "#B84DFF"
-                                    : (!root.wifiOn ? "#8F9BBF" : (root.activeSsid.length > 0 ? "#34D399" : "#FB7185"))
+                                    ? "#BF6BFF"
+                                    : (!root.wifiOn ? "#8B96AC" : (root.activeSsid.length > 0 ? "#2EE6A8" : "#FF4D7E"))
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -830,8 +830,8 @@ Item {
                                     ? "Modo avión"
                                     : (!root.wifiOn ? "Apagado" : (root.activeSsid.length > 0 ? "Conectado" : "Desconectado"))
                                 color: root.airplaneOn
-                                    ? "#B84DFF"
-                                    : (!root.wifiOn ? "#8F9BBF" : (root.activeSsid.length > 0 ? "#34D399" : "#FB7185"))
+                                    ? "#BF6BFF"
+                                    : (!root.wifiOn ? "#8B96AC" : (root.activeSsid.length > 0 ? "#2EE6A8" : "#FF4D7E"))
                                 font.pixelSize: 11
                                 font.bold: true
                             }
@@ -857,14 +857,14 @@ Item {
                                 var ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
                                 ctx.lineCap = "round"
-                                ctx.strokeStyle = "#00BFFF"
+                                ctx.strokeStyle = "#BF6BFF"
                                 ctx.lineWidth = 1.8
                                 for (var i = 0; i < 3; i++) {
                                     ctx.beginPath()
                                     ctx.arc(7.5, 11.5, 3 + i * 3.2, -Math.PI * 0.78, -Math.PI * 0.22)
                                     ctx.stroke()
                                 }
-                                ctx.fillStyle = "#00BFFF"
+                                ctx.fillStyle = "#BF6BFF"
                                 ctx.beginPath(); ctx.arc(7.5, 11.5, 1.3, 0, Math.PI * 2); ctx.fill()
                             }
                         }
@@ -882,13 +882,13 @@ Item {
                             implicitWidth: bandBadgeTxt.implicitWidth + 10
                             implicitHeight: 19
                             radius: 5
-                            color: Qt.rgba(0.0, 0.75, 1.0, 0.18)
-                            border.width: 1; border.color: Theme.cyan
+                            color: Qt.rgba(0.75, 0.42, 1.00, 0.18)
+                            border.width: 1; border.color: Theme.accent
                             Text {
                                 id: bandBadgeTxt
                                 anchors.centerIn: parent
                                 text: root.activeBand
-                                color: Theme.cyan
+                                color: Theme.accent
                                 font.pixelSize: 9
                                 font.bold: true
                             }
@@ -906,9 +906,9 @@ Item {
                             implicitHeight: 28
                             radius: 8
                             opacity: root.activeSsid.length > 0 ? 1.0 : 0.45
-                            color: "#66141A30"
+                            color: "#660F1424"
                             border.width: 1; border.color: "#24FFFFFF"
-                            Text { anchors.centerIn: parent; text: "Desconectar"; color: "#F4F6FF"; font.pixelSize: 11; font.bold: true }
+                            Text { anchors.centerIn: parent; text: "Desconectar"; color: "#F4F7FB"; font.pixelSize: 11; font.bold: true }
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: root.activeSsid.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -926,9 +926,9 @@ Item {
                             Layout.preferredHeight: 28
                             implicitHeight: 28
                             radius: 8
-                            color: "#2400BFFF"
-                            border.width: 1; border.color: "#5500BFFF"
-                            Text { anchors.centerIn: parent; text: "⚿ Ver clave"; color: "#F4F6FF"; font.pixelSize: 11; font.bold: true }
+                            color: "#24BF6BFF"
+                            border.width: 1; border.color: "#55BF6BFF"
+                            Text { anchors.centerIn: parent; text: "⚿ Ver clave"; color: "#F4F7FB"; font.pixelSize: 11; font.bold: true }
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
@@ -943,8 +943,8 @@ Item {
                         Layout.preferredHeight: 112
                         implicitHeight: 112
                         radius: 13
-                        color: "#770D1224"
-                        border.width: 1; border.color: "#1EFFFFFF"
+                        color: "#77090B14"
+                        border.width: 1; border.color: "#402E9BFF"
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -963,16 +963,16 @@ Item {
                                             readonly property int lvl: root.signalPct >= 75 ? 4 : (root.signalPct >= 50 ? 3 : (root.signalPct >= 25 ? 2 : 1))
                                             width: 3; height: 4 + index * 3; radius: 1
                                             anchors.bottom: parent.bottom
-                                            color: Theme.cyan
+                                            color: Theme.accentElectric
                                             opacity: (root.activeSsid.length > 0 && index < lvl) ? 1.0 : 0.25
                                         }
                                     }
                                 }
-                                Text { text: "Señal"; color: "#D6CCFF"; font.pixelSize: 11 }
+                                Text { text: "Señal"; color: "#C3CCDC"; font.pixelSize: 11 }
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: root.activeSsid.length > 0 ? (root.signalDbm + " dBm") : "—"
-                                    color: "#FFFFFF"
+                                    color: "#00E5FF"
                                     font.pixelSize: 11
                                     font.bold: true
                                 }
@@ -985,20 +985,20 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     spacing: 1
-                                    Text { text: "↓ Descarga"; color: "#D6CCFF"; font.pixelSize: 9 }
+                                    Text { text: "↓ Descarga"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     Text {
                                         text: root.activeSsid.length > 0 ? root.downSpeedStr : "—"
-                                        color: "#FFFFFF"; font.pixelSize: 11; font.bold: true
+                                        color: "#00E5FF"; font.pixelSize: 11; font.bold: true
                                     }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     Layout.preferredWidth: 1
                                     spacing: 1
-                                    Text { text: "↑ Subida"; color: "#D6CCFF"; font.pixelSize: 9 }
+                                    Text { text: "↑ Subida"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     Text {
                                         text: root.activeSsid.length > 0 ? root.upSpeedStr : "—"
-                                        color: "#FFFFFF"; font.pixelSize: 11; font.bold: true
+                                        color: "#00E5FF"; font.pixelSize: 11; font.bold: true
                                     }
                                 }
                             }
@@ -1009,15 +1009,15 @@ Item {
                                 Layout.fillWidth: true
                                 Text {
                                     text: "Ping  " + (root.activeSsid.length > 0 ? root.pingMs : "—")
-                                    color: Theme.emerald
+                                    color: Theme.success
                                     font.pixelSize: 11
                                     font.bold: true
                                 }
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
                                     width: 48; height: 21; radius: 6
-                                    color: "#66141A30"; border.width: 1; border.color: Qt.rgba(0, 0.75, 1.0, 0.55)
-                                    Text { anchors.centerIn: parent; text: "Medir"; color: Theme.cyan; font.pixelSize: 10; font.bold: true }
+                                    color: "#660F1424"; border.width: 1; border.color: Qt.rgba(0.75, 0.42, 1.00, 0.55)
+                                    Text { anchors.centerIn: parent; text: "Medir"; color: Theme.accentBlue; font.pixelSize: 10; font.bold: true }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pingRunner.running = true }
                                 }
                             }
@@ -1037,9 +1037,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1058,8 +1058,8 @@ Item {
                                 implicitWidth: 196
                                 implicitHeight: 30
                                 radius: 10
-                                color: "#880B0F1D"
-                                border.width: 1; border.color: "#18FFFFFF"
+                                color: "#88090B14"
+                                border.width: 1; border.color: "#382E9BFF"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -1075,11 +1075,11 @@ Item {
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             radius: 8
-                                            color: root.viewMode === modelData.id ? "#30B84DFF" : "transparent"
+                                            color: root.viewMode === modelData.id ? "#30BF6BFF" : "transparent"
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: modelData.label
-                                                color: root.viewMode === modelData.id ? "#F4F6FF" : "#8F9BBF"
+                                                color: root.viewMode === modelData.id ? "#F4F7FB" : "#8B96AC"
                                                 font.pixelSize: 11
                                                 font.bold: true
                                             }
@@ -1105,7 +1105,7 @@ Item {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: root.statusText
-                                color: root.statusKind === "ok" ? Theme.emerald : (root.statusKind === "err" ? "#FB7185" : "#CBD5F0")
+                                color: root.statusKind === "ok" ? Theme.success : (root.statusKind === "err" ? "#FF4D7E" : "#C3CCDC")
                                 font.pixelSize: 10
                             }
 
@@ -1113,18 +1113,18 @@ Item {
 
                             Rectangle {
                                 Layout.preferredWidth: 72; Layout.preferredHeight: 28; implicitWidth: 72; implicitHeight: 28; radius: 8
-                                color: "#66141A30"; border.width: 1; border.color: "#20FFFFFF"
-                                Text { anchors.centerIn: parent; text: "+ Oculta"; color: "#F4F6FF"; font.pixelSize: 10; font.bold: true }
+                                color: "#660F1424"; border.width: 1; border.color: "#452E9BFF"
+                                Text { anchors.centerIn: parent; text: "+ Oculta"; color: "#F4F7FB"; font.pixelSize: 10; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.hiddenOpen = true }
                             }
 
                             Rectangle {
                                 Layout.preferredWidth: 88; Layout.preferredHeight: 28; implicitWidth: 88; implicitHeight: 28; radius: 8
-                                color: "#2400BFFF"; border.width: 1; border.color: "#5500BFFF"
+                                color: "#24BF6BFF"; border.width: 1; border.color: "#55BF6BFF"
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.scanning ? "Buscando…" : "↻ Actualizar"
-                                    color: "#F4F6FF"; font.pixelSize: 10; font.bold: true
+                                    color: "#F4F7FB"; font.pixelSize: 10; font.bold: true
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.rescanWifi() }
                             }
@@ -1150,14 +1150,14 @@ Item {
                                     implicitWidth: fltLbl.implicitWidth + 16
                                     implicitHeight: 23
                                     radius: 7
-                                    color: root.filterMode === modelData.id ? Qt.rgba(0.0, 0.75, 1.0, 0.20) : "#66141A30"
+                                    color: root.filterMode === modelData.id ? Qt.rgba(0.75, 0.42, 1.00, 0.20) : "#660F1424"
                                     border.width: 1
-                                    border.color: root.filterMode === modelData.id ? Theme.cyan : Qt.rgba(1, 1, 1, 0.12)
+                                    border.color: root.filterMode === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
                                     Text {
                                         id: fltLbl
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: root.filterMode === modelData.id ? Theme.cyan : "#C4BAEB"
+                                        color: root.filterMode === modelData.id ? Theme.accent : "#C3CCDC"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
@@ -1188,9 +1188,9 @@ Item {
                                 width: ListView.view ? ListView.view.width : 0
                                 height: 43
                                 radius: 11
-                                color: modelData.inuse ? "#2400BFFF" : "#6611162B"
+                                color: modelData.inuse ? "#24BF6BFF" : "#660F1424"
                                 border.width: 1
-                                border.color: modelData.inuse ? "#6600BFFF" : "#18FFFFFF"
+                                border.color: modelData.inuse ? "#66BF6BFF" : "#382E9BFF"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -1211,10 +1211,10 @@ Item {
                                                 ctx.beginPath()
                                                 ctx.arc(9, 14, 3.5 + i * 3.8, -Math.PI * 0.78, -Math.PI * 0.22)
                                                 ctx.lineWidth = 1.9
-                                                ctx.strokeStyle = i < lvl ? (modelData.inuse ? "#00BFFF" : "#CBD5F0") : "rgba(255,255,255,0.18)"
+                                                ctx.strokeStyle = i < lvl ? (modelData.inuse ? "#BF6BFF" : "#C3CCDC") : "rgba(255,255,255,0.18)"
                                                 ctx.stroke()
                                             }
-                                            ctx.fillStyle = modelData.inuse ? "#00BFFF" : "#CBD5F0"
+                                            ctx.fillStyle = modelData.inuse ? "#BF6BFF" : "#C3CCDC"
                                             ctx.beginPath(); ctx.arc(9, 14, 1.4, 0, Math.PI * 2); ctx.fill()
                                         }
                                     }
@@ -1239,8 +1239,8 @@ Item {
                                         visible: modelData.saved
                                         width: 24; height: 24; radius: 7
                                         color: Qt.rgba(1, 1, 1, 0.06)
-                                        border.width: 1; border.color: Qt.rgba(0, 0.75, 1.0, 0.28)
-                                        Text { anchors.centerIn: parent; text: "⚿"; color: Theme.cyan; font.pixelSize: 12 }
+                                        border.width: 1; border.color: Qt.rgba(0.75, 0.42, 1.00, 0.28)
+                                        Text { anchors.centerIn: parent; text: "⚿"; color: Theme.accent; font.pixelSize: 12 }
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
@@ -1264,16 +1264,16 @@ Item {
                                     Text {
                                         visible: modelData.secured && !modelData.inuse && !modelData.saved
                                         text: "🔒"
-                                        color: "#D6CCFF"
+                                        color: "#C3CCDC"
                                         font.pixelSize: 10
                                     }
 
-                                    // Connected cyan Check circle OR 4-Bar signal strength
+                                    // Connected accent Check circle OR 4-Bar signal strength
                                     Rectangle {
                                         visible: modelData.inuse
                                         width: 22; height: 22; radius: 11
-                                        color: Theme.cyan
-                                        Text { anchors.centerIn: parent; text: "✓"; color: "#06121F"; font.pixelSize: 12; font.bold: true }
+                                        color: Theme.accent
+                                        Text { anchors.centerIn: parent; text: "✓"; color: "#090B14"; font.pixelSize: 12; font.bold: true }
                                     }
 
                                     Row {
@@ -1287,7 +1287,7 @@ Item {
                                                 readonly property int lvl: netItem.modelData.signal >= 75 ? 4 : (netItem.modelData.signal >= 50 ? 3 : (netItem.modelData.signal >= 25 ? 2 : 1))
                                                 width: 3; height: 4 + index * 3; radius: 1
                                                 anchors.bottom: parent.bottom
-                                                color: Theme.cyan
+                                                color: Theme.accent
                                                 opacity: index < lvl ? 1.0 : 0.22
                                             }
                                         }
@@ -1322,25 +1322,26 @@ Item {
                             spacing: 7
 
                             // Saved SSID Chips
-                            Row {
+                            Flow {
                                 Layout.fillWidth: true
                                 spacing: 5
-                                clip: true
                                 Repeater {
                                     model: root.savedSsids
                                     delegate: Rectangle {
                                         required property string modelData
                                         readonly property bool sel: root.vaultSsid === modelData
-                                        width: chipTxt.implicitWidth + 18
+                                        width: Math.min(chipTxt.implicitWidth + 18, parent ? parent.width : chipTxt.implicitWidth + 18)
                                         height: 23
                                         radius: 7
-                                        color: sel ? Qt.rgba(0.0, 0.75, 1.0, 0.20) : "#66141A30"
-                                        border.width: 1; border.color: sel ? Theme.cyan : Qt.rgba(1, 1, 1, 0.12)
+                                        color: sel ? Qt.rgba(0.75, 0.42, 1.00, 0.20) : "#660F1424"
+                                        border.width: 1; border.color: sel ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
                                         Text {
                                             id: chipTxt
                                             anchors.centerIn: parent
+                                            width: Math.min(implicitWidth, parent.width - 18)
+                                            elide: Text.ElideRight
                                             text: (modelData === root.activeSsid ? "● " : "") + modelData
-                                            color: sel ? "#FFFFFF" : "#C4BAEB"
+                                            color: sel ? "#FFFFFF" : "#C3CCDC"
                                             font.pixelSize: 10
                                             font.bold: sel
                                         }
@@ -1363,8 +1364,8 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: 11
-                                    color: "#880B0F1D"
-                                    border.width: 1; border.color: Qt.rgba(0, 0.75, 1.0, 0.42)
+                                    color: "#88090B14"
+                                    border.width: 1; border.color: Qt.rgba(0.75, 0.42, 1.00, 0.42)
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1372,8 +1373,10 @@ Item {
                                         spacing: 6
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
                                             text: "⚿ Contraseña guardada (" + (root.vaultSsid || "—") + ")"
-                                            color: Theme.cyan
+                                            color: Theme.accentBlue
                                             font.pixelSize: 11
                                             font.bold: true
                                         }
@@ -1383,7 +1386,7 @@ Item {
                                             spacing: 5
                                             Rectangle {
                                                 Layout.fillWidth: true; Layout.preferredHeight: 30; implicitHeight: 30; radius: 7
-                                                color: Qt.rgba(0.10, 0.06, 0.21, 0.85); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.16)
+                                                color: Qt.rgba(0.086, 0.110, 0.188, 0.85); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.16)
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     anchors.left: parent.left; anchors.leftMargin: 8; anchors.right: parent.right; anchors.rightMargin: 8
@@ -1396,14 +1399,14 @@ Item {
                                             }
                                             Rectangle {
                                                 Layout.preferredWidth: 54; Layout.preferredHeight: 30; implicitWidth: 54; implicitHeight: 30; radius: 7
-                                                color: Theme.bgElevated; border.width: 1; border.color: Theme.cyan
-                                                Text { anchors.centerIn: parent; text: root.revealPassword ? "Ocultar" : "Ver"; color: Theme.cyan; font.pixelSize: 10; font.bold: true }
+                                                color: Theme.bgElevated; border.width: 1; border.color: Theme.accent
+                                                Text { anchors.centerIn: parent; text: root.revealPassword ? "Ocultar" : "Ver"; color: Theme.accent; font.pixelSize: 10; font.bold: true }
                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.revealPassword = !root.revealPassword }
                                             }
                                             Rectangle {
                                                 Layout.preferredWidth: 58; Layout.preferredHeight: 30; implicitWidth: 58; implicitHeight: 30; radius: 7
-                                                color: Theme.bgElevated; border.width: 1; border.color: Theme.violet
-                                                Text { anchors.centerIn: parent; text: root.copiedBadge ? "✓ Lista" : "Copiar"; color: root.copiedBadge ? Theme.emerald : "#FFFFFF"; font.pixelSize: 10; font.bold: true }
+                                                color: Theme.bgElevated; border.width: 1; border.color: Theme.accent
+                                                Text { anchors.centerIn: parent; text: root.copiedBadge ? "✓ Lista" : "Copiar"; color: root.copiedBadge ? Theme.success : "#FFFFFF"; font.pixelSize: 10; font.bold: true }
                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.copySavedPassword() }
                                             }
                                         }
@@ -1415,16 +1418,16 @@ Item {
                                                 Layout.fillWidth: true; Layout.preferredHeight: 34; implicitHeight: 34; radius: 7; color: Qt.rgba(1, 1, 1, 0.05)
                                                 Column {
                                                     anchors.centerIn: parent; spacing: 1
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "IP Local"; color: "#A79DD1"; font.pixelSize: 9 }
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.localIp; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "IP Local"; color: "#C3CCDC"; font.pixelSize: 9 }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; text: root.localIp; color: "#00E5FF"; font.pixelSize: 10; font.bold: true }
                                                 }
                                             }
                                             Rectangle {
                                                 Layout.fillWidth: true; Layout.preferredHeight: 34; implicitHeight: 34; radius: 7; color: Qt.rgba(1, 1, 1, 0.05)
                                                 Column {
                                                     anchors.centerIn: parent; spacing: 1
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Puerta enlace"; color: "#A79DD1"; font.pixelSize: 9 }
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.gatewayIp; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Puerta enlace"; color: "#C3CCDC"; font.pixelSize: 9 }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; text: root.gatewayIp; color: "#00E5FF"; font.pixelSize: 10; font.bold: true }
                                                 }
                                             }
                                         }
@@ -1434,7 +1437,7 @@ Item {
                                         RowLayout {
                                             Layout.fillWidth: true
                                             spacing: 4
-                                            Text { text: "DNS:"; color: "#D6CCFF"; font.pixelSize: 10 }
+                                            Text { text: "DNS:"; color: "#C3CCDC"; font.pixelSize: 10 }
                                             Repeater {
                                                 model: [
                                                     { id: "auto", label: "Auto" },
@@ -1444,8 +1447,8 @@ Item {
                                                 delegate: Rectangle {
                                                     required property var modelData
                                                     Layout.preferredWidth: 46; Layout.preferredHeight: 22; implicitWidth: 46; implicitHeight: 22; radius: 5
-                                                    color: root.dnsPreset === modelData.id ? Theme.violet : Qt.rgba(1, 1, 1, 0.06)
-                                                    border.width: 1; border.color: root.dnsPreset === modelData.id ? Theme.cyan : Qt.rgba(1, 1, 1, 0.12)
+                                                    color: root.dnsPreset === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.06)
+                                                    border.width: 1; border.color: root.dnsPreset === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
                                                     Text { anchors.centerIn: parent; text: modelData.label; color: "#FFFFFF"; font.pixelSize: 9; font.bold: true }
                                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setDns(modelData.id) }
                                                 }
@@ -1454,7 +1457,7 @@ Item {
                                             Rectangle {
                                                 Layout.preferredWidth: 56; Layout.preferredHeight: 22; implicitWidth: 56; implicitHeight: 22; radius: 5
                                                 color: Qt.rgba(0.98, 0.44, 0.52, 0.18); border.width: 1; border.color: Theme.danger
-                                                Text { anchors.centerIn: parent; text: "Olvidar"; color: "#FDA4AF"; font.pixelSize: 9; font.bold: true }
+                                                Text { anchors.centerIn: parent; text: "Olvidar"; color: "#FF4D7E"; font.pixelSize: 9; font.bold: true }
                                                 MouseArea {
                                                     anchors.fill: parent
                                                     cursorShape: Qt.PointingHandCursor
@@ -1473,8 +1476,8 @@ Item {
                                     Layout.preferredWidth: 162
                                     Layout.fillHeight: true
                                     radius: 11
-                                    color: "#880B0F1D"
-                                    border.width: 1; border.color: Qt.rgba(0.72, 0.30, 1.0, 0.55)
+                                    color: "#88090B14"
+                                    border.width: 1; border.color: Qt.rgba(0.18, 0.61, 1.0, 0.55)
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1501,7 +1504,7 @@ Item {
                                                     var mat = root.makeQrMatrix(payload)
                                                     var n = mat.length
                                                     var cell = width / n
-                                                    ctx.fillStyle = "#0B0617"
+                                                    ctx.fillStyle = "#090B14"
                                                     for (var y = 0; y < n; y++) {
                                                         for (var x = 0; x < n; x++) {
                                                             if (mat[y][x]) ctx.fillRect(x * cell, y * cell, Math.ceil(cell), Math.ceil(cell))
@@ -1515,13 +1518,13 @@ Item {
                                             horizontalAlignment: Text.AlignHCenter
                                             elide: Text.ElideRight
                                             text: root.vaultSsid || "—"
-                                            color: Theme.cyan; font.pixelSize: 10; font.bold: true
+                                            color: Theme.accent; font.pixelSize: 10; font.bold: true
                                         }
                                         Text {
                                             Layout.fillWidth: true
                                             horizontalAlignment: Text.AlignHCenter
                                             text: "Escanea con tu celular"
-                                            color: "#A79DD1"; font.pixelSize: 9
+                                            color: "#C3CCDC"; font.pixelSize: 9
                                         }
                                     }
                                 }
@@ -1536,14 +1539,16 @@ Item {
                             spacing: 8
                             Item { Layout.fillHeight: true }
                             Text {
-                                Layout.alignment: Qt.AlignHCenter
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
                                 text: "Contraseña de \"" + root.pwdTargetSsid + "\""
                                 color: "#FFFFFF"; font.pixelSize: 13; font.bold: true
                             }
                             Rectangle {
                                 Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 280; Layout.preferredHeight: 36; implicitWidth: 280; implicitHeight: 36; radius: 8
-                                color: Theme.bgDeep; border.width: 1; border.color: Theme.cyan
+                                Layout.preferredWidth: 280; Layout.maximumWidth: 280; Layout.minimumWidth: 0; Layout.fillWidth: true; Layout.preferredHeight: 36; implicitWidth: 280; implicitHeight: 36; radius: 8
+                                color: Theme.bgDeep; border.width: 1; border.color: Theme.accent
                                 TextInput {
                                     anchors.fill: parent; anchors.margins: 8
                                     color: "#FFFFFF"; font.pixelSize: 12
@@ -1555,12 +1560,12 @@ Item {
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter; spacing: 8
                                 Rectangle {
-                                    width: 96; height: 30; radius: 8; color: Theme.bgElevated; border.width: 1; border.color: Theme.violet
+                                    width: 96; height: 30; radius: 8; color: Theme.bgElevated; border.width: 1; border.color: Theme.accent
                                     Text { anchors.centerIn: parent; text: "Cancelar"; color: "#FFFFFF"; font.pixelSize: 11 }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.pwdPromptOpen = false }
                                 }
                                 Rectangle {
-                                    width: 96; height: 30; radius: 8; color: Theme.violet; border.width: 1; border.color: Theme.cyan
+                                    width: 96; height: 30; radius: 8; color: Theme.accent; border.width: 1; border.color: Theme.accent
                                     Text { anchors.centerIn: parent; text: "Conectar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1584,8 +1589,8 @@ Item {
                             Text { Layout.alignment: Qt.AlignHCenter; text: "Conectar a red oculta"; color: "#FFFFFF"; font.pixelSize: 13; font.bold: true }
                             Rectangle {
                                 Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 280; Layout.preferredHeight: 32; implicitWidth: 280; implicitHeight: 32; radius: 8
-                                color: Theme.bgDeep; border.width: 1; border.color: Theme.cyan
+                                Layout.preferredWidth: 280; Layout.maximumWidth: 280; Layout.minimumWidth: 0; Layout.fillWidth: true; Layout.preferredHeight: 32; implicitWidth: 280; implicitHeight: 32; radius: 8
+                                color: Theme.bgDeep; border.width: 1; border.color: Theme.accent
                                 TextInput {
                                     anchors.fill: parent; anchors.margins: 8
                                     color: "#FFFFFF"; font.pixelSize: 12
@@ -1595,13 +1600,13 @@ Item {
                                 Text {
                                     visible: root.hiddenSsid.length === 0
                                     anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 8
-                                    text: "Nombre de la red (SSID)"; color: "#8F88B8"; font.pixelSize: 11
+                                    text: "Nombre de la red (SSID)"; color: "#8B96AC"; font.pixelSize: 11
                                 }
                             }
                             Rectangle {
                                 Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 280; Layout.preferredHeight: 32; implicitWidth: 280; implicitHeight: 32; radius: 8
-                                color: Theme.bgDeep; border.width: 1; border.color: Theme.violet
+                                Layout.preferredWidth: 280; Layout.maximumWidth: 280; Layout.minimumWidth: 0; Layout.fillWidth: true; Layout.preferredHeight: 32; implicitWidth: 280; implicitHeight: 32; radius: 8
+                                color: Theme.bgDeep; border.width: 1; border.color: Theme.accent
                                 TextInput {
                                     anchors.fill: parent; anchors.margins: 8
                                     color: "#FFFFFF"; font.pixelSize: 12
@@ -1611,18 +1616,18 @@ Item {
                                 Text {
                                     visible: root.hiddenPwd.length === 0
                                     anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 8
-                                    text: "Contraseña (opcional)"; color: "#8F88B8"; font.pixelSize: 11
+                                    text: "Contraseña (opcional)"; color: "#8B96AC"; font.pixelSize: 11
                                 }
                             }
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter; spacing: 8
                                 Rectangle {
-                                    width: 96; height: 28; radius: 8; color: Theme.bgElevated; border.width: 1; border.color: Theme.violet
+                                    width: 96; height: 28; radius: 8; color: Theme.bgElevated; border.width: 1; border.color: Theme.accent
                                     Text { anchors.centerIn: parent; text: "Cancelar"; color: "#FFFFFF"; font.pixelSize: 11 }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.hiddenOpen = false }
                                 }
                                 Rectangle {
-                                    width: 96; height: 28; radius: 8; color: Theme.violet; border.width: 1; border.color: Theme.cyan
+                                    width: 96; height: 28; radius: 8; color: Theme.accent; border.width: 1; border.color: Theme.accent
                                     Text { anchors.centerIn: parent; text: "Conectar"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1646,9 +1651,9 @@ Item {
                     Layout.preferredHeight: 74
                     Layout.maximumHeight: 74
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1666,7 +1671,10 @@ Item {
                             Item { Layout.fillWidth: true }
                         }
 
-                        Row {
+                        // RowLayout (no Row con anchos calculados a mano):
+                        // cada opción ocupa 1/3 exacto y nunca se sale de
+                        // la tarjeta, sea cual sea el ancho del panel.
+                        RowLayout {
                             id: advRow
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -1674,13 +1682,17 @@ Item {
 
                             // 1. Modo Avión
                             Item {
-                                width: Math.floor((advRow.width - 20) / 3)
-                                height: advRow.height
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 0
+                                Layout.fillHeight: true
                                 RowLayout {
                                     anchors.fill: parent
                                     spacing: 6
                                     Canvas {
                                         id: planeIconCanvas
+                                        Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                                        Layout.alignment: Qt.AlignVCenter
                                         width: 16; height: 16
                                         property bool active: root.airplaneOn
                                         onActiveChanged: requestPaint()
@@ -1691,7 +1703,7 @@ Item {
                                             var s = width / 24.0
                                             ctx.save()
                                             ctx.scale(s, s)
-                                            ctx.strokeStyle = active ? "#E0BEFF" : "#C6D2FF"
+                                            ctx.strokeStyle = active ? "#C3CCDC" : "#C3CCDC"
                                             ctx.lineWidth = 2.0
                                             ctx.lineCap = "round"
                                             ctx.lineJoin = "round"
@@ -1722,13 +1734,16 @@ Item {
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
                                         spacing: 0
                                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Modo Avión"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Cortar radios"; color: "#D6CCFF"; font.pixelSize: 9 }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Cortar radios"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     }
                                     Rectangle {
+                                        Layout.preferredWidth: 38; Layout.minimumWidth: 38; Layout.maximumWidth: 38
+                                        Layout.preferredHeight: 20; Layout.alignment: Qt.AlignVCenter
                                         width: 38; height: 20; radius: 10
-                                        color: root.airplaneOn ? Theme.violet : "#1E243E"
+                                        color: root.airplaneOn ? Theme.accent : "#161C30"
                                         border.width: 1; border.color: root.airplaneOn ? "#FFFFFF" : "#26FFFFFF"
                                         Rectangle {
                                             width: 14; height: 14; radius: 7
@@ -1744,22 +1759,27 @@ Item {
 
                             // 2. Autoconexión
                             Item {
-                                width: Math.floor((advRow.width - 20) / 3)
-                                height: advRow.height
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 0
+                                Layout.fillHeight: true
                                 opacity: root.activeSsid.length > 0 ? 1.0 : 0.45
                                 RowLayout {
                                     anchors.fill: parent
                                     spacing: 6
-                                    IconImage { source: Quickshell.iconPath("view-refresh"); implicitSize: 15 }
+                                    IconImage { source: Quickshell.iconPath("view-refresh"); implicitSize: 15; Layout.alignment: Qt.AlignVCenter }
                                     ColumnLayout {
                                         Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
                                         spacing: 0
                                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Autoconexión"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.activeSsid.length > 0 ? "Activa en esta red" : "Sin red activa"; color: "#D6CCFF"; font.pixelSize: 9 }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.activeSsid.length > 0 ? "Activa en esta red" : "Sin red activa"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     }
                                     Rectangle {
+                                        Layout.preferredWidth: 38; Layout.minimumWidth: 38; Layout.maximumWidth: 38
+                                        Layout.preferredHeight: 20; Layout.alignment: Qt.AlignVCenter
                                         width: 38; height: 20; radius: 10
-                                        color: (root.autoConnectOn && root.activeSsid.length > 0) ? Theme.cyan : "#1E243E"
+                                        color: (root.autoConnectOn && root.activeSsid.length > 0) ? Theme.accent : "#161C30"
                                         border.width: 1; border.color: (root.autoConnectOn && root.activeSsid.length > 0) ? "#FFFFFF" : "#26FFFFFF"
                                         Rectangle {
                                             width: 14; height: 14; radius: 7
@@ -1775,22 +1795,27 @@ Item {
 
                             // 3. Zona Wi-Fi
                             Item {
-                                width: Math.floor((advRow.width - 20) / 3)
-                                height: advRow.height
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.minimumWidth: 0
+                                Layout.fillHeight: true
                                 opacity: root.airplaneOn ? 0.45 : 1.0
                                 RowLayout {
                                     anchors.fill: parent
                                     spacing: 6
-                                    IconImage { source: Quickshell.iconPath("network-wireless-hotspot"); implicitSize: 15 }
+                                    IconImage { source: Quickshell.iconPath("network-wireless-hotspot"); implicitSize: 15; Layout.alignment: Qt.AlignVCenter }
                                     ColumnLayout {
                                         Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
                                         spacing: 0
                                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Zona Wi-Fi"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.hotspotOn ? "MINATO-Hotspot activa" : "Compartir red"; color: "#D6CCFF"; font.pixelSize: 9 }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.hotspotOn ? "MINATO-Hotspot activa" : "Compartir red"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     }
                                     Rectangle {
+                                        Layout.preferredWidth: 38; Layout.minimumWidth: 38; Layout.maximumWidth: 38
+                                        Layout.preferredHeight: 20; Layout.alignment: Qt.AlignVCenter
                                         width: 38; height: 20; radius: 10
-                                        color: root.hotspotOn ? Theme.emerald : "#1E243E"
+                                        color: root.hotspotOn ? Theme.success : "#161C30"
                                         border.width: 1; border.color: root.hotspotOn ? "#FFFFFF" : "#26FFFFFF"
                                         Rectangle {
                                             width: 14; height: 14; radius: 7

@@ -132,10 +132,10 @@ Item {
     }
 
     function playerDotColor(id) {
-        if (id === "spotify") return Theme.emerald
-        if (id === "firefox") return "#FF8A3D"
-        if (id === "elisa") return Theme.cyan
-        return Theme.violet
+        if (id === "spotify") return Theme.accent
+        if (id === "firefox") return "#BF6BFF"
+        if (id === "elisa") return Theme.accent
+        return Theme.accent
     }
 
     function presetBands(id) {
@@ -730,17 +730,17 @@ Item {
         // Fondo sutil integrado detrás del vidrio obsidiana
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/musica.png")
+            source: Theme.bgMusic
             fillMode: Image.PreserveAspectCrop
-            opacity: 0.15
+            opacity: Theme.moduleBgOpacity
         }
 
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#CC090C16" }
-                GradientStop { position: 0.55; color: "#DD090C16" }
-                GradientStop { position: 1.0; color: "#EC090C16" }
+                GradientStop { position: 0.0; color: "#73090B14" }
+                GradientStop { position: 0.55; color: "#80090B14" }
+                GradientStop { position: 1.0; color: "#99090B14" }
             }
         }
 
@@ -757,9 +757,9 @@ Item {
                 Layout.preferredHeight: 38
                 Layout.maximumHeight: 38
                 radius: 13
-                color: "#CF0F1426"
+                color: "#8C0F1424"
                 border.width: 1
-                border.color: "#1EFFFFFF"
+                border.color: "#402E9BFF"
 
                 RowLayout {
                     anchors.fill: parent
@@ -769,7 +769,7 @@ Item {
 
                     Text {
                         text: "FUENTE"
-                        color: "#8F9BBF"
+                        color: "#8B96AC"
                         font.pixelSize: 10
                         font.bold: true
                         font.letterSpacing: 1
@@ -784,9 +784,9 @@ Item {
                             implicitWidth: 70
                             implicitHeight: 25
                             radius: 8
-                            color: root.activePlayer === modelData ? "#30B84DFF" : "#44141A30"
+                            color: root.activePlayer === modelData ? "#30BF6BFF" : "#440F1424"
                             border.width: 1
-                            border.color: root.activePlayer === modelData ? "#7700BFFF" : "#16FFFFFF"
+                            border.color: root.activePlayer === modelData ? "#77BF6BFF" : "#302E9BFF"
 
                             Row {
                                 anchors.centerIn: parent
@@ -799,7 +799,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: modelData === "auto" ? "Auto" : (modelData.charAt(0).toUpperCase() + modelData.slice(1))
-                                    color: root.activePlayer === modelData ? "#F4F6FF" : "#9BA6CB"
+                                    color: root.activePlayer === modelData ? "#F4F7FB" : "#C3CCDC"
                                     font.pixelSize: 11
                                     font.bold: root.activePlayer === modelData
                                 }
@@ -824,9 +824,9 @@ Item {
                         implicitWidth: 114
                         implicitHeight: 25
                         radius: 8
-                        color: "#880B0F1D"
+                        color: "#88090B14"
                         border.width: 1
-                        border.color: "#18FFFFFF"
+                        border.color: "#382E9BFF"
                         RowLayout {
                             anchors.fill: parent
                             anchors.margins: 2
@@ -841,11 +841,11 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: 6
-                                    color: root.visualizerMode === modelData.id ? "#30B84DFF" : "transparent"
+                                    color: root.visualizerMode === modelData.id ? "#30BF6BFF" : "transparent"
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: root.visualizerMode === modelData.id ? "#F4F6FF" : "#8F9BBF"
+                                        color: root.visualizerMode === modelData.id ? "#F4F7FB" : "#8B96AC"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
@@ -874,13 +874,13 @@ Item {
                                 width: root.sleepRemainingSec > 0 ? 60 : 34
                                 height: 25
                                 radius: 8
-                                color: root.sleepRemainingSec > 0 ? "#2800BFFF" : "#55141A30"
+                                color: root.sleepRemainingSec > 0 ? "#28BF6BFF" : "#550F1424"
                                 border.width: 1
-                                border.color: root.sleepRemainingSec > 0 ? "#6600BFFF" : "#18FFFFFF"
+                                border.color: root.sleepRemainingSec > 0 ? "#66BF6BFF" : "#382E9BFF"
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.sleepRemainingSec > 0 ? root.fmtTime(root.sleepRemainingSec) + " ×" : modelData + "m"
-                                    color: root.sleepRemainingSec > 0 ? "#00BFFF" : "#CBD5F0"
+                                    color: root.sleepRemainingSec > 0 ? "#BF6BFF" : "#C3CCDC"
                                     font.pixelSize: 10
                                     font.bold: root.sleepRemainingSec > 0
                                 }
@@ -913,9 +913,9 @@ Item {
                     border.width: 1
                     border.color: "#28FFFFFF"
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#0B7FA8" }
-                        GradientStop { position: 0.55; color: "#43258A" }
-                        GradientStop { position: 1.0; color: "#7B34B8" }
+                        GradientStop { position: 0.0; color: "#00E5FF" }
+                        GradientStop { position: 0.55; color: "#BF6BFF" }
+                        GradientStop { position: 1.0; color: "#00E5FF" }
                     }
 
                     // Rounded inner cover art (cache=false + local file fallback for 100% reliability)
@@ -941,9 +941,9 @@ Item {
                         anchors.margins: 1
                         radius: 19
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(0.03, 0.01, 0.08, 0.40) }
-                            GradientStop { position: 0.5; color: Qt.rgba(0.03, 0.01, 0.08, 0.14) }
-                            GradientStop { position: 1.0; color: Qt.rgba(0.03, 0.01, 0.08, 0.58) }
+                            GradientStop { position: 0.0; color: Qt.rgba(0.035, 0.043, 0.078, 0.40) }
+                            GradientStop { position: 0.5; color: Qt.rgba(0.035, 0.043, 0.078, 0.14) }
+                            GradientStop { position: 1.0; color: Qt.rgba(0.035, 0.043, 0.078, 0.58) }
                         }
                     }
 
@@ -985,7 +985,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         visible: root.lyricsOnCover
-                        color: Qt.rgba(0.04, 0.02, 0.10, 0.84)
+                        color: Qt.rgba(0.035, 0.043, 0.078, 0.84)
                     }
 
                     Column {
@@ -1026,7 +1026,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             visible: root.parsedLyrics.length > 0 && root.activeLyricIdx >= 0 && root.activeLyricIdx + 1 < root.parsedLyrics.length
                             text: (root.parsedLyrics.length > 0 && root.activeLyricIdx + 1 < root.parsedLyrics.length) ? root.parsedLyrics[root.activeLyricIdx + 1].text : ""
-                            color: Qt.rgba(0, 0.75, 1.0, 0.78)
+                            color: Qt.rgba(0.75, 0.42, 1.00, 0.78)
                             font.pixelSize: 10
                         }
                     }
@@ -1037,9 +1037,9 @@ Item {
                         anchors.left: parent.left
                         anchors.margins: 9
                         width: 68; height: 24; radius: 7
-                        color: root.lyricsOnCover ? Qt.rgba(0, 0.75, 1, 0.28) : Qt.rgba(0, 0, 0, 0.45)
+                        color: root.lyricsOnCover ? Qt.rgba(0.75, 0.42, 1.00, 0.28) : Qt.rgba(0, 0, 0, 0.45)
                         border.width: 1
-                        border.color: root.lyricsOnCover ? Theme.cyan : Qt.rgba(1, 1, 1, 0.25)
+                        border.color: root.lyricsOnCover ? Theme.accent : Qt.rgba(1, 1, 1, 0.25)
                         Text { anchors.centerIn: parent; text: "Karaoke"; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
                         MouseArea {
                             anchors.fill: parent
@@ -1058,10 +1058,10 @@ Item {
                         anchors.right: parent.right
                         anchors.margins: 9
                         width: 26; height: 24; radius: 7
-                        color: root.isFavorite ? Qt.rgba(1, 0.30, 0.55, 0.30) : Qt.rgba(0, 0, 0, 0.45)
+                        color: root.isFavorite ? Qt.rgba(0.75, 0.42, 1.00, 0.30) : Qt.rgba(0, 0, 0, 0.45)
                         border.width: 1
-                        border.color: root.isFavorite ? "#FF6DA6" : Qt.rgba(1, 1, 1, 0.25)
-                        Text { anchors.centerIn: parent; text: root.isFavorite ? "♥" : "♡"; color: root.isFavorite ? "#FF6DA6" : "#FFFFFF"; font.pixelSize: 12 }
+                        border.color: root.isFavorite ? "#BF6BFF" : Qt.rgba(1, 1, 1, 0.25)
+                        Text { anchors.centerIn: parent; text: root.isFavorite ? "♥" : "♡"; color: root.isFavorite ? "#BF6BFF" : "#FFFFFF"; font.pixelSize: 12 }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleLikeKey(root.trackArtist + "||" + root.trackTitle) }
                     }
                 }
@@ -1084,7 +1084,7 @@ Item {
                             Rectangle {
                                 width: 14; height: 14; radius: 7
                                 color: root.playerDotColor(root.detectedPlayer.indexOf("spotify") >= 0 ? "spotify" : (root.detectedPlayer.indexOf("firefox") >= 0 ? "firefox" : (root.detectedPlayer.indexOf("elisa") >= 0 ? "elisa" : root.activePlayer)))
-                                Text { anchors.centerIn: parent; text: "♪"; color: "#090612"; font.pixelSize: 9; font.bold: true }
+                                Text { anchors.centerIn: parent; text: "♪"; color: "#090B14"; font.pixelSize: 9; font.bold: true }
                             }
                             Text {
                                 text: {
@@ -1093,7 +1093,7 @@ Item {
                                         : root.activePlayer
                                     return (src.charAt(0).toUpperCase() + src.slice(1)) + " · " + (root.isPlaying ? "Reproduciendo" : "En pausa")
                                 }
-                                color: Theme.cyan
+                                color: Theme.accent
                                 font.pixelSize: 11
                                 font.bold: true
                             }
@@ -1101,9 +1101,9 @@ Item {
                             Rectangle {
                                 visible: root.eqPreset !== "flat"
                                 width: 72; height: 18; radius: 5
-                                color: Qt.rgba(Theme.violet.r, Theme.violet.g, Theme.violet.b, 0.25)
-                                border.width: 1; border.color: Qt.rgba(Theme.violet.r, Theme.violet.g, Theme.violet.b, 0.55)
-                                Text { anchors.centerIn: parent; text: "EQ " + root.eqPreset; color: "#E8C8FF"; font.pixelSize: 9; font.bold: true }
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                                Text { anchors.centerIn: parent; text: "EQ " + root.eqPreset; color: "#C3CCDC"; font.pixelSize: 9; font.bold: true }
                             }
                         }
 
@@ -1119,7 +1119,7 @@ Item {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: (root.trackAlbum && root.trackAlbum !== root.trackTitle) ? (root.trackArtist + " · " + root.trackAlbum) : root.trackArtist
-                            color: "#C4BAEB"
+                            color: "#C3CCDC"
                             font.pixelSize: 12
                         }
                     }
@@ -1130,9 +1130,9 @@ Item {
                         Layout.preferredHeight: 56
                         implicitHeight: 56
                         radius: 14
-                        color: "#BA0C101E"
+                        color: "#BA090B14"
                         border.width: 1
-                        border.color: "#1CFFFFFF"
+                        border.color: "#402E9BFF"
 
                         Canvas {
                             id: vizCanvas
@@ -1154,9 +1154,9 @@ Item {
                                         var gx = i * (bw + gap)
                                         var gy = height - bh
                                         var grad = ctx.createLinearGradient(0, height, 0, 0)
-                                        grad.addColorStop(0, "#5B2BD9")
-                                        grad.addColorStop(0.55, "#B84DFF")
-                                        grad.addColorStop(1, "#00BFFF")
+                                        grad.addColorStop(0, "#BF6BFF")
+                                        grad.addColorStop(0.55, "#2E9BFF")
+                                        grad.addColorStop(1, "#00E5FF")
                                          ctx.fillStyle = grad
                                          var r = Math.min(2, bw / 2, bh / 2)
                                          ctx.beginPath()
@@ -1168,7 +1168,7 @@ Item {
                                          ctx.lineTo(gx + bw, gy + bh)
                                          ctx.closePath()
                                          ctx.fill()
-                                         ctx.fillStyle = root.isPlaying ? "#9CF6FF" : "rgba(156,246,255,0.35)"
+                                         ctx.fillStyle = root.isPlaying ? "#00E5FF" : "rgba(0,229,255,0.35)"
                                          ctx.fillRect(gx, Math.max(0, gy - 3), bw, 2)
                                      }
                                  } else {
@@ -1196,7 +1196,7 @@ Item {
                                         var ky = midY + (root.isPlaying ? Math.sin(root.animPhase + k * 0.38) * (height * 0.40) : Math.sin(k * 0.38) * 4)
                                         if (k === 0) ctx.moveTo(kx, ky); else ctx.lineTo(kx, ky)
                                     }
-                                    ctx.strokeStyle = "#00BFFF"
+                                    ctx.strokeStyle = "#BF6BFF"
                                     ctx.lineWidth = 2.4
                                     ctx.stroke()
                                 }
@@ -1215,14 +1215,14 @@ Item {
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width; height: 5; radius: 3
-                                color: "#1E243E"
+                                color: "#161C30"
                                 Rectangle {
                                     width: Math.max(5, parent.width * Math.min(1, root.positionSec / Math.max(1, root.durationSec)))
                                     height: parent.height; radius: 3
                                     gradient: Gradient {
                                         orientation: Gradient.Horizontal
-                                        GradientStop { position: 0.0; color: Theme.cyan }
-                                        GradientStop { position: 1.0; color: Theme.violet }
+                                        GradientStop { position: 0.0; color: Theme.accent }
+                                        GradientStop { position: 1.0; color: Theme.accentElectric }
                                     }
                                 }
                             }
@@ -1231,7 +1231,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: Math.max(0, Math.min(parent.width - 12, parent.width * Math.min(1, root.positionSec / Math.max(1, root.durationSec)) - 6))
                                 color: "#FFFFFF"
-                                border.width: 2; border.color: Theme.cyan
+                                border.width: 2; border.color: Theme.accent
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -1242,9 +1242,9 @@ Item {
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: root.fmtTime(root.positionSec); color: "#C4BAEB"; font.pixelSize: 10 }
+                            Text { text: root.fmtTime(root.positionSec); color: "#C3CCDC"; font.pixelSize: 10 }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.durationSec > 0 ? root.fmtTime(root.durationSec) : "--:--"; color: "#C4BAEB"; font.pixelSize: 10 }
+                            Text { text: root.durationSec > 0 ? root.fmtTime(root.durationSec) : "--:--"; color: "#C3CCDC"; font.pixelSize: 10 }
                         }
                     }
 
@@ -1267,7 +1267,7 @@ Item {
                                 onPaint: {
                                     var ctx = getContext("2d")
                                     ctx.clearRect(0, 0, width, height)
-                                    ctx.strokeStyle = active ? "#00BFFF" : "#C4B5FD"
+                                    ctx.strokeStyle = active ? "#BF6BFF" : "#C3CCDC"
                                     ctx.lineWidth = 1.6
                                     ctx.lineCap = "round"
                                     ctx.lineJoin = "round"
@@ -1284,7 +1284,7 @@ Item {
 
                         Rectangle {
                             width: 36; height: 36; radius: 18
-                            color: "#A813182E"
+                            color: "#A80F1424"
                             border.width: 1; border.color: "#26FFFFFF"
                             Canvas {
                                 anchors.centerIn: parent
@@ -1304,8 +1304,8 @@ Item {
 
                         Rectangle {
                             width: 48; height: 48; radius: 24
-                            color: "#38B84DFF"
-                            border.width: 1.5; border.color: "#AA00BFFF"
+                            color: "#38BF6BFF"
+                            border.width: 1.5; border.color: "#AABF6BFF"
                             Canvas {
                                 id: playPauseCanvas
                                 anchors.centerIn: parent
@@ -1332,7 +1332,7 @@ Item {
 
                         Rectangle {
                             width: 36; height: 36; radius: 18
-                            color: "#A813182E"
+                            color: "#A80F1424"
                             border.width: 1; border.color: "#26FFFFFF"
                             Canvas {
                                 anchors.centerIn: parent
@@ -1362,7 +1362,7 @@ Item {
                                 onPaint: {
                                     var ctx = getContext("2d")
                                     ctx.clearRect(0, 0, width, height)
-                                    ctx.strokeStyle = mode !== "None" ? "#00BFFF" : "#C4B5FD"
+                                    ctx.strokeStyle = mode !== "None" ? "#BF6BFF" : "#C3CCDC"
                                     ctx.lineWidth = 1.6
                                     ctx.lineCap = "round"
                                     ctx.lineJoin = "round"
@@ -1378,7 +1378,7 @@ Item {
                                 visible: root.loopMode === "Track"
                                 anchors.centerIn: parent
                                 text: "1"
-                                color: Theme.cyan
+                                color: Theme.accent
                                 font.pixelSize: 8
                                 font.bold: true
                             }
@@ -1394,9 +1394,9 @@ Item {
                     Layout.maximumWidth: 254
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1409,9 +1409,9 @@ Item {
                             Layout.preferredHeight: 30
                             implicitHeight: 30
                             radius: 9
-                            color: "#880B0F1D"
+                            color: "#88090B14"
                             border.width: 1
-                            border.color: "#16FFFFFF"
+                            border.color: "#302E9BFF"
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 2
@@ -1427,11 +1427,11 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
                                         radius: 6
-                                        color: root.rightPane === modelData.id ? "#2A1B52" : "transparent"
+                                        color: root.rightPane === modelData.id ? "#161C30" : "transparent"
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.label
-                                            color: root.rightPane === modelData.id ? Theme.cyan : "#A79DD1"
+                                            color: root.rightPane === modelData.id ? Theme.accent : "#C3CCDC"
                                             font.pixelSize: 10
                                             font.bold: true
                                         }
@@ -1462,9 +1462,9 @@ Item {
                                 width: ListView.view ? ListView.view.width : 0
                                 height: 42
                                 radius: 9
-                                color: isCur ? "#CC181E36" : "transparent"
+                                color: isCur ? "#8C0F1424" : "transparent"
                                 border.width: isCur ? 1 : 0
-                                border.color: Theme.cyan
+                                border.color: Theme.accent
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 7
@@ -1472,10 +1472,10 @@ Item {
                                     spacing: 8
                                     Rectangle {
                                         width: 28; height: 28; radius: 14
-                                        border.width: 1; border.color: isCur ? Theme.cyan : "#6A48B8"
+                                        border.width: 1; border.color: isCur ? Theme.accent : "#BF6BFF"
                                         gradient: Gradient {
-                                            GradientStop { position: 0.0; color: "#7C3AED" }
-                                            GradientStop { position: 1.0; color: Theme.cyan }
+                                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                                            GradientStop { position: 1.0; color: Theme.accentElectric }
                                         }
                                         Text {
                                             anchors.centerIn: parent
@@ -1505,7 +1505,7 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 1
                                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.artist; color: "#C4BAEB"; font.pixelSize: 10 }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.artist; color: "#C3CCDC"; font.pixelSize: 10 }
                                     }
                                     Rectangle {
                                         width: 24; height: 24; radius: 12
@@ -1513,7 +1513,7 @@ Item {
                                         Text {
                                             anchors.centerIn: parent
                                             text: liked ? "♥" : "♡"
-                                            color: liked ? "#FF6DA6" : "#8F85B8"
+                                            color: liked ? "#BF6BFF" : "#8B96AC"
                                             font.pixelSize: 13
                                         }
                                         MouseArea {
@@ -1548,9 +1548,9 @@ Item {
                                 width: ListView.view ? ListView.view.width : 0
                                 height: lyricTxt.implicitHeight + 10
                                 radius: 7
-                                color: isCur ? Qt.rgba(0, 0.75, 1.0, 0.16) : "transparent"
+                                color: isCur ? Qt.rgba(0.75, 0.42, 1.00, 0.16) : "transparent"
                                 border.width: isCur ? 1 : 0
-                                border.color: Qt.rgba(0, 0.75, 1.0, 0.50)
+                                border.color: Qt.rgba(0.75, 0.42, 1.00, 0.50)
 
                                 Text {
                                     id: lyricTxt
@@ -1561,7 +1561,7 @@ Item {
                                     anchors.rightMargin: 7
                                     wrapMode: Text.WordWrap
                                     text: (modelData.timeSec >= 0 ? (root.fmtTime(modelData.timeSec) + "  ") : "") + modelData.text
-                                    color: isCur ? "#FFFFFF" : "#A79DD1"
+                                    color: isCur ? "#FFFFFF" : "#C3CCDC"
                                     font.pixelSize: 11
                                     font.bold: isCur
                                 }
@@ -1599,13 +1599,13 @@ Item {
                                         Layout.preferredHeight: 24
                                         implicitHeight: 24
                                         radius: 6
-                                        color: root.eqPreset === modelData.id ? Theme.violet : "#66141A30"
+                                        color: root.eqPreset === modelData.id ? Theme.accent : "#660F1424"
                                         border.width: 1
-                                        border.color: root.eqPreset === modelData.id ? Theme.cyan : "#20FFFFFF"
+                                        border.color: root.eqPreset === modelData.id ? Theme.accent : "#452E9BFF"
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.label
-                                            color: root.eqPreset === modelData.id ? "#FFFFFF" : "#C4BAEB"
+                                            color: root.eqPreset === modelData.id ? "#FFFFFF" : "#C3CCDC"
                                             font.pixelSize: 9
                                             font.bold: true
                                         }
@@ -1623,11 +1623,11 @@ Item {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: root.eqStatusText
-                                color: root.eqSupported ? Theme.emerald : "#FFD166"
+                                color: root.eqSupported ? Theme.success : Theme.warning
                                 font.pixelSize: 9
                             }
 
-                            Row {
+                            RowLayout {
                                 id: eqBandRow
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -1638,8 +1638,10 @@ Item {
                                         required property int index
                                         readonly property int gainVal: root.eqBands[index] || 0
                                         readonly property real fillFrac: (gainVal + 6) / 12.0
-                                        width: Math.max(24, Math.floor((eqBandRow.width - eqBandRow.spacing * 4) / 5))
-                                        height: eqBandRow.height
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        Layout.minimumWidth: 0
+                                        Layout.fillHeight: true
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -1649,7 +1651,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: (gainVal > 0 ? "+" : "") + gainVal
-                                                color: Theme.cyan
+                                                color: Theme.accentElectric
                                                 font.pixelSize: 9
                                                 font.bold: true
                                             }
@@ -1663,7 +1665,7 @@ Item {
                                                     width: 7
                                                     height: parent.height
                                                     radius: 4
-                                                    color: "#1E243E"
+                                                    color: "#161C30"
 
                                                     Rectangle {
                                                         anchors.bottom: parent.bottom
@@ -1671,8 +1673,8 @@ Item {
                                                         height: Math.max(6, parent.height * fillFrac)
                                                         radius: 4
                                                         gradient: Gradient {
-                                                            GradientStop { position: 0.0; color: Theme.cyan }
-                                                            GradientStop { position: 1.0; color: Theme.violet }
+                                                            GradientStop { position: 0.0; color: Theme.accent }
+                                                            GradientStop { position: 1.0; color: Theme.accentElectric }
                                                         }
                                                     }
                                                 }
@@ -1689,7 +1691,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: root.eqLabels[index]
-                                                color: "#A79DD1"
+                                                color: "#C3CCDC"
                                                 font.pixelSize: 9
                                             }
                                         }
@@ -1715,9 +1717,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1732,34 +1734,34 @@ Item {
                             Text {
                                 text: "Sys " + (root.systemVolume >= 0 ? root.systemVolume + "%" : "N/D") +
                                       " · App " + (root.appVolume >= 0 ? root.appVolume + "%" : "N/D")
-                                color: "#A79DD1"; font.pixelSize: 10
+                                color: "#C3CCDC"; font.pixelSize: 10
                             }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
-                            Text { Layout.preferredWidth: 50; text: "Sistema"; color: "#C4BAEB"; font.pixelSize: 10 }
+                            Text { Layout.preferredWidth: 50; text: "Sistema"; color: "#C3CCDC"; font.pixelSize: 10 }
                             Item {
                                 Layout.fillWidth: true; Layout.preferredHeight: 14; implicitHeight: 14
                                 readonly property real sysRatio: root.systemVolume >= 0 ? (root.systemVolume / 100) : 0
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width; height: 5; radius: 3; color: "#1E243E"
+                                    width: parent.width; height: 5; radius: 3; color: "#161C30"
                                     Rectangle {
                                         width: parent.sysRatio > 0 ? Math.max(5, parent.width * parent.sysRatio) : 0
                                         height: parent.height; radius: 3
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: Theme.cyan }
-                                            GradientStop { position: 1.0; color: Theme.violet }
+                                            GradientStop { position: 0.0; color: Theme.accent }
+                                            GradientStop { position: 1.0; color: Theme.accentElectric }
                                         }
                                     }
                                 }
                                 Rectangle {
                                     width: 11; height: 11; radius: 6; anchors.verticalCenter: parent.verticalCenter
                                     x: Math.max(0, Math.min(parent.width - 11, parent.width * parent.sysRatio - 5))
-                                    color: "#FFFFFF"; border.width: 2; border.color: Theme.cyan
+                                    color: "#FFFFFF"; border.width: 2; border.color: Theme.accentElectric
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1770,34 +1772,34 @@ Item {
                             Text {
                                 Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight
                                 text: root.systemVolume >= 0 ? (root.systemVolume + "%") : "N/D"
-                                color: Theme.cyan; font.pixelSize: 10; font.bold: true
+                                color: Theme.accentElectric; font.pixelSize: 10; font.bold: true
                             }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
-                            Text { Layout.preferredWidth: 50; elide: Text.ElideRight; text: root.activePlayer === "auto" ? "App" : root.activePlayer; color: "#C4BAEB"; font.pixelSize: 10 }
+                            Text { Layout.preferredWidth: 50; elide: Text.ElideRight; text: root.activePlayer === "auto" ? "App" : root.activePlayer; color: "#C3CCDC"; font.pixelSize: 10 }
                             Item {
                                 Layout.fillWidth: true; Layout.preferredHeight: 14; implicitHeight: 14
                                 readonly property real appRatio: root.appVolume >= 0 ? (root.appVolume / 100) : 0
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width; height: 5; radius: 3; color: "#1E243E"
+                                    width: parent.width; height: 5; radius: 3; color: "#161C30"
                                     Rectangle {
                                         width: parent.appRatio > 0 ? Math.max(5, parent.width * parent.appRatio) : 0
                                         height: parent.height; radius: 3
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: Theme.violet }
-                                            GradientStop { position: 1.0; color: Theme.emerald }
+                                            GradientStop { position: 0.0; color: Theme.accent }
+                                            GradientStop { position: 1.0; color: Theme.accentElectric }
                                         }
                                     }
                                 }
                                 Rectangle {
                                     width: 11; height: 11; radius: 6; anchors.verticalCenter: parent.verticalCenter
                                     x: Math.max(0, Math.min(parent.width - 11, parent.width * parent.appRatio - 5))
-                                    color: "#FFFFFF"; border.width: 2; border.color: Theme.violet
+                                    color: "#FFFFFF"; border.width: 2; border.color: Theme.accentElectric
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1808,7 +1810,7 @@ Item {
                             Text {
                                 Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight
                                 text: root.appVolume >= 0 ? (root.appVolume + "%") : "N/D"
-                                color: Theme.violet; font.pixelSize: 10; font.bold: true
+                                color: Theme.accentElectric; font.pixelSize: 10; font.bold: true
                             }
                         }
                     }
@@ -1820,9 +1822,9 @@ Item {
                     Layout.minimumWidth: 238
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1833,7 +1835,7 @@ Item {
                             Layout.fillWidth: true
                             Text { text: "Modo de reproducción"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: "♥ " + root.likedKeys.length + "/" + Math.max(1, root.trackHistory.length); color: "#FF6DA6"; font.pixelSize: 10; font.bold: true }
+                            Text { text: "♥ " + root.likedKeys.length + "/" + Math.max(1, root.trackHistory.length); color: "#BF6BFF"; font.pixelSize: 10; font.bold: true }
                         }
 
                         RowLayout {
@@ -1841,22 +1843,22 @@ Item {
                             spacing: 6
                             Rectangle {
                                 Layout.fillWidth: true; Layout.preferredHeight: 30; implicitHeight: 30; radius: 8
-                                color: root.shuffleOn ? "#34B84DFF" : "#66141A30"
-                                border.width: 1; border.color: root.shuffleOn ? "#8800BFFF" : "#1CFFFFFF"
+                                color: root.shuffleOn ? "#34BF6BFF" : "#660F1424"
+                                border.width: 1; border.color: root.shuffleOn ? "#88BF6BFF" : "#402E9BFF"
                                 Text { anchors.centerIn: parent; text: "Aleatorio"; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleShuffle() }
                             }
                             Rectangle {
                                 Layout.fillWidth: true; Layout.preferredHeight: 30; implicitHeight: 30; radius: 8
-                                color: root.loopMode === "Playlist" ? "#34B84DFF" : "#66141A30"
-                                border.width: 1; border.color: root.loopMode === "Playlist" ? "#8800BFFF" : "#1CFFFFFF"
+                                color: root.loopMode === "Playlist" ? "#34BF6BFF" : "#660F1424"
+                                border.width: 1; border.color: root.loopMode === "Playlist" ? "#88BF6BFF" : "#402E9BFF"
                                 Text { anchors.centerIn: parent; text: "Lista"; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setLoop("Playlist") }
                             }
                             Rectangle {
                                 Layout.fillWidth: true; Layout.preferredHeight: 30; implicitHeight: 30; radius: 8
-                                color: root.loopMode === "Track" ? "#34B84DFF" : "#66141A30"
-                                border.width: 1; border.color: root.loopMode === "Track" ? "#8800BFFF" : "#1CFFFFFF"
+                                color: root.loopMode === "Track" ? "#34BF6BFF" : "#660F1424"
+                                border.width: 1; border.color: root.loopMode === "Track" ? "#88BF6BFF" : "#402E9BFF"
                                 Text { anchors.centerIn: parent; text: "Pista"; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setLoop("Track") }
                             }
@@ -1870,9 +1872,9 @@ Item {
                     Layout.minimumWidth: 238
                     Layout.fillHeight: true
                     cornerRadius: 16
-                    surfaceOpacity: 0.86
-                    borderAccent: "#FFFFFF"
-                    borderOpacity: 0.11
+                    surfaceOpacity: Theme.glassCardOpacity
+                    borderAccent: Theme.accentBlue
+                    borderOpacity: 0.38
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1888,15 +1890,15 @@ Item {
                                 text: root.sinkStatusMsg.length > 0
                                     ? root.sinkStatusMsg
                                     : (root.audioSink === "bluetooth" ? "Bluetooth" : (root.audioSink === "hdmi" ? "Salida HDMI" : "Altavoces"))
-                                color: root.sinkStatusMsg.length > 0 ? "#FBBF24" : "#FFFFFF"
+                                color: root.sinkStatusMsg.length > 0 ? "#FFCE3A" : "#FFFFFF"
                                 font.pixelSize: 11
                                 font.bold: true
                             }
                             Rectangle {
                                 width: 62; height: 20; radius: 6
-                                color: "#66141A30"
+                                color: "#660F1424"
                                 border.width: 1; border.color: "#28FFFFFF"
-                                Text { anchors.centerIn: parent; text: "Abrir ↗"; color: "#F4F6FF"; font.pixelSize: 10 }
+                                Text { anchors.centerIn: parent; text: "Abrir ↗"; color: "#F4F7FB"; font.pixelSize: 10 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openActiveApp() }
                             }
                         }
@@ -1916,13 +1918,13 @@ Item {
                                     Layout.preferredHeight: 30
                                     implicitHeight: 30
                                     radius: 8
-                                    color: root.audioSink === modelData.id ? "#30B84DFF" : "#66141A30"
+                                    color: root.audioSink === modelData.id ? "#30BF6BFF" : "#660F1424"
                                     border.width: 1
-                                    border.color: root.audioSink === modelData.id ? "#7700BFFF" : "#1CFFFFFF"
+                                    border.color: root.audioSink === modelData.id ? "#77BF6BFF" : "#402E9BFF"
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: root.audioSink === modelData.id ? "#FFFFFF" : "#CBD5F0"
+                                        color: root.audioSink === modelData.id ? "#FFFFFF" : "#C3CCDC"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }

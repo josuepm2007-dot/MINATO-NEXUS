@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "../../resources/themes"
 
 PanelWindow {
     id: bar
@@ -240,9 +241,9 @@ PanelWindow {
 
         height: 42
         radius: 14
-        color: "#E0090C16"
+        color: "#73090B14"
         border.width: 1
-        border.color: "#22FFFFFF"
+        border.color: "#802E9BFF"
 
         // Reflejo especular superior discreto (Tahoe + Gemini Live Studio)
         Rectangle {
@@ -257,7 +258,7 @@ PanelWindow {
             color: "#30FFFFFF"
         }
 
-        // Resplandor ambiental sutil morado-cian en el borde superior
+        // Resplandor ambiental sutil violeta en el borde superior
         Rectangle {
             anchors {
                 top: parent.top
@@ -269,8 +270,8 @@ PanelWindow {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.35; color: "#55B84DFF" }
-                GradientStop { position: 0.65; color: "#5500BFFF" }
+                GradientStop { position: 0.35; color: "#55BF6BFF" }
+                GradientStop { position: 0.65; color: "#5500E5FF" }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }
@@ -285,18 +286,18 @@ PanelWindow {
             }
             width: bar.desktopIds.length > 0 ? Math.min(workspaceRow.implicitWidth + 8, bar.sideBudget) : 34
             height: 30
-            radius: 10
-            color: "#4414192D"
+            radius: Theme.radiusSm
+            color: "#440F1424"
             border.width: 1
-            border.color: "#1AFFFFFF"
+            border.color: "#382E9BFF"
             clip: true
 
             Text {
                 anchors.centerIn: parent
                 visible: bar.desktopIds.length === 0
                 text: "···"
-                color: "#8F9BBF"
-                font.pixelSize: 11
+                color: "#8B96AC"
+                font.pixelSize: Theme.fontCaption
                 font.weight: Font.Medium
             }
 
@@ -319,13 +320,13 @@ PanelWindow {
                         radius: 7
 
                         color: isActive
-                            ? "#4826335A"
+                            ? "#48161C30"
                             : (workspaceMouse.containsMouse ? "#28FFFFFF" : "transparent")
 
                         border.width: 1
                         border.color: isActive
-                            ? "#7800BFFF"
-                            : (workspaceMouse.containsMouse ? "#30B84DFF" : "transparent")
+                            ? "#78BF6BFF"
+                            : (workspaceMouse.containsMouse ? "#30BF6BFF" : "transparent")
 
                         Behavior on color { ColorAnimation { duration: 130 } }
                         Behavior on border.color { ColorAnimation { duration: 130 } }
@@ -334,9 +335,9 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: (index + 1).toString()
                             color: wsTile.isActive
-                                ? "#F4F6FF"
-                                : (workspaceMouse.containsMouse ? "#CBD5F0" : "#8F9BBF")
-                            font.pixelSize: 11
+                                ? "#F4F7FB"
+                                : (workspaceMouse.containsMouse ? "#C3CCDC" : "#8B96AC")
+                            font.pixelSize: Theme.fontCaption
                             font.weight: wsTile.isActive ? Font.DemiBold : Font.Medium
                         }
 
@@ -348,7 +349,7 @@ PanelWindow {
                             width: wsTile.isActive ? 8 : 0
                             height: 2
                             radius: 1
-                            color: "#00BFFF"
+                            color: "#BF6BFF"
                             visible: wsTile.isActive
 
                             Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
@@ -377,7 +378,7 @@ PanelWindow {
             }
         }
 
-        // ZONA CENTRAL: Botón MINATO (cápsula Tahoe con acentos lila/cian, hover preservado + clic seguro)
+        // ZONA CENTRAL: Botón MINATO (cápsula Tahoe con acento violeta, hover preservado + clic seguro)
         Rectangle {
             id: centerButton
             width: bar.centerWidth + 12
@@ -390,16 +391,16 @@ PanelWindow {
             gradient: Gradient {
                 GradientStop {
                     position: 0.0
-                    color: centerButton.highlighted ? "#88242C52" : "#58161C34"
+                    color: centerButton.highlighted ? "#88161C30" : "#580F1424"
                 }
                 GradientStop {
                     position: 1.0
-                    color: centerButton.highlighted ? "#68191F3E" : "#3E11162B"
+                    color: centerButton.highlighted ? "#680F1424" : "#3E0F1424"
                 }
             }
 
             border.width: 1
-            border.color: centerButton.highlighted ? "#9900BFFF" : "#35C4B5FD"
+            border.color: centerButton.highlighted ? "#99BF6BFF" : "#35C3CCDC"
 
             Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -412,14 +413,14 @@ PanelWindow {
                     height: 6
                     radius: 3
                     anchors.verticalCenter: parent.verticalCenter
-                    color: centerButton.highlighted ? "#00BFFF" : "#B84DFF"
+                    color: centerButton.highlighted ? "#BF6BFF" : "#BF6BFF"
                     Behavior on color { ColorAnimation { duration: 140 } }
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "MINATO"
-                    color: centerButton.highlighted ? "#F4F6FF" : "#DCE6FF"
+                    color: centerButton.highlighted ? "#F4F7FB" : "#F4F7FB"
                     font.pixelSize: bar.ultraCompact ? 10 : 11
                     font.bold: true
                     font.letterSpacing: bar.ultraCompact ? 1.8 : 2.2
@@ -499,7 +500,7 @@ PanelWindow {
                             if (isNaN(sig)) sig = 0
 
                             if (!bar.wifiConnected && !bar.wifiConnecting) {
-                                ctx.strokeStyle = "#626B8F"
+                                ctx.strokeStyle = "#8B96AC"
                                 ctx.lineWidth = 2.0
                                 ctx.beginPath()
                                 ctx.arc(12, 18, 12.5, Math.PI * 1.25, Math.PI * 1.75, false)
@@ -508,7 +509,7 @@ PanelWindow {
                                 ctx.arc(12, 18, 8.2, Math.PI * 1.25, Math.PI * 1.75, false)
                                 ctx.stroke()
 
-                                ctx.strokeStyle = "#FB7185"
+                                ctx.strokeStyle = "#FF4D7E"
                                 ctx.lineWidth = 2.0
                                 ctx.beginPath()
                                 ctx.moveTo(5, 5)
@@ -518,8 +519,8 @@ PanelWindow {
                                 return
                             }
 
-                            var activeCol = bar.wifiConnecting ? "#B84DFF" : "#00BFFF"
-                            var dimCol = "#387C82A0"
+                            var activeCol = "#00E5FF"
+                            var dimCol = "#388B96AC"
 
                             ctx.lineWidth = 2.0
                             ctx.strokeStyle = (bar.wifiConnected && sig >= 70) ? activeCol : dimCol
@@ -550,8 +551,8 @@ PanelWindow {
                         visible: bar.showWifiSsid
                         anchors.verticalCenter: parent.verticalCenter
                         text: bar.wifiConnected ? bar.wifi : (bar.wifiConnecting ? "Conectando" : "Sin red")
-                        color: bar.wifiConnected ? "#DCEBFF" : "#8F98BC"
-                        font.pixelSize: 12
+                        color: bar.wifiConnected ? "#F4F7FB" : "#8B96AC"
+                        font.pixelSize: Theme.fontBodySm
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                         maximumLineCount: 1
@@ -562,7 +563,7 @@ PanelWindow {
                 Rectangle {
                     width: 1
                     height: 14
-                    color: "#387C82A0"
+                    color: "#388B96AC"
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -595,7 +596,7 @@ PanelWindow {
 
                             var lvl = Number(bar.volume)
                             var isMutedOrMissing = (bar.volume === "--" || bar.volume === "N/D" || bar.volume === "" || isNaN(lvl) || lvl <= 0)
-                            var iconCol = isMutedOrMissing ? "#7C85A8" : "#00BFFF"
+                            var iconCol = isMutedOrMissing ? "#8B96AC" : "#2E9BFF"
 
                             ctx.strokeStyle = iconCol
                             ctx.fillStyle = iconCol
@@ -613,7 +614,7 @@ PanelWindow {
                             ctx.stroke()
 
                             if (isMutedOrMissing) {
-                                ctx.strokeStyle = "#FB7185"
+                                ctx.strokeStyle = "#FF4D7E"
                                 ctx.lineWidth = 2.0
                                 ctx.beginPath()
                                 ctx.moveTo(16.5, 9.5)
@@ -641,8 +642,8 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: bar.volumeLabel
-                        color: "#DCEBFF"
-                        font.pixelSize: 12
+                        color: "#F4F7FB"
+                        font.pixelSize: Theme.fontBodySm
                         font.weight: Font.Medium
                     }
                 }
@@ -651,7 +652,7 @@ PanelWindow {
                     visible: bar.hasBattery
                     width: 1
                     height: 14
-                    color: "#387C82A0"
+                    color: "#388B96AC"
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -689,8 +690,8 @@ PanelWindow {
                             pct = Math.max(0, Math.min(100, pct))
                             var isCharging = (bar.charging === "Charging")
 
-                            var strokeCol = isCharging ? "#00BFFF" : (pct <= 15 ? "#FB7185" : (pct <= 30 ? "#FBBF24" : "#CBD5F0"))
-                            var fillCol = isCharging ? "#34D399" : (pct <= 15 ? "#FB7185" : (pct <= 30 ? "#FBBF24" : "#00BFFF"))
+                            var strokeCol = isCharging ? "#00E5FF" : (pct <= 15 ? "#FF4D7E" : (pct <= 30 ? "#FFCE3A" : "#C3CCDC"))
+                            var fillCol = isCharging ? "#2EE6A8" : (pct <= 15 ? "#FF4D7E" : (pct <= 30 ? "#FFCE3A" : "#00E5FF"))
 
                             // Contorno de batería
                             ctx.strokeStyle = strokeCol
@@ -735,8 +736,8 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: bar.batteryLabel
-                        color: bar.charging === "Charging" ? "#34D399" : "#DCEBFF"
-                        font.pixelSize: 12
+                        color: bar.charging === "Charging" ? "#2EE6A8" : "#F4F7FB"
+                        font.pixelSize: Theme.fontBodySm
                         font.weight: Font.Medium
                     }
                 }
@@ -744,7 +745,7 @@ PanelWindow {
                 Rectangle {
                     width: 1
                     height: 14
-                    color: "#387C82A0"
+                    color: "#388B96AC"
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -753,8 +754,8 @@ PanelWindow {
                     id: clockLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: bar.showFullDate ? bar.clockText : bar.clockTimeOnly
-                    color: "#F4F6FF"
-                    font.pixelSize: 12
+                    color: "#F4F7FB"
+                    font.pixelSize: Theme.fontBodySm
                     font.weight: Font.DemiBold
                 }
             }

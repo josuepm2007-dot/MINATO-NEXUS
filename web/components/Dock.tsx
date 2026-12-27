@@ -150,7 +150,7 @@ export function Dock({
         className="group relative flex flex-col items-center"
       >
         {/* Tooltip */}
-        <span className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-[9px] border border-white/[0.16] bg-[#0B0E1A]/95 px-2.5 py-1 text-[11px] font-medium text-[#F4F6FF] shadow-xl group-hover:block">
+        <span className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-[var(--radius-sm)] border border-[#2E9BFF]/46 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl group-hover:block">
           {app.name}
           {isRunning ? " · Abierta" : ""}
         </span>
@@ -176,12 +176,12 @@ export function Dock({
             transform: `translateY(${-liftPx}px) scale(${scale.toFixed(3)})`,
             transformOrigin: "bottom center",
           }}
-          className={`relative flex h-12 w-12 items-center justify-center rounded-[14px] border transition-[background-color,border-color,transform] duration-100 focus-visible:outline-2 focus-visible:outline-[#00BFFF] ${
+          className={`relative flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] border transition-[background-color,border-color,transform] duration-100 focus-visible:outline-2 focus-visible:outline-[#BF6BFF] ${
             dragKey === app.appKey
-              ? "opacity-45 border-[#00BFFF]"
+              ? "opacity-45 border-[#BF6BFF]"
               : isCurrentWs
-                ? "border-white/[0.24] bg-[#161D36]/90"
-                : "border-white/[0.12] bg-[#12172B]/78 hover:border-[#00BFFF]/55 hover:bg-[#232A48]/85"
+                ? "border-white/[0.24] bg-[#161C30]/46"
+                : "border-[#2E9BFF]/38 bg-[#161C30]/62 hover:border-[#BF6BFF]/55 hover:bg-[#161C30]/44"
           }`}
         >
           <span style={{ color: app.accent }}>
@@ -196,9 +196,9 @@ export function Dock({
             className={`mt-1 h-[3px] rounded-full transition-all ${
               opts.pinned
                 ? isCurrentWs
-                  ? "w-3.5 bg-[#00BFFF]"
-                  : "w-2 bg-[#00BFFF]/70"
-                : "w-2 bg-[#B84DFF]"
+                  ? "w-3.5 bg-[#BF6BFF] shadow-[0_0_8px_rgba(191,107,255,0.85)]"
+                  : "w-2 bg-[#00E5FF]/80 shadow-[0_0_6px_rgba(0,229,255,0.70)]"
+                : "w-2 bg-[#2E9BFF]"
             }`}
           />
         )}
@@ -220,7 +220,7 @@ export function Dock({
     >
       {/* Toast above Dock */}
       {toast && (
-        <div className="mb-2 rounded-[10px] border border-[#00BFFF]/45 bg-[#0B0D19]/92 px-3 py-1 text-[11px] font-medium text-[#EAF3FF] shadow-lg backdrop-blur-xl">
+        <div className="mb-2 rounded-[var(--radius-sm)] border border-[#BF6BFF]/45 bg-[#090B14]/54 px-3.5 py-1.5 text-[12px] font-medium text-[#C3CCDC] shadow-lg backdrop-blur-xl">
           {toast}
         </div>
       )}
@@ -230,26 +230,26 @@ export function Dock({
         <div
           onClick={(e) => e.stopPropagation()}
           style={{ left: `${contextMenu.leftPx}px` }}
-          className="pointer-events-auto fixed bottom-[88px] z-50 w-[206px] overflow-hidden rounded-[16px] border border-white/[0.16] bg-[#0A0D18]/95 p-2 shadow-2xl backdrop-blur-2xl"
+          className="pointer-events-auto fixed bottom-[88px] z-50 w-[220px] overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/46 bg-[#090B14]/78 p-2 shadow-2xl backdrop-blur-2xl"
         >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.18]"
           />
-          <div className="truncate px-2 py-1 text-[11px] font-bold text-[#C4B5FD]">
+          <div className="truncate px-2 py-1 text-[12px] font-bold text-[#C3CCDC]">
             {contextMenu.app.name}
           </div>
           <div className="my-1 h-px bg-white/[0.10]" />
-          <div className="space-y-0.5 text-[11px]">
+          <div className="space-y-0.5 text-[12px]">
             <button
               type="button"
               onClick={() => {
                 onLaunchApp(contextMenu.app);
                 setContextMenu(null);
               }}
-              className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left font-medium text-[#F4F6FF] hover:bg-[#00BFFF]/20"
+              className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left font-medium text-[#F4F7FB] hover:bg-[#BF6BFF]/20"
             >
-              <Play className="h-3.5 w-3.5 text-[#00BFFF]" />
+              <Play className="h-3.5 w-3.5 text-[#2E9BFF]" />
               Abrir / Enfocar
             </button>
 
@@ -260,9 +260,9 @@ export function Dock({
                   onMovePinned(contextMenu.pinnedIndex, contextMenu.pinnedIndex - 1);
                   setContextMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[#F4F6FF] hover:bg-[#B84DFF]/20"
+                className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[#F4F7FB] hover:bg-[#9333EA]/20"
               >
-                <ArrowLeft className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                <ArrowLeft className="h-3.5 w-3.5 text-[#C3CCDC]" />
                 Mover a la izquierda
               </button>
             )}
@@ -274,9 +274,9 @@ export function Dock({
                   onMovePinned(contextMenu.pinnedIndex, contextMenu.pinnedIndex + 1);
                   setContextMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[#F4F6FF] hover:bg-[#B84DFF]/20"
+                className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[#F4F7FB] hover:bg-[#9333EA]/20"
               >
-                <ArrowRight className="h-3.5 w-3.5 text-[#C4B5FD]" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#C3CCDC]" />
                 Mover a la derecha
               </button>
             )}
@@ -289,7 +289,7 @@ export function Dock({
                   showToast(`Fijada en el Dock: ${contextMenu.app.name}`);
                   setContextMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left font-medium text-[#34D399] hover:bg-[#34D399]/18"
+                className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left font-medium text-[#BF6BFF] hover:bg-[#BF6BFF]/18"
               >
                 <Pin className="h-3.5 w-3.5" />
                 Fijar en el Dock
@@ -302,7 +302,7 @@ export function Dock({
                   showToast(`Quitada del Dock: ${contextMenu.app.name}`);
                   setContextMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left font-medium text-[#FB7185] hover:bg-[#FB7185]/18"
+                className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left font-medium text-[#FF4D7E] hover:bg-[#FF4D7E]/18"
               >
                 <PinOff className="h-3.5 w-3.5" />
                 Quitar del Dock
@@ -316,9 +316,9 @@ export function Dock({
                   onCloseApp(contextMenu.app.appKey);
                   setContextMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[#CBD5F0] hover:bg-white/[0.08]"
+                className="flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[#C3CCDC] hover:bg-white/[0.08]"
               >
-                <X className="h-3.5 w-3.5 text-[#FB7185]" />
+                <X className="h-3.5 w-3.5 text-[#FF4D7E]" />
                 Cerrar ventana
               </button>
             )}
@@ -334,7 +334,7 @@ export function Dock({
           const rect = rowRef.current.getBoundingClientRect();
           setPointerX(e.clientX - rect.left);
         }}
-        className={`pointer-events-auto relative flex items-end gap-2 rounded-[20px] border border-white/[0.15] bg-[#090C16]/90 px-3 pt-2 pb-2 backdrop-blur-2xl shadow-2xl transition-all duration-200 ${
+        className={`pointer-events-auto relative flex items-end gap-2.5 rounded-[var(--radius-lg)] border border-[#2E9BFF]/44 bg-[#090B14]/48 px-3.5 pt-2.5 pb-2.5 backdrop-blur-2xl neon-glow-soft glass-text transition-all duration-200 ${
           autoHide && !hoveredDock && !drawerOpen && !contextMenu
             ? "translate-y-12 opacity-20"
             : "translate-y-0 opacity-100"
@@ -345,15 +345,15 @@ export function Dock({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.18]"
         />
-        {/* Subtle lilac-cyan ambient top glow */}
+        {/* Resplandor ambiental superior en acento */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[1px] h-px w-[58%] -translate-x-1/2 bg-gradient-to-r from-[#B84DFF]/0 via-[#00BFFF]/45 to-[#00BFFF]/0"
+          className="pointer-events-none absolute left-1/2 top-[1px] h-px w-[58%] -translate-x-1/2 bg-gradient-to-r from-[#9333EA]/0 via-[#BF6BFF]/45 to-[#BF6BFF]/0"
         />
 
-        {/* Inicio (Catalog 57 apps) slot */}
+        {/* Botón Inicio: catálogo de aplicaciones */}
         <div className="group relative flex flex-col items-center">
-          <span className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-[9px] border border-white/[0.16] bg-[#0B0E1A]/95 px-2.5 py-1 text-[11px] font-medium text-[#F4F6FF] shadow-xl group-hover:block">
+          <span className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-[var(--radius-sm)] border border-[#2E9BFF]/46 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl group-hover:block">
             Inicio · {allApps.length} apps
           </span>
           <button
@@ -368,10 +368,10 @@ export function Dock({
               transform: `translateY(${-inicioLift}px) scale(${inicioScale.toFixed(3)})`,
               transformOrigin: "bottom center",
             }}
-            className={`flex h-12 w-12 items-center justify-center rounded-[14px] border transition-[background-color,border-color,transform] duration-100 focus-visible:outline-2 focus-visible:outline-[#00BFFF] ${
+            className={`flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] border transition-[background-color,border-color,transform] duration-100 focus-visible:outline-2 focus-visible:outline-[#BF6BFF] ${
               drawerOpen
-                ? "border-[#00BFFF]/65 bg-[#242B4B]/80"
-                : "border-white/[0.12] bg-[#12172B]/80 hover:border-[#00BFFF]/55 hover:bg-[#242B4B]/70"
+                ? "border-[#BF6BFF]/65 bg-[#161C30]/42"
+                : "border-[#2E9BFF]/38 bg-[#161C30]/42 hover:border-[#BF6BFF]/55 hover:bg-[#161C30]/35"
             }`}
           >
             <div className="grid grid-cols-2 gap-1">
@@ -380,8 +380,8 @@ export function Dock({
                   key={sq}
                   className={`h-[7px] w-[7px] rounded-[2px] border-[1.5px] ${
                     drawerOpen
-                      ? "border-[#00BFFF] bg-[#00BFFF]/25"
-                      : "border-[#C4B5FD] bg-transparent"
+                      ? "border-[#BF6BFF] bg-[#BF6BFF]/25"
+                      : "border-[#C3CCDC] bg-transparent"
                   }`}
                 />
               ))}
@@ -389,15 +389,15 @@ export function Dock({
           </button>
         </div>
 
-        <div className="mx-0.5 mb-2.5 h-7 w-px bg-[#7C82A0]/30" aria-hidden="true" />
+        <div className="mx-0.5 mb-2.5 h-7 w-px bg-[#9AA7BE]/30" aria-hidden="true" />
 
-        {/* Pinned favorite apps (default 7 including Dolphin) */}
+        {/* Aplicaciones favoritas fijadas */}
         {pinnedApps.map((app, index) => renderSlot(app, { pinned: true, pinnedIndex: index }))}
 
         {/* Unpinned running apps separator & slots */}
         {unpinnedRunning.length > 0 && (
           <>
-            <div className="mx-0.5 mb-2.5 h-7 w-px bg-[#7C82A0]/30" aria-hidden="true" />
+            <div className="mx-0.5 mb-2.5 h-7 w-px bg-[#9AA7BE]/30" aria-hidden="true" />
             {unpinnedRunning.map((app) => renderSlot(app, { pinned: false, pinnedIndex: -1 }))}
           </>
         )}

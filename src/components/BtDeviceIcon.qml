@@ -5,7 +5,7 @@ Item {
 
     // kind: "headphones" | "mouse" | "gamepad" | "keyboard" | "phone" | "computer" | "speaker" | "bluetooth"
     property string kind: "bluetooth"
-    property color iconColor: "#D8CFFF"
+    property color iconColor: "#C3CCDC"
     property int iconSize: 20
 
     implicitWidth: iconSize

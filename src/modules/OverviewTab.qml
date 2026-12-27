@@ -85,10 +85,9 @@ Item {
     function updateClock() {
         var now = new Date()
         var h24 = now.getHours()
-        var h12 = h24 % 12 || 12
         var m = now.getMinutes()
-        root.clockTime = (h12 < 10 ? "0" : "") + h12 + ":" + (m < 10 ? "0" : "") + m
-        root.clockAp = h24 >= 12 ? "PM" : "AM"
+        root.clockTime = (h24 < 10 ? "0" : "") + h24 + ":" + (m < 10 ? "0" : "") + m
+        root.clockAp = ""
         var dayWord = root.fullDays[now.getDay()]
         dayWord = dayWord.charAt(0).toUpperCase() + dayWord.slice(1)
         root.clockDate = dayWord + ", " + now.getDate() + " de " + root.shortMonths[now.getMonth()] + " de " + now.getFullYear()
@@ -766,10 +765,10 @@ Item {
         dndToggler.running = true
     }
 
-    // ---------- Superficie base integrada con MainDashboard (sin doble marco cian) ----------
+    // ---------- Superficie base integrada con MainDashboard (sin doble marco de acento) ----------
     Rectangle {
         anchors.fill: parent
-        radius: 16
+        radius: Theme.radiusMd
         clip: true
         color: "transparent"
         border.width: 0
@@ -777,44 +776,44 @@ Item {
         // Fondo gráfico sutil estilo MINATO Tahoe (integrado detrás del vidrio esmerilado)
         Image {
             anchors.fill: parent
-            source: Qt.resolvedUrl("../../resources/images/fondo.jpg")
+            source: Theme.bgOverview
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            opacity: 0.16
+            opacity: Theme.moduleBgOpacity
         }
 
         // Velo obsidiana profundo para jerarquía visual limpia
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#C8090C16" }
-                GradientStop { position: 0.55; color: "#DC090C16" }
-                GradientStop { position: 1.0; color: "#EB090C16" }
+                GradientStop { position: 0.0; color: "#73090B14" }
+                GradientStop { position: 0.55; color: "#80090B14" }
+                GradientStop { position: 1.0; color: "#99090B14" }
             }
         }
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 10
-            spacing: 10
+            anchors.margins: Theme.spaceMd
+            spacing: Theme.spaceMd
 
             // ================= COLUMNA 1: Reloj + Volumen/Brillo + CPU/RAM/Temp + Batería =================
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                spacing: 8
+                spacing: Theme.spaceSm
 
                 // Tarjeta 1: Reloj Digital + Fecha + MINATO Control Center + Captura
                 GlassPanel {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 96
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     Column {
                         anchors.centerIn: parent
@@ -825,20 +824,21 @@ Item {
                             spacing: 2
                             Text {
                                 text: (root.clockTime || "00:00").split(":")[0]
-                                color: "#F6F4FF"
+                                color: "#F4F7FB"
                                 font.pixelSize: 40
                                 font.bold: true
                             }
                             Text {
                                 text: ":" + ((root.clockTime || "00:00").split(":")[1] || "00")
-                                color: "#00BFFF"
+                                color: "#BF6BFF"
                                 font.pixelSize: 40
                                 font.bold: true
                             }
                             Text {
+                                visible: root.clockAp.length > 0
                                 text: root.clockAp
-                                color: "#B84DFF"
-                                font.pixelSize: 12
+                                color: "#BF6BFF"
+                                font.pixelSize: Theme.fontBodySm
                                 font.bold: true
                                 Layout.alignment: Qt.AlignBottom
                                 Layout.bottomMargin: 7
@@ -848,15 +848,15 @@ Item {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: root.clockDate
-                            color: "#C6D2FF"
-                            font.pixelSize: 11
+                            color: "#C3CCDC"
+                            font.pixelSize: Theme.fontBodySm
                         }
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "MINATO · CONTROL CENTER"
-                            color: Theme.cyan
-                            font.pixelSize: 9
+                            color: Theme.accentBlue
+                            font.pixelSize: Theme.fontCaption
                             font.letterSpacing: 2.0
                             font.bold: true
                         }
@@ -868,9 +868,9 @@ Item {
                         anchors.right: parent.right
                         anchors.margins: 9
                         width: 26; height: 26; radius: 7
-                        color: shotMa.containsMouse ? "#3300BFFF" : "#18FFFFFF"
+                        color: shotMa.containsMouse ? "#33BF6BFF" : "#18FFFFFF"
                         border.width: 1
-                        border.color: shotMa.containsMouse ? "#8800BFFF" : "#444C8DCA"
+                        border.color: shotMa.containsMouse ? "#88BF6BFF" : "#44BF6BFF"
 
                         Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -889,7 +889,7 @@ Item {
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.strokeStyle = "#C6D2FF"
+                                ctx.strokeStyle = "#C3CCDC"
                                 ctx.lineWidth = 1.5
                                 ctx.strokeRect(2, 3, 10, 8)
                                 ctx.beginPath(); ctx.arc(7, 7, 2.2, 0, Math.PI * 2); ctx.stroke()
@@ -909,11 +909,11 @@ Item {
                 GlassPanel {
                     Layout.fillWidth: true
                     implicitHeight: 80
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -931,9 +931,9 @@ Item {
 
                                 Rectangle {
                                     width: 20; height: 20; radius: 6
-                                    color: muteMa.containsMouse ? "#2800BFFF" : "transparent"
+                                    color: muteMa.containsMouse ? "#28BF6BFF" : "transparent"
                                     border.width: muteMa.containsMouse ? 1 : 0
-                                    border.color: "#5500BFFF"
+                                    border.color: "#55BF6BFF"
 
                                     Canvas {
                                         id: volIconCanvas
@@ -957,7 +957,7 @@ Item {
                                             ctx.lineJoin = "round"
 
                                             var isMute = root.volumeMuted || root.volumePct === 0
-                                            var col = isMute ? Theme.danger : Theme.cyan
+                                            var col = isMute ? Theme.danger : Theme.accentElectric
                                             ctx.strokeStyle = col
                                             ctx.lineWidth = 2.1
 
@@ -1001,8 +1001,8 @@ Item {
 
                                 Text {
                                     text: "Volumen"
-                                    color: "#F6F4FF"
-                                    font.pixelSize: 11
+                                    color: "#F4F7FB"
+                                    font.pixelSize: Theme.fontBodySm
                                     font.bold: true
                                 }
                                 Item { Layout.fillWidth: true }
@@ -1010,8 +1010,8 @@ Item {
                                     text: root.volumeMuted
                                         ? (root.volumePct >= 0 ? ("Mudo (" + root.volumePct + "%)") : "Silenciado")
                                         : (root.volumePct >= 0 ? (root.volumePct + "%") : "N/D")
-                                    color: root.volumeMuted ? Theme.danger : Theme.cyan
-                                    font.pixelSize: 11
+                                    color: root.volumeMuted ? Theme.danger : Theme.accentElectric
+                                    font.pixelSize: Theme.fontCaption
                                     font.bold: true
                                 }
                             }
@@ -1025,16 +1025,16 @@ Item {
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 5; radius: 2.5
-                                    color: "#1E243E"
+                                    color: "#161C30"
                                     Rectangle {
                                         width: volSliderItem.volRatio > 0 ? Math.max(6, parent.width * volSliderItem.volRatio) : 0
                                         height: parent.height; radius: 2.5
                                         opacity: root.volumeMuted ? 0.45 : 1.0
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: "#00BFFF" }
-                                            GradientStop { position: 0.65; color: "#B84DFF" }
-                                            GradientStop { position: 1.0; color: "#E879F9" }
+                                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                                            GradientStop { position: 0.65; color: "#00E5FF" }
+                                            GradientStop { position: 1.0; color: "#BF6BFF" }
                                         }
                                     }
                                 }
@@ -1044,7 +1044,7 @@ Item {
                                     x: Math.max(0, Math.min(parent.width - 12, parent.width * volSliderItem.volRatio - 6))
                                     color: "#FFFFFF"
                                     border.width: 2
-                                    border.color: root.volumeMuted ? "#FB7185" : "#00BFFF"
+                                    border.color: root.volumeMuted ? "#FF4D7E" : "#00E5FF"
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -1081,15 +1081,15 @@ Item {
                                         onPaint: {
                                             var ctx = getContext("2d")
                                             ctx.clearRect(0, 0, width, height)
-                                            ctx.strokeStyle = "#FFD166"
+                                            ctx.strokeStyle = "#BF6BFF"
                                             ctx.lineWidth = 1.6
                                             ctx.beginPath(); ctx.arc(7, 7, 3, 0, Math.PI * 2); ctx.stroke()
                                         }
                                     }
                                 }
-                                Text { text: "Brillo"; color: "#F6F4FF"; font.pixelSize: 11; font.bold: true }
+                                Text { text: "Brillo"; color: "#F4F7FB"; font.pixelSize: Theme.fontBodySm; font.bold: true }
                                 Item { Layout.fillWidth: true }
-                                Text { text: root.brightnessPct >= 0 ? (root.brightnessPct + "%") : "N/D"; color: "#FFD166"; font.pixelSize: 11; font.bold: true }
+                                Text { text: root.brightnessPct >= 0 ? (root.brightnessPct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontCaption; font.bold: true }
                             }
 
                             Item {
@@ -1101,14 +1101,14 @@ Item {
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 5; radius: 2.5
-                                    color: "#1E243E"
+                                    color: "#161C30"
                                     Rectangle {
                                         width: briSliderItem.briRatio > 0 ? Math.max(6, parent.width * briSliderItem.briRatio) : 0
                                         height: parent.height; radius: 2.5
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: "#B84DFF" }
-                                            GradientStop { position: 1.0; color: "#FBBF24" }
+                                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                                            GradientStop { position: 1.0; color: "#00E5FF" }
                                         }
                                     }
                                 }
@@ -1117,7 +1117,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: Math.max(0, Math.min(parent.width - 12, parent.width * briSliderItem.briRatio - 6))
                                     color: "#FFFFFF"
-                                    border.width: 2; border.color: "#FBBF24"
+                                    border.width: 2; border.color: "#00E5FF"
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -1134,22 +1134,22 @@ Item {
                 GlassPanel {
                     Layout.fillWidth: true
                     implicitHeight: 86
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 8
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         Repeater {
                             model: [
-                                { kind: "cpu", label: "CPU", ring: "#00BFFF" },
-                                { kind: "ram", label: "RAM", ring: "#B84DFF" },
-                                { kind: "temp", label: "Temp.", ring: "#E879F9" }
+                                { kind: "cpu", label: "CPU", ring: "#00E5FF" },
+                                { kind: "ram", label: "RAM", ring: "#00E5FF" },
+                                { kind: "temp", label: "Temp.", ring: "#00E5FF" }
                             ]
                             delegate: ColumnLayout {
                                 required property var modelData
@@ -1191,7 +1191,7 @@ Item {
 
                                             ctx.beginPath()
                                             ctx.arc(cx, cy, r, 0, Math.PI * 2)
-                                            ctx.strokeStyle = "#2A2C4D"
+                                            ctx.strokeStyle = "#161C30"
                                             ctx.stroke()
 
                                             if (pct > 0) {
@@ -1206,8 +1206,8 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: displayVal
-                                        color: "#F6F4FF"
-                                        font.pixelSize: 11
+                                        color: "#F4F7FB"
+                                        font.pixelSize: Theme.fontCaption
                                         font.bold: true
                                     }
                                 }
@@ -1215,8 +1215,8 @@ Item {
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: modelData.label
-                                    color: "#C6D2FF"
-                                    font.pixelSize: 10
+                                    color: "#C3CCDC"
+                                    font.pixelSize: Theme.fontCaption
                                 }
                             }
                         }
@@ -1233,16 +1233,16 @@ Item {
                 GlassPanel {
                     Layout.fillWidth: true
                     implicitHeight: 66
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 10
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -1252,22 +1252,22 @@ Item {
                                 implicitSize: 13
                                 visible: status === Image.Ready
                             }
-                            Text { text: "Batería"; color: "#F6F4FF"; font.pixelSize: 12; font.bold: true }
+                            Text { text: "Batería"; color: "#F4F7FB"; font.pixelSize: Theme.fontBody; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.batteryPct >= 0 ? (root.batteryPct + "%") : "N/D"; color: "#00BFFF"; font.pixelSize: 12; font.bold: true }
+                            Text { text: root.batteryPct >= 0 ? (root.batteryPct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontBodySm; font.bold: true }
                         }
 
                         Rectangle {
                             Layout.fillWidth: true
                             height: 6; radius: 3
-                            color: "#232544"
+                            color: "#161C30"
                             Rectangle {
                                 width: root.batteryPct > 0 ? Math.max(6, parent.width * (root.batteryPct / 100)) : 0
                                 height: parent.height; radius: 3
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#B84DFF" }
-                                    GradientStop { position: 1.0; color: "#00BFFF" }
+                                    GradientStop { position: 0.0; color: "#BF6BFF" }
+                                    GradientStop { position: 1.0; color: "#00E5FF" }
                                 }
                             }
                         }
@@ -1275,17 +1275,19 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
                                 text: root.batteryPct >= 0
                                     ? (root.hasAcInfo ? (root.onAc ? "Conectada a corriente" : "En batería") : root.batteryStatus)
                                     : (root.hasAcInfo ? (root.onAc ? "AC conectado (sin batería)" : "Sin batería") : "Sin batería · N/D")
-                                color: "#C6D2FF"
-                                font.pixelSize: 10
+                                color: "#C3CCDC"
+                                font.pixelSize: Theme.fontCaption
                             }
                             Item { Layout.fillWidth: true }
                             Text {
                                 text: root.gpuPct >= 0 ? ("GPU " + root.gpuPct + "%") : "GPU N/D"
-                                color: "#9BA6CB"
-                                font.pixelSize: 9
+                                color: "#C3CCDC"
+                                font.pixelSize: Theme.fontCaption
                             }
                         }
                     }
@@ -1297,16 +1299,16 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                spacing: 8
+                spacing: Theme.spaceSm
 
                 // Tarjeta 1: Clima (Nobol, EC + actualización cada 30 min + botón manual + estado)
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 96
-                    radius: 16
-                    color: "#DB0F1426"
+                    radius: Theme.radiusMd
+                    color: "#DB0F1424"
                     border.width: 1
-                    border.color: "#1CFFFFFF"
+                    border.color: "#402E9BFF"
 
                     Rectangle {
                         anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 14; rightMargin: 14 }
@@ -1317,7 +1319,7 @@ Item {
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 11
-                        spacing: 8
+                        spacing: Theme.spaceSm
 
                         Item {
                             width: 28; height: 28
@@ -1336,7 +1338,7 @@ Item {
                                 onPaint: {
                                     var ctx = getContext("2d")
                                     ctx.clearRect(0, 0, width, height)
-                                    ctx.strokeStyle = "#00BFFF"
+                                    ctx.strokeStyle = "#BF6BFF"
                                     ctx.lineWidth = 1.8
                                     ctx.beginPath()
                                     ctx.arc(10, 13, 4.5, Math.PI * 0.5, Math.PI * 1.65)
@@ -1351,29 +1353,29 @@ Item {
                             spacing: 1
                             Text {
                                 text: root.weatherTemp
-                                color: "#F6F4FF"
-                                font.pixelSize: 20
+                                color: "#F4F7FB"
+                                font.pixelSize: Theme.fontDisplay
                                 font.bold: true
                             }
                             Text {
                                 text: root.weatherDesc
-                                color: root.weatherError && !root.weatherHasValidData ? Theme.amber : Theme.cyan
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
+                                color: root.weatherError && !root.weatherHasValidData ? Theme.warning : Theme.accentBlue
+                                font.pixelSize: Theme.fontCaption
+                                wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
                             Text {
                                 text: root.weatherLoading
                                     ? "Nobol, EC · Actualizando…"
                                     : (root.weatherStatusMsg.length > 0 ? ("Nobol, EC · " + root.weatherStatusMsg) : "Nobol, EC")
-                                color: "#B8C4FF"
-                                font.pixelSize: 10
+                                color: "#C3CCDC"
+                                font.pixelSize: Theme.fontCaption
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
                         }
 
-                        Rectangle { width: 1; Layout.fillHeight: true; color: "#357C82A0" }
+                        Rectangle { width: 1; Layout.fillHeight: true; color: "#358B96AC" }
 
                         Row {
                             spacing: 6
@@ -1386,7 +1388,7 @@ Item {
                                 delegate: Column {
                                     required property var modelData
                                     spacing: 2
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.d; color: "#C6D2FF"; font.pixelSize: 10 }
+                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.d; color: "#C3CCDC"; font.pixelSize: Theme.fontCaption }
                                     Item {
                                         width: 15; height: 15
                                         anchors.horizontalCenter: parent.horizontalCenter
@@ -1405,13 +1407,13 @@ Item {
                                             onPaint: {
                                                 var ctx = getContext("2d")
                                                 ctx.clearRect(0, 0, width, height)
-                                                ctx.strokeStyle = "#8FA8D8"
+                                                ctx.strokeStyle = "#C3CCDC"
                                                 ctx.lineWidth = 1.4
                                                 ctx.beginPath(); ctx.arc(7, 7, 4, 0, Math.PI * 2); ctx.stroke()
                                             }
                                         }
                                     }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: "#F6F4FF"; font.pixelSize: 10 }
+                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; color: "#F4F7FB"; font.pixelSize: Theme.fontCaption }
                                 }
                             }
                         }
@@ -1423,9 +1425,9 @@ Item {
                         anchors.right: parent.right
                         anchors.margins: 5
                         width: 18; height: 18; radius: 6
-                        color: weatherRefreshMa.containsMouse ? "#3000BFFF" : "transparent"
+                        color: weatherRefreshMa.containsMouse ? "#30BF6BFF" : "transparent"
                         border.width: weatherRefreshMa.containsMouse ? 1 : 0
-                        border.color: "#5500BFFF"
+                        border.color: "#55BF6BFF"
 
                         Canvas {
                             id: weatherRefreshCanvas
@@ -1442,7 +1444,7 @@ Item {
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.strokeStyle = root.weatherLoading ? "#00BFFF" : "#C6D2FF"
+                                ctx.strokeStyle = root.weatherLoading ? "#00E5FF" : "#C3CCDC"
                                 ctx.lineWidth = 1.5
                                 ctx.lineCap = "round"
                                 ctx.beginPath()
@@ -1471,16 +1473,16 @@ Item {
                 GlassPanel {
                     Layout.fillWidth: true
                     implicitHeight: 68
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 10
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -1490,30 +1492,30 @@ Item {
                                 implicitSize: 13
                                 visible: status === Image.Ready
                             }
-                            Text { text: "Almacenamiento"; color: "#F6F4FF"; font.pixelSize: 12; font.bold: true }
+                            Text { text: "Almacenamiento"; color: "#F4F7FB"; font.pixelSize: Theme.fontBody; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.storagePct >= 0 ? (root.storagePct + "%") : "N/D"; color: "#00BFFF"; font.pixelSize: 12; font.bold: true }
+                            Text { text: root.storagePct >= 0 ? (root.storagePct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontBodySm; font.bold: true }
                         }
 
                         Rectangle {
                             Layout.fillWidth: true
                             height: 6; radius: 3
-                            color: "#232544"
+                            color: "#161C30"
                             Rectangle {
                                 width: root.storagePct > 0 ? Math.max(6, parent.width * (root.storagePct / 100)) : 0
                                 height: parent.height; radius: 3
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#00BFFF" }
-                                    GradientStop { position: 1.0; color: "#B84DFF" }
+                                    GradientStop { position: 0.0; color: "#BF6BFF" }
+                                    GradientStop { position: 1.0; color: "#00E5FF" }
                                 }
                             }
                         }
 
                         Text {
                             text: root.storageLabel
-                            color: "#C6D2FF"
-                            font.pixelSize: 10
+                            color: "#C3CCDC"
+                            font.pixelSize: Theme.fontCaption
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -1530,24 +1532,24 @@ Item {
                 GlassPanel {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: 210
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    Layout.minimumHeight: 186
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 10
-                        spacing: 4
+                        spacing: Theme.spaceXs
 
                         RowLayout {
                             Layout.fillWidth: true
                             Rectangle {
                                 width: 22; height: 22; radius: 6
-                                color: prevCalMa.containsMouse ? "#3300BFFF" : "transparent"
-                                Text { anchors.centerIn: parent; text: "‹"; color: "#00BFFF"; font.pixelSize: 16; font.bold: true }
+                                color: prevCalMa.containsMouse ? "#33BF6BFF" : "transparent"
+                                Text { anchors.centerIn: parent; text: "‹"; color: "#2E9BFF"; font.pixelSize: 16; font.bold: true }
                                 MouseArea { id: prevCalMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.shiftMonth(-1) }
                             }
                             Item { Layout.fillWidth: true }
@@ -1561,8 +1563,8 @@ Item {
                                 }
                                 Text {
                                     text: root.monthNames[root.viewMonth] + " " + root.viewYear
-                                    color: "#F6F4FF"
-                                    font.pixelSize: 13
+                                    color: "#F4F7FB"
+                                    font.pixelSize: Theme.fontBody
                                     font.bold: true
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
@@ -1570,8 +1572,8 @@ Item {
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 width: 22; height: 22; radius: 6
-                                color: nextCalMa.containsMouse ? "#3300BFFF" : "transparent"
-                                Text { anchors.centerIn: parent; text: "›"; color: "#00BFFF"; font.pixelSize: 16; font.bold: true }
+                                color: nextCalMa.containsMouse ? "#33BF6BFF" : "transparent"
+                                Text { anchors.centerIn: parent; text: "›"; color: "#2E9BFF"; font.pixelSize: 16; font.bold: true }
                                 MouseArea { id: nextCalMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.shiftMonth(1) }
                             }
                         }
@@ -1586,8 +1588,8 @@ Item {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter
                                     text: modelData
-                                    color: "#00BFFF"
-                                    font.pixelSize: 10
+                                    color: "#BF6BFF"
+                                    font.pixelSize: Theme.fontCaption
                                     font.bold: true
                                 }
                             }
@@ -1609,20 +1611,20 @@ Item {
 
                                     Rectangle {
                                         anchors.centerIn: parent
-                                        width: 22; height: 22; radius: 11
+                                        width: 20; height: 20; radius: Theme.radiusSm
                                         visible: modelData.today
                                         border.width: 1; border.color: "#FFFFFF"
                                         gradient: Gradient {
-                                            GradientStop { position: 0.0; color: "#B84DFF" }
-                                            GradientStop { position: 1.0; color: "#00BFFF" }
+                                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                                            GradientStop { position: 1.0; color: "#00E5FF" }
                                         }
                                     }
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: String(modelData.d)
-                                        color: modelData.today ? "#FFFFFF" : (modelData.inMonth ? "#F6F4FF" : "#7A73A6")
-                                        font.pixelSize: 11
+                                        color: modelData.today ? "#FFFFFF" : (modelData.inMonth ? "#F4F7FB" : "#8B96AC")
+                                        font.pixelSize: Theme.fontCaption
                                         font.bold: modelData.today
                                     }
                                 }
@@ -1637,17 +1639,17 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
-                spacing: 8
+                spacing: Theme.spaceSm
 
                 // Tarjeta 1: Reproductor musical compacto
                 GlassPanel {
                     Layout.fillWidth: true
                     implicitHeight: 152
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1662,12 +1664,12 @@ Item {
                                 width: 48; height: 48; radius: 12
                                 contentUnderBorder: true
                                 border.width: 1; border.color: "#2AFFFFFF"
-                                color: "#1A223D"
+                                color: "#0F1424"
                                 Rectangle {
                                     anchors.fill: parent
                                     gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "#B84DFF" }
-                                        GradientStop { position: 1.0; color: "#00BFFF" }
+                                        GradientStop { position: 0.0; color: "#BF6BFF" }
+                                        GradientStop { position: 1.0; color: "#00E5FF" }
                                     }
                                 }
                                 Image {
@@ -1690,7 +1692,7 @@ Item {
                                     anchors.centerIn: parent
                                     visible: miniCoverImg.status !== Image.Ready && miniAudioFallback.status !== Image.Ready
                                     text: "♪"
-                                    color: "#F6F4FF"
+                                    color: "#F4F7FB"
                                     font.pixelSize: 20
                                     font.bold: true
                                 }
@@ -1704,7 +1706,7 @@ Item {
                                     spacing: 5
                                     Rectangle {
                                         width: 6; height: 6; radius: 3
-                                        color: root.mprisSource === "Spotify" ? Theme.emerald : (root.mprisSource === "Firefox" ? "#FF8A3D" : Theme.cyan)
+                                        color: Theme.accent
                                     }
                                     Text {
                                         Layout.fillWidth: true
@@ -1712,8 +1714,8 @@ Item {
                                         text: root.mprisSource.length > 0
                                             ? (root.mprisSource + " · " + (root.mprisPlaying ? "Reproduciendo" : "En pausa"))
                                             : "Sin fuente activa"
-                                        color: root.mprisPlaying ? "#00BFFF" : "#968EC4"
-                                        font.pixelSize: 10
+                                        color: root.mprisPlaying ? "#BF6BFF" : "#8B96AC"
+                                        font.pixelSize: Theme.fontCaption
                                         font.bold: true
                                     }
                                 }
@@ -1721,16 +1723,16 @@ Item {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: root.mprisTitle
-                                    color: "#F6F4FF"
-                                    font.pixelSize: 13
+                                    color: "#F4F7FB"
+                                    font.pixelSize: Theme.fontBody
                                     font.bold: true
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: root.mprisArtist
-                                    color: "#C6D2FF"
-                                    font.pixelSize: 11
+                                    color: "#C3CCDC"
+                                    font.pixelSize: Theme.fontCaption
                                 }
                             }
                         }
@@ -1748,14 +1750,14 @@ Item {
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 4; radius: 2
-                                    color: "#232544"
+                                    color: "#161C30"
                                     Rectangle {
                                         width: mediaSliderItem.mediaRatio > 0 ? Math.max(4, parent.width * mediaSliderItem.mediaRatio) : 0
                                         height: parent.height; radius: 2
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: "#00BFFF" }
-                                            GradientStop { position: 1.0; color: "#B84DFF" }
+                                            GradientStop { position: 0.0; color: "#BF6BFF" }
+                                            GradientStop { position: 1.0; color: "#00E5FF" }
                                         }
                                     }
                                 }
@@ -1772,9 +1774,9 @@ Item {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: root.fmtSec(root.mprisPosSec); color: "#968EC4"; font.pixelSize: 10 }
+                                Text { text: root.fmtSec(root.mprisPosSec); color: "#8B96AC"; font.pixelSize: Theme.fontCaption }
                                 Item { Layout.fillWidth: true }
-                                Text { text: root.mprisLenSec > 0 ? root.fmtSec(root.mprisLenSec) : "--:--"; color: "#968EC4"; font.pixelSize: 10 }
+                                Text { text: root.mprisLenSec > 0 ? root.fmtSec(root.mprisLenSec) : "--:--"; color: "#8B96AC"; font.pixelSize: Theme.fontCaption }
                             }
                         }
 
@@ -1791,7 +1793,7 @@ Item {
                                     onPaint: {
                                         var ctx = getContext("2d")
                                         ctx.clearRect(0, 0, width, height)
-                                        ctx.fillStyle = "#E6ECFF"
+                                        ctx.fillStyle = "#F4F7FB"
                                         ctx.fillRect(1, 2, 2, 8)
                                         ctx.beginPath(); ctx.moveTo(11, 2); ctx.lineTo(4, 6); ctx.lineTo(11, 10); ctx.closePath(); ctx.fill()
                                     }
@@ -1807,7 +1809,7 @@ Item {
                                 width: 38; height: 38; radius: 19
                                 color: playMa.containsMouse ? Theme.bgElevated : Theme.bgSurface
                                 border.width: 1.5
-                                border.color: playMa.containsMouse ? Theme.cyan : Theme.violet
+                                border.color: playMa.containsMouse ? Theme.accent : Theme.accent
 
                                 Behavior on border.color { ColorAnimation { duration: 130 } }
 
@@ -1851,7 +1853,7 @@ Item {
                                     onPaint: {
                                         var ctx = getContext("2d")
                                         ctx.clearRect(0, 0, width, height)
-                                        ctx.fillStyle = "#E6ECFF"
+                                        ctx.fillStyle = "#F4F7FB"
                                         ctx.beginPath(); ctx.moveTo(1, 2); ctx.lineTo(8, 6); ctx.lineTo(1, 10); ctx.closePath(); ctx.fill()
                                         ctx.fillRect(9, 2, 2, 8)
                                     }
@@ -1871,11 +1873,11 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: 224
-                    cornerRadius: 16
-                    surfaceOpacity: 0.86
+                    cornerRadius: Theme.radiusMd
+                    surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
-                    borderOpacity: 0.11
-                    borderAccent: "#FFFFFF"
+                    borderOpacity: 0.38
+                    borderAccent: Theme.accentBlue
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1890,7 +1892,7 @@ Item {
                                     icon: "network-wireless",
                                     sub: root.airplaneOn ? "Modo avión" : (root.wifiOn ? (root.wifiSsid || "Activado") : "Desactivado"),
                                     active: root.wifiOn && !root.airplaneOn,
-                                    accent: "#00BFFF"
+                                    accent: "#BF6BFF"
                                 },
                                 {
                                     key: "bt",
@@ -1898,7 +1900,7 @@ Item {
                                     icon: "bluetooth-active",
                                     sub: root.btOn ? (root.btDeviceName || "Activado") : "Desactivado",
                                     active: root.btOn,
-                                    accent: "#5FB8FF"
+                                    accent: "#BF6BFF"
                                 },
                                 {
                                     key: "air",
@@ -1906,7 +1908,7 @@ Item {
                                     icon: "network-offline",
                                     sub: root.airplaneOn ? "Activado" : "Desactivado",
                                     active: root.airplaneOn,
-                                    accent: "#B84DFF"
+                                    accent: "#BF6BFF"
                                 },
                                 {
                                     key: "dnd",
@@ -1914,7 +1916,7 @@ Item {
                                     icon: "notifications-disabled",
                                     sub: !root.dndAvailable ? (root.dndStatusMsg || "No disponible") : (root.dndStatusMsg.length > 0 ? root.dndStatusMsg : (root.dndOn ? "Activado" : "Desactivado")),
                                     active: root.dndAvailable && root.dndOn,
-                                    accent: "#E879F9"
+                                    accent: "#BF6BFF"
                                 }
                             ]
                             delegate: Rectangle {
@@ -1923,11 +1925,11 @@ Item {
                                 Layout.fillHeight: true
                                 radius: 13
                                 color: modelData.active
-                                    ? "#CC161C34"
-                                    : (tileMa.containsMouse ? "#C814192E" : "#9E0D1222")
+                                    ? "#590F1424"
+                                    : (tileMa.containsMouse ? "#730F1424" : "#59090B14")
                                 readonly property color accentCol: modelData.accent
                                 border.width: 1
-                                border.color: modelData.active ? Qt.rgba(accentCol.r, accentCol.g, accentCol.b, 0.55) : "#18FFFFFF"
+                                border.color: modelData.active ? Qt.rgba(accentCol.r, accentCol.g, accentCol.b, 0.55) : "#382E9BFF"
 
                                 Behavior on color { ColorAnimation { duration: 130 } }
                                 Behavior on border.color { ColorAnimation { duration: 130 } }
@@ -1939,10 +1941,10 @@ Item {
                                     spacing: 10
 
                                     Rectangle {
-                                        width: 34; height: 34; radius: 10
-                                        color: modelData.active ? "#2C2B4D80" : "#18FFFFFF"
+                                        width: 34; height: 34; radius: Theme.radiusSm
+                                        color: modelData.active ? "#2C161C30" : "#18FFFFFF"
                                         border.width: 1
-                                        border.color: modelData.active ? "#4400BFFF" : "#1CFFFFFF"
+                                        border.color: modelData.active ? "#44BF6BFF" : "#402E9BFF"
 
                                         IconImage {
                                             id: toggleIconImg
@@ -1959,7 +1961,7 @@ Item {
                                             onPaint: {
                                                 var ctx = getContext("2d")
                                                 ctx.clearRect(0, 0, width, height)
-                                                ctx.strokeStyle = modelData.active ? modelData.accent : "#9BA6CB"
+                                                ctx.strokeStyle = modelData.active ? modelData.accent : "#C3CCDC"
                                                 ctx.lineWidth = 1.6
                                                 ctx.beginPath(); ctx.arc(8, 8, 5, 0, Math.PI * 2); ctx.stroke()
                                             }
@@ -1970,25 +1972,27 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 1
                                         Text {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
                                             text: modelData.title
-                                            color: "#F6F4FF"
-                                            font.pixelSize: 13
+                                            color: "#F4F7FB"
+                                            font.pixelSize: Theme.fontBody
                                             font.bold: true
                                         }
                                         Text {
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             text: modelData.sub
-                                            color: modelData.active ? "#00BFFF" : "#9BA6CB"
-                                            font.pixelSize: 11
+                                            color: modelData.active ? "#BF6BFF" : "#C3CCDC"
+                                            font.pixelSize: Theme.fontCaption
                                         }
                                     }
 
                                     Rectangle {
                                         width: 40; height: 22; radius: 11
-                                        color: modelData.active ? Theme.violet : "#1E243E"
+                                        color: modelData.active ? Theme.accent : "#161C30"
                                         border.width: 1
-                                        border.color: modelData.active ? Theme.cyan : "#26FFFFFF"
+                                        border.color: modelData.active ? Theme.accent : "#26FFFFFF"
 
                                         Rectangle {
                                             width: 16; height: 16; radius: 8
