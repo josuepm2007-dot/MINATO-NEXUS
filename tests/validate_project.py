@@ -796,6 +796,59 @@ def check_service_layer_rules():
     for missing in sorted(expected_services - found_services):
         errors.append(f"Capa de servicios (Fase 5): falta src/services/{missing}")
 
+    # Registro explícito de tipos: sin qmldir, Quickshell sintetiza el
+    # módulo escaneando la carpeta, y un servicio recién agregado puede
+    # no quedar registrado en el equipo del usuario (recarga en
+    # caliente durante un git pull / caché QML), rompiendo el arranque
+    # con «ClipboardService is not a type» (2026-12-27). El qmldir
+    # declara los tipos a mano y esta regla lo mantiene completo:
+    # todo *Service instanciado en una vista activa debe existir como
+    # archivo, estar registrado en el qmldir y la vista debe importar
+    # el directorio de servicios.
+    qmldir_path = services_dir / "qmldir"
+    registered_services = set()
+    if not qmldir_path.is_file():
+        errors.append(
+            "Capa de servicios: falta src/services/qmldir; sin registro "
+            "explícito un servicio nuevo puede dar «is not a type» al arrancar"
+        )
+    else:
+        for line in qmldir_path.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^([A-Za-z]\w*)\s+\d+\.\d+\s+([A-Za-z]\w*\.qml)$", line.strip())
+            if m:
+                registered_services.add(m.group(1))
+                if m.group(2) != f"{m.group(1)}.qml":
+                    errors.append(
+                        f"Capa de servicios: qmldir registra {m.group(1)} "
+                        f"en {m.group(2)}; debe ser {m.group(1)}.qml"
+                    )
+        found_stems = {name[:-4] for name in found_services}
+        for missing in sorted(found_stems - registered_services):
+            errors.append(
+                f"Capa de servicios: {missing} existe en src/services/ pero "
+                "no está registrado en src/services/qmldir («is not a type» al arrancar)"
+            )
+        for extra in sorted(registered_services - found_stems):
+            errors.append(
+                f"Capa de servicios: qmldir registra {extra} pero no existe "
+                f"src/services/{extra}.qml"
+            )
+    service_use = re.compile(r"^\s*([A-Za-z]\w*Service)\s*\{", re.M)
+    services_import = re.compile(r'import\s+(?:"\.\./services"|qs\.src\.services)(?=\s|$)')
+    for rel in active_views:
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        used = set(service_use.findall(text))
+        if used and not services_import.search(text):
+            errors.append(
+                f"Capa de servicios: {rel} usa {', '.join(sorted(used))} "
+                'sin importar "../services"'
+            )
+        for name in sorted(used - registered_services):
+            errors.append(
+                f"Capa de servicios: {rel} instancia {name}, que no está "
+                "registrado en src/services/qmldir («is not a type» al arrancar)"
+            )
+
     forbidden_in_service = [
         ("componente visual", re.compile(r"^\s*(?:Rectangle|Text|MouseArea|Canvas|Image|IconImage)\s*\{", re.M)),
         ("import de componentes UI", re.compile(r'import\s+"[^"]*(?:components|themes)"')),
