@@ -161,7 +161,7 @@ sin archivos huérfanos sin decidir (inventario listo, decisión pendiente).
 o falla diciendo exactamente qué dependencia falta. (Simulado en `/tmp`;
 falta la prueba real de la Fase 1.)
 
-## Fase 5 — Capa de servicios QML (hecha en local el 2026-12-27; pendiente aprobación de Josué y validación real con la Fase 1)
+## Fase 5 — Capa de servicios QML (publicada en GitHub el 2026-12-27, aprobada por Josué; validación real pendiente junto a la Fase 1 en su Kubuntu)
 
 **Objetivo:** adelgazar las pestañas monolito (800–2.000 líneas) sin romper nada.
 Detalle en `docs/ARCHITECTURE.md` §7.
