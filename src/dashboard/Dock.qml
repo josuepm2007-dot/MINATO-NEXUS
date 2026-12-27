@@ -591,21 +591,29 @@ PanelWindow {
                         onReleased: function(mouse) {
                             if (mouse.button === Qt.RightButton)
                                 return
-                            if (root.dragActive) {
-                                // Aplicar y persistir el nuevo orden una
-                                // sola vez, donde marca el indicador.
-                                if (root.dragFromIndex >= 0 && root.dragTargetIndex >= 0
-                                        && root.dragFromIndex !== root.dragTargetIndex)
-                                    svc.moveApp(root.dragFromIndex, root.dragTargetIndex)
-                                // El clic que sigue al soltar no debe
-                                // abrir la app; se limpia tras ese clic.
-                                Qt.callLater(function() { root.dragMoved = false })
-                            }
+                            if (!root.dragActive)
+                                return
+                            // Capturar y limpiar el estado ANTES de tocar
+                            // el modelo: moveApp actualiza los slots y no
+                            // debe quedar ninguna referencia a ids tras
+                            // esa llamada (si el delegado se recreara,
+                            // root daría ReferenceError, Fase 1).
+                            let fromIndex = root.dragFromIndex
+                            let targetIndex = root.dragTargetIndex
+                            let dockRoot = root
                             root.dragActive = false
                             root.dragFromIndex = -1
                             root.dragTargetIndex = -1
                             root.draggedAppName = ""
                             root.draggedIcon = ""
+                            // El clic que sigue al soltar no debe abrir
+                            // la app; se limpia tras ese clic. La clausura
+                            // usa la referencia capturada, no el id.
+                            Qt.callLater(function() { dockRoot.dragMoved = false })
+                            // Aplicar y persistir el nuevo orden una sola
+                            // vez, donde marca el indicador.
+                            if (fromIndex >= 0 && targetIndex >= 0 && fromIndex !== targetIndex)
+                                svc.moveApp(fromIndex, targetIndex)
                         }
 
                         onCanceled: {

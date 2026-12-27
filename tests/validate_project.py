@@ -417,6 +417,16 @@ def check_m03_dock_suite():
         if required_token not in dock_service:
             errors.append(f"Falta requisito M-03 '{required_token}' en src/services/DockService.qml")
 
+    # Fase 1 (Plasma real): reconstruir el modelo del Dock con clear()
+    # destruye el delegado que ejecuta el gesto y las referencias a
+    # root tras moveApp dan "ReferenceError: root is not defined".
+    # syncDockModel debe actualizar de forma incremental.
+    if "dockModelInternal.clear()" in dock_service:
+        errors.append(
+            "DockService.qml no debe reconstruir dockModel con clear(): "
+            "destruye los delegados a mitad de gesto (ReferenceError root)"
+        )
+
     # Sistema trío neón (pedido por Josué el 2026-12-27): morado principal,
     # azul neón secundario y azul eléctrico para datos vivos. Los valores
     # exactos viven en design/tokens.json (fuente única, Fase 3);

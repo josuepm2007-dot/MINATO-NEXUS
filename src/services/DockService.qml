@@ -208,9 +208,37 @@ Item {
             return
         root.dockModelSignature = signature
 
-        dockModelInternal.clear()
-        for (let k = 0; k < slots.length; k++)
-            dockModelInternal.append(slots[k])
+        // Actualización incremental, NUNCA clear()+append(): reconstruir
+        // el modelo destruye todos los delegados, incluido el que está
+        // ejecutando el gesto (p. ej. onReleased tras moveApp al soltar
+        // un arrastre). Su contexto QML muere a mitad del handler y las
+        // referencias siguientes a ids externos (root) dan
+        // "ReferenceError: root is not defined" (Fase 1, Plasma real).
+        // Con move/insert/remove los delegados existentes sobreviven.
+        let slotKey = s => s.slotType + "|" + s.appKeyStr + "|" + s.pinned
+        let desiredKeys = slots.map(slotKey)
+
+        for (let r = dockModelInternal.count - 1; r >= 0; r--) {
+            if (desiredKeys.indexOf(slotKey(dockModelInternal.get(r))) === -1)
+                dockModelInternal.remove(r)
+        }
+        for (let k = 0; k < slots.length; k++) {
+            let current = -1
+            for (let j = k; j < dockModelInternal.count; j++) {
+                if (slotKey(dockModelInternal.get(j)) === desiredKeys[k]) {
+                    current = j
+                    break
+                }
+            }
+            if (current === -1) {
+                dockModelInternal.insert(k, slots[k])
+            } else {
+                if (current !== k)
+                    dockModelInternal.move(current, k, 1)
+                if (dockModelInternal.get(k).appName !== slots[k].appName)
+                    dockModelInternal.setProperty(k, "appName", slots[k].appName)
+            }
+        }
     }
 
     function resolveAppForRow(row) {
