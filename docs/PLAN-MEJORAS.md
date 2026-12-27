@@ -51,7 +51,7 @@
 **Aceptación:** shell arranca sin errores de consola; las 6 pestañas responden;
 autoarranque instala/desinstala limpio. **Responsable:** Josué en su máquina, Ash corrige.
 
-## Fase 2 — Sistema de diseño y pulido visual (hecha en local el 2026-12-27, pendiente de aprobación y publicación)
+## Fase 2 — Sistema de diseño y pulido visual (publicada en GitHub el 2026-12-27, aprobada por Josué)
 
 **Objetivo:** que se vea profesional, no solo llamativo. Menos densidad, más jerarquía.
 
