@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ControlCenter } from "./components/ControlCenter";
-import {
-  LauncherOverlay,
-  OsdOverlay,
-  OsdState,
-} from "./components/Essentials";
 import { DesktopWindows } from "./components/DesktopWindows";
 import { Dock } from "./components/Dock";
 import { TopBar } from "./components/TopBar";
@@ -52,7 +47,6 @@ function generateEphemeralKey(length = 12): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
-
 function loadPinnedApps(): DockAppItem[] {
   try {
     const raw = localStorage.getItem("minato-web-pinned-apps");
@@ -79,10 +73,6 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [locked, setLocked] = useState(false);
-  const [launcherOpen, setLauncherOpen] = useState(false);
-  const [osd, setOsd] = useState<OsdState | null>(null);
-  const [osdVisible, setOsdVisible] = useState(false);
-  const osdTimerRef = useRef<number | null>(null);
 
   const [pinnedApps, setPinnedApps] = useState<DockAppItem[]>(loadPinnedApps);
   const [windows, setWindows] = useState<DesktopWindowState[]>([]);
@@ -91,6 +81,7 @@ export function App() {
   const [volume, setVolume] = useState(65);
   const [appVolume, setAppVolume] = useState(85);
   const [muted, setMuted] = useState(false);
+  const [dndOn, setDndOn] = useState(false);
 
   const [batteryPct, setBatteryPct] = useState<number | null>(null);
   const [batteryCharging, setBatteryCharging] = useState(false);
@@ -114,9 +105,6 @@ export function App() {
       const savedPin = localStorage.getItem("minato-web-pinned");
       const savedHide = localStorage.getItem("minato-web-dock-autohide");
       const savedBarHide = localStorage.getItem("minato-web-bar-autohide");
-      localStorage.removeItem("minato-web-notifications");
-      const savedOsd = localStorage.getItem("minato-web-osd");
-      const savedClipboard = localStorage.getItem("minato-web-clipboard");
       return {
         energyProfile: "balanced",
         refreshRateHz: 60,
@@ -128,8 +116,6 @@ export function App() {
         dockAutoHide: savedHide === "1",
         barAutoHide: savedBarHide === "1",
         panelPinned: savedPin === "1",
-        osdEnabled: savedOsd === "1",
-        clipboardHistoryEnabled: savedClipboard === "1",
         wallpaper: savedWall || "wp_azul.jpg",
       };
     } catch {
@@ -144,8 +130,6 @@ export function App() {
         dockAutoHide: false,
         barAutoHide: false,
         panelPinned: false,
-        osdEnabled: false,
-        clipboardHistoryEnabled: false,
         wallpaper: "wp_azul.jpg",
       };
     }
@@ -322,13 +306,8 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.code === "Space") {
-        e.preventDefault();
-        setLauncherOpen((prev) => !prev);
-      } else if (e.key === "Escape") {
-        if (launcherOpen) {
-          setLauncherOpen(false);
-        } else if (drawerOpen) {
+      if (e.key === "Escape") {
+        if (drawerOpen) {
           setDrawerOpen(false);
         } else if (controlCenterOpen && !settings.panelPinned) {
           setControlCenterOpen(false);
@@ -346,7 +325,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, controlCenterOpen, settings.panelPinned, activeTab, launcherOpen]);
+  }, [drawerOpen, controlCenterOpen, settings.panelPinned, activeTab]);
 
   const recordTrackPlay = (idx: number) => {
     const t = INITIAL_TRACKS[idx];
@@ -464,8 +443,6 @@ export function App() {
         localStorage.setItem("minato-web-pinned", next.panelPinned ? "1" : "0");
         localStorage.setItem("minato-web-dock-autohide", next.dockAutoHide ? "1" : "0");
         localStorage.setItem("minato-web-bar-autohide", next.barAutoHide ? "1" : "0");
-        localStorage.setItem("minato-web-osd", next.osdEnabled ? "1" : "0");
-        localStorage.setItem("minato-web-clipboard", next.clipboardHistoryEnabled ? "1" : "0");
       } catch {
         // Ignore storage error
       }
@@ -493,35 +470,6 @@ export function App() {
       return next;
     });
   };
-
-  /* --- Esenciales: lanzador y OSD (las notificaciones son de Plasma) --- */
-  // OSD: detecta cambios de volumen/brillo comparando con el valor previo
-  // (nunca al montar ni al encender el toggle).
-  const osdBrightness = display.target === "hdmi" ? display.extBrightness : display.brightness;
-  const osdPrevRef = useRef<{ volume: number; muted: boolean; brightness: number } | null>(null);
-  useEffect(() => {
-    const prev = osdPrevRef.current;
-    osdPrevRef.current = { volume, muted, brightness: osdBrightness };
-    if (!prev || !settings.osdEnabled) return;
-    let next: OsdState | null = null;
-    if (prev.volume !== volume || prev.muted !== muted) {
-      next = { kind: "volume", value: volume, muted };
-    } else if (prev.brightness !== osdBrightness) {
-      next = { kind: "brightness", value: osdBrightness };
-    }
-    if (!next) return;
-    setOsd(next);
-    setOsdVisible(true);
-    if (osdTimerRef.current !== null) window.clearTimeout(osdTimerRef.current);
-    osdTimerRef.current = window.setTimeout(() => setOsdVisible(false), 1400);
-  }, [volume, muted, osdBrightness, settings.osdEnabled]);
-
-  useEffect(
-    () => () => {
-      if (osdTimerRef.current !== null) window.clearTimeout(osdTimerRef.current);
-    },
-    []
-  );
 
   const dolphinApp = useMemo(
     () =>
@@ -600,7 +548,6 @@ export function App() {
         wifiSsid={airplaneOn ? "Modo avión" : (connectedSsid ?? "Desconectado")}
         batteryPct={batteryPct}
         batteryCharging={batteryCharging}
-        onOpenLauncher={() => setLauncherOpen(true)}
       />
 
       <ControlCenter
@@ -674,6 +621,8 @@ export function App() {
             }}
             airplaneOn={airplaneOn}
             onToggleAirplane={toggleAirplane}
+            dndOn={dndOn}
+            onToggleDnd={() => setDndOn((d) => !d)}
             batteryPct={batteryPct}
             batteryCharging={batteryCharging}
           />
@@ -1033,66 +982,6 @@ export function App() {
         onPinApp={handlePinApp}
         onUnpinApp={handleUnpinApp}
       />
-
-      <LauncherOverlay
-        open={launcherOpen}
-        apps={APP_CATALOG}
-        favorites={pinnedApps}
-        windows={windows}
-        flags={{
-          barAutoHide: settings.barAutoHide,
-          dockAutoHide: settings.dockAutoHide,
-          osdEnabled: settings.osdEnabled,
-          clipboardEnabled: settings.clipboardHistoryEnabled,
-        }}
-        onToggleFavorite={(app) => {
-          if (pinnedApps.some((x) => x.appKey === app.appKey)) {
-            handleUnpinApp(app.appKey);
-          } else {
-            handlePinApp(app);
-          }
-        }}
-        onClose={() => setLauncherOpen(false)}
-        onLaunch={(app) => {
-          setLauncherOpen(false);
-          launchApp(app);
-        }}
-        onAction={(id) => {
-          setLauncherOpen(false);
-          if (id.startsWith("tab:")) {
-            setActiveTab(id.slice(4) as TabId);
-            setControlCenterOpen(true);
-          } else if (id === "manager") {
-            setDrawerOpen(true);
-          } else if (id === "toggle-bar") {
-            updateSettings({ barAutoHide: !settings.barAutoHide });
-          } else if (id === "toggle-dock") {
-            updateSettings({ dockAutoHide: !settings.dockAutoHide });
-          } else if (id === "toggle-osd") {
-            updateSettings({ osdEnabled: !settings.osdEnabled });
-          } else if (id === "enable-clip") {
-            updateSettings({ clipboardHistoryEnabled: true });
-          } else if (id.startsWith("pref:")) {
-            // Preferencias del sistema (demo): abre Configuración.
-            if (systemSettingsApp) launchApp(systemSettingsApp);
-          } else if (id.startsWith("window:")) {
-            const appKey = id.slice("window:".length);
-            setWindows((prev) =>
-              prev.map((w) =>
-                w.appKey === appKey
-                  ? { ...w, minimized: false, zIndex: ++nextZRef.current }
-                  : w
-              )
-            );
-          } else if (id === "readme") {
-            window.open("https://github.com/josuepm2007-dot/MINATO-NEXUS#readme", "_blank");
-          } else if (id === "stop") {
-            setControlCenterOpen(false);
-            setDrawerOpen(false);
-          }
-        }}
-      />
-      <OsdOverlay osd={osd} visible={osdVisible} />
     </div>
   );
 }

@@ -672,41 +672,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                // 4. Lanzador (Essentials)
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    Rectangle {
-                        width: 26; height: 26; radius: 8
-                        color: searchMouse.containsMouse ? "#28FFFFFF" : "transparent"
-                        border.width: 1
-                        border.color: searchMouse.containsMouse ? "#552E9BFF" : "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            text: "⌕"
-                            color: "#00E5FF"
-                            font.pixelSize: 16
-                        }
-                        MouseArea {
-                            id: searchMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: essentials.toggleLauncher()
-                        }
-                    }
-
-                }
-
-                Rectangle {
-                    width: 1
-                    height: 14
-                    color: "#388B96AC"
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                // 5. Fecha y hora en español
+                // 4. Fecha y hora en español
                 Text {
                     id: clockLabel
                     anchors.verticalCenter: parent.verticalCenter
@@ -721,12 +687,5 @@ PanelWindow {
 
     MainDashboard {
         id: mainDashboard
-    }
-
-    // Lanzador estilo Kickoff y OSD (opt-in; ver Essentials.qml).
-    // Las notificaciones las muestra Plasma, como siempre.
-    Essentials {
-        id: essentials
-        onOpenTabRequested: (tab) => mainDashboard.openTab(tab)
     }
 }

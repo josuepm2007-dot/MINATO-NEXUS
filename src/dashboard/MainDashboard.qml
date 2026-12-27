@@ -80,13 +80,6 @@ PanelWindow {
         height: 0
     }
 
-    // Desde el buscador universal: abre el Centro de Control en
-    // la pestaña pedida.
-    function openTab(tab) {
-        root.currentTab = Math.max(0, Math.min(5, tab))
-        root.panelVisible = true
-    }
-
     function buttonEntered() {
         hoveringButton = true
         hideTimer.stop()

@@ -69,8 +69,6 @@ Item {
     property bool darkMode: true
     property bool dockAutoHide: false
     property bool barAutoHide: false
-    property bool osdEnabled: false
-    property bool clipboardHistoryEnabled: false
     property bool dashboardPinned: false
     property string statusHint: ""
 
@@ -122,9 +120,7 @@ Item {
             "DOCKHIDE=0; { [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && DOCKHIDE=1; " +
             "PINNED=0; { [ -f \"$HOME/.config/minato-nexus/panel-pinned\" ] || [ -f \"$HOME/.config/minato-panel-pinned\" ]; } && PINNED=1; " +
             "BARHIDE=0; [ -f \"$HOME/.config/minato-nexus/bar-autohide\" ] && BARHIDE=1; " +
-            "OSD=0; [ -f \"$HOME/.config/minato-nexus/osd-enabled\" ] && OSD=1; " +
-            "CLIP=0; [ -f \"$HOME/.config/minato-nexus/clipboard-history-enabled\" ] && CLIP=1; " +
-            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES|$BARHIDE|$NOTIF|$OSD|$CLIP\""
+            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES|$BARHIDE\""
         ]
         running: false
         stdout: SplitParser {
@@ -160,10 +156,6 @@ Item {
                             root.barAutoHideRead(nextBarHide)
                         }
                     }
-                    if (p.length >= 14)
-                        root.osdEnabled = (p[13] === "1")
-                    if (p.length >= 15)
-                        root.clipboardHistoryEnabled = (p[14] === "1")
                 }
             }
         }
@@ -332,30 +324,6 @@ Item {
         ])
     }
 
-    // Opt-in: apagado por defecto. OSD: al encenderlo conviene
-    // apagar el de Plasma para no ver doble aviso. Ver README.
-    function setOsdEnabled(enabled) {
-        root.osdEnabled = enabled
-        Quickshell.execDetached([
-            "sh", "-c",
-            enabled
-                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/osd-enabled\""
-                : "rm -f \"$HOME/.config/minato-nexus/osd-enabled\""
-        ])
-    }
-
-    // Opt-in por privacidad: apagado por defecto. Encendido,
-    // ClipboardService captura textos copiados solo en caché local.
-    function setClipboardHistoryEnabled(enabled) {
-        root.clipboardHistoryEnabled = enabled
-        Quickshell.execDetached([
-            "sh", "-c",
-            enabled
-                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/clipboard-history-enabled\""
-                : "rm -f \"$HOME/.config/minato-nexus/clipboard-history-enabled\""
-        ])
-    }
-
     function setDashboardPinned(pinned) {
         root.dashboardPinned = pinned
         Quickshell.execDetached([
@@ -383,24 +351,6 @@ Item {
     function reloadShell() {
         detachedLauncher.command = ["systemctl", "--user", "restart", "minato-shell.service"]
         detachedLauncher.running = true
-    }
-
-    function openLauncher() {
-        // El lanzador vive en Essentials (instancia de Bar): se abre
-        // por IPC de Quickshell, igual que el atajo global.
-        Quickshell.execDetached(["qs", "ipc", "call", "launcher", "open"])
-    }
-
-    function stopShell() {
-        var script = Qt.resolvedUrl("../../scripts/system/stop-minato.sh")
-            .toString().replace(/^file:\/\//, "")
-        Quickshell.execDetached(["bash", script])
-    }
-
-    function openReadme() {
-        var readme = Qt.resolvedUrl("../../README.md")
-            .toString().replace(/^file:\/\//, "")
-        Quickshell.execDetached(["xdg-open", readme])
     }
 
     function launchApp(cmd) {

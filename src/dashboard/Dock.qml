@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 import "../services"
@@ -12,13 +11,13 @@ PanelWindow {
     // Con el menú contextual abierto la ventana debe caber el menú
     // (~190px) encima del Dock (104px): con 236 el menú quedaba
     // recortado por arriba y no se podía usar (Fase 1).
-    implicitHeight: root.contextMenuOpen ? 330 : 132
+    implicitHeight: root.managerOpen ? 506 : (root.contextMenuOpen ? 330 : 132)
 
     anchors { left: true; bottom: true }
     margins { left: Math.max(0, Math.round(((screen && screen.width > 0 ? screen.width : 1280) - implicitWidth) / 2)); bottom: 0 }
 
     exclusionMode: ExclusionMode.Ignore
-    focusable: root.contextMenuOpen
+    focusable: root.managerOpen || root.contextMenuOpen
     color: "transparent"
 
     property real hoverX: -1
@@ -26,6 +25,8 @@ PanelWindow {
     property real maxZoom: 1.45
     property real zoomRadius: 178
 
+    property bool managerOpen: false
+    property string searchText: ""
     property bool dockVisible: true
 
     property bool dragActive: false
@@ -53,15 +54,6 @@ PanelWindow {
     // Datos, procesos y acciones en DockService; aquí solo lo visual.
     // active: true fijo: el Dock siempre está presente y el sondeo
     // original no dependía de visibilidad ni de dockVisible.
-    // Compatibilidad: el antiguo gestor Inicio·Aplicaciones ahora
-    // es el lanzador estilo Kickoff (Essentials); este IPC lo abre.
-    IpcHandler {
-        target: "dock-manager"
-        function open(): void { svc.toggleLauncher() }
-        function toggle(): void { svc.toggleLauncher() }
-        function close(): void { svc.toggleLauncher() }
-    }
-
     DockService {
         id: svc
         active: true
@@ -77,7 +69,7 @@ PanelWindow {
             if (!svc.autoHideEnabled) {
                 hideDockTimer.stop()
                 root.dockVisible = true
-            } else if (!dockHover.hovered) {
+            } else if (!root.managerOpen && !dockHover.hovered) {
                 hideDockTimer.restart()
             }
         }
@@ -102,8 +94,18 @@ PanelWindow {
         repeat: false
         running: false
         onTriggered: {
-            if (svc.autoHideEnabled && !root.contextMenuOpen && !dockHover.hovered)
+            if (svc.autoHideEnabled && !root.managerOpen && !root.contextMenuOpen && !dockHover.hovered)
                 root.dockVisible = false
+        }
+    }
+
+    onManagerOpenChanged: {
+        if (root.managerOpen) {
+            root.contextMenuOpen = false
+            hideDockTimer.stop()
+            root.dockVisible = true
+        } else if (svc.autoHideEnabled) {
+            hideDockTimer.restart()
         }
     }
 
@@ -174,7 +176,7 @@ PanelWindow {
     Rectangle {
         id: fullWindowMask
         anchors.fill: parent
-        visible: root.contextMenuOpen
+        visible: root.managerOpen || root.contextMenuOpen
         color: "transparent"
 
         MouseArea {
@@ -201,14 +203,17 @@ PanelWindow {
     }
 
     mask: Region {
-        item: root.contextMenuOpen
+        item: (root.managerOpen || root.contextMenuOpen)
             ? fullWindowMask
             : (root.dockVisible ? dockContainer : triggerZone)
     }
 
     // Banner discreto de estado o error de lanzamiento
     Rectangle {
-        // Avisos de Fijar/Quitar/Abrir sobre el dock.
+        // Visible también con el gestor abierto (z: 30, sobre el
+        // panel): si no, los avisos de Fijar/Abrir del gestor
+        // ("Fijada…", errores) nunca se veían y parecía que los
+        // botones no hacían nada (Fase 1).
         visible: root.toastMessage.length > 0
         z: 30
         anchors.horizontalCenter: dockContainer.horizontalCenter
@@ -347,8 +352,7 @@ PanelWindow {
                         color: "#458B96AC"
                     }
 
-                    // Acceso 1: Botón Inicio — abre el lanzador MINATO estilo
-                    // Kickoff; clic derecho abre el menú KDE (Kickoff).
+                    // Acceso 1: Botón Inicio (Estilo Gemini Live Studio + Catálogo universal / Kickoff)
                     Item {
                         id: inicioContainer
                         visible: dockItem.isInicioSlot
@@ -365,9 +369,9 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: 14
-                            color: inicioMa.containsMouse ? "#45161C30" : "#800F1424"
+                            color: root.managerOpen || inicioMa.containsMouse ? "#45161C30" : "#800F1424"
                             border.width: 1
-                            border.color: inicioMa.containsMouse ? "#66BF6BFF" : "#402E9BFF"
+                            border.color: root.managerOpen ? "#99BF6BFF" : (inicioMa.containsMouse ? "#66BF6BFF" : "#402E9BFF")
 
                             Behavior on color { ColorAnimation { duration: 130 } }
                             Behavior on border.color { ColorAnimation { duration: 130 } }
@@ -383,9 +387,9 @@ PanelWindow {
                                         width: 7
                                         height: 7
                                         radius: 2
-                                        color: "transparent"
+                                        color: root.managerOpen ? "#33BF6BFF" : "transparent"
                                         border.width: 1.5
-                                        border.color: "#C3CCDC"
+                                        border.color: root.managerOpen ? "#BF6BFF" : "#C3CCDC"
                                     }
                                 }
                             }
@@ -402,7 +406,7 @@ PanelWindow {
                                 if (mouse.button === Qt.RightButton)
                                     svc.toggleKickoff()
                                 else
-                                    svc.toggleLauncher()
+                                    root.managerOpen = !root.managerOpen
                             }
                         }
                     }
@@ -731,7 +735,7 @@ PanelWindow {
                 if (hovered) {
                     hideDockTimer.stop()
                 } else {
-                    if (svc.autoHideEnabled && !root.contextMenuOpen)
+                    if (svc.autoHideEnabled && !root.managerOpen && !root.contextMenuOpen)
                         hideDockTimer.restart()
                     root.hoverX = -1
                 }
@@ -863,6 +867,241 @@ PanelWindow {
                     onClicked: {
                         svc.removeApp(root.contextIndexNow())
                         root.contextMenuOpen = false
+                    }
+                }
+            }
+        }
+    }
+
+    // Gestor universal de aplicaciones (.desktop)
+    Rectangle {
+        id: appManagerPanel
+        visible: root.managerOpen
+        z: 20
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 10
+        width: Math.min(584, parent.width - 16)
+        height: Math.min(386, parent.height - 16)
+        radius: 20
+        color: "#F7090B14" // popup/tooltip opaco
+        border.width: 1
+        border.color: "#26FFFFFF"
+
+        Rectangle {
+            anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 18; rightMargin: 18 }
+            height: 1
+            color: "#2CFFFFFF"
+        }
+
+        Text { x: 22; y: 18; text: "Inicio · Aplicaciones"; color: "#F4F7FB"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
+        Text {
+            x: 22; y: 42
+            text: svc.catalog.length + " aplicaciones disponibles (.desktop)"
+            color: "#8B96AC"; font.pixelSize: Theme.fontCaption
+        }
+
+        Rectangle {
+            anchors.right: rescanBtn.left
+            anchors.top: parent.top
+            anchors.rightMargin: 8
+            anchors.topMargin: 18
+            width: 88; height: 30; radius: Theme.radiusSm
+            color: kickoffBtnMa.containsMouse ? "#32BF6BFF" : "#780F1424"
+            border.width: 1; border.color: kickoffBtnMa.containsMouse ? "#88BF6BFF" : "#4D2E9BFF"
+            Text { anchors.centerIn: parent; text: "Menú KDE"; color: "#C3CCDC"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
+            MouseArea {
+                id: kickoffBtnMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.managerOpen = false
+                    svc.toggleKickoff()
+                }
+            }
+        }
+
+        Rectangle {
+            id: rescanBtn
+            anchors.right: closeManagerBtn.left
+            anchors.top: parent.top
+            anchors.rightMargin: 8
+            anchors.topMargin: 18
+            width: 82; height: 30; radius: Theme.radiusSm
+            color: rescanMa.containsMouse ? "#28BF6BFF" : "#780F1424"
+            border.width: 1; border.color: rescanMa.containsMouse ? "#88BF6BFF" : "#4D2E9BFF"
+            Text { anchors.centerIn: parent; text: "Recargar"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.Medium }
+            MouseArea {
+                id: rescanMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    svc.rescanCatalog()
+                }
+            }
+        }
+
+        Rectangle {
+            id: closeManagerBtn
+            anchors.right: parent.right; anchors.top: parent.top
+            anchors.rightMargin: 18; anchors.topMargin: 18
+            width: 30; height: 30; radius: 15
+            color: closeMgrMa.containsMouse ? "#30FF4D7E" : "#18FFFFFF"
+            border.width: 1
+            border.color: closeMgrMa.containsMouse ? "#66FF4D7E" : "#452E9BFF"
+            Text { anchors.centerIn: parent; text: "×"; color: "#F4F7FB"; font.pixelSize: 17 }
+            MouseArea { id: closeMgrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.managerOpen = false }
+        }
+
+        Rectangle {
+            id: searchBox
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+            anchors.leftMargin: 18; anchors.rightMargin: 18; anchors.topMargin: 68
+            height: 36; radius: 11
+            color: "#880F1424"
+            border.width: 1
+            border.color: appSearchInput.activeFocus ? "#77BF6BFF" : "#452E9BFF"
+
+            TextInput {
+                id: appSearchInput
+                focus: root.managerOpen
+                anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                verticalAlignment: TextInput.AlignVCenter
+                color: "#F4F7FB"; font.pixelSize: Theme.fontBodySm
+                onTextChanged: root.searchText = text
+            }
+
+            Text {
+                anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                visible: appSearchInput.text.length === 0
+                text: "Buscar aplicación por nombre, categoría o comando..."; color: "#8B96AC"; font.pixelSize: Theme.fontBodySm
+            }
+        }
+
+        ListView {
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
+            anchors.leftMargin: 18; anchors.rightMargin: 18; anchors.topMargin: 114; anchors.bottomMargin: 16
+            clip: true; spacing: 5
+            model: svc.catalog.filter(function(app) {
+                let q = root.searchText.trim().toLowerCase()
+                if (!q) return true
+                let haystack = (
+                    String(app.name || "") + " " +
+                    String(app.genericName || "") + " " +
+                    String(app.desktopId || "") + " " +
+                    (Array.isArray(app.categories) ? app.categories.join(" ") : "")
+                ).toLowerCase()
+                return haystack.indexOf(q) !== -1
+            })
+
+            delegate: Rectangle {
+                width: ListView.view ? ListView.view.width : 0; height: 48
+                radius: 12
+                color: "#550F1424"
+                border.width: 1
+                border.color: "#302E9BFF"
+
+                property bool alreadyAdded: {
+                    const rev = svc.appsRevision
+                    return svc.apps.some(item => item.name === modelData.name || svc.appKey(item) === svc.appKey(modelData))
+                }
+                property int dockIndex: svc.apps.findIndex(item => item.name === modelData.name || svc.appKey(item) === svc.appKey(modelData))
+                property string catIconSrc: root.iconSource(modelData.icon)
+                property bool catIconBroken: catIconSrc.length === 0 || catIconImg.status === Image.Error
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 10
+
+                    Item {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 30; height: 30
+
+                        IconImage {
+                            id: catIconImg
+                            anchors.fill: parent
+                            visible: !catIconBroken
+                            source: catIconSrc
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: catIconBroken
+                            radius: 9
+                            color: "#0F1424"
+                            border.width: 1
+                            border.color: "#44BF6BFF"
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.name ? String(modelData.name).charAt(0).toUpperCase() : "?"
+                                color: "#F4F7FB"
+                                font.pixelSize: Theme.fontBody
+                                font.bold: true
+                            }
+                        }
+                    }
+
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(60, parent.width - 274)
+                        Text {
+                            width: parent.width
+                            text: modelData.name
+                            color: "#F4F7FB"; font.pixelSize: Theme.fontBodySm; font.weight: Font.Medium
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            visible: String(modelData.genericName || "").length > 0
+                            text: String(modelData.genericName || "")
+                            color: "#8B96AC"; font.pixelSize: Theme.fontCaption
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter; width: 64; height: 28; radius: 8
+                        color: "#22BF6BFF"
+                        border.width: 1; border.color: "#55BF6BFF"
+                        Text { anchors.centerIn: parent; text: "Abrir"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("[MINATO Dock] gestor: Abrir " + modelData.name); let entry = modelData; root.managerOpen = false; svc.launchAppEntry(entry) } }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter; width: 72; height: 28; radius: 8
+                        color: alreadyAdded ? "#24161C30" : "#1EBF6BFF"; opacity: alreadyAdded ? 0.65 : 1
+                        border.width: 1
+                        border.color: alreadyAdded ? "#4D2E9BFF" : "#55BF6BFF"
+                        Text { anchors.centerIn: parent; text: alreadyAdded ? "Fijada" : "Fijar"; color: alreadyAdded ? "#8B96AC" : "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
+                        MouseArea { anchors.fill: parent; enabled: !alreadyAdded; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("[MINATO Dock] gestor: Fijar " + modelData.name); svc.addApp(modelData) } }
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 68
+                        height: 28
+                        radius: 8
+                        color: "#1EFF4D7E"
+                        opacity: alreadyAdded ? 1 : 0.35
+                        border.width: 1
+                        border.color: "#44FF4D7E"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Quitar"
+                            color: "#FF4D7E"
+                            font.pixelSize: Theme.fontCaption
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: alreadyAdded
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: svc.removeApp(dockIndex)
+                        }
                     }
                 }
             }

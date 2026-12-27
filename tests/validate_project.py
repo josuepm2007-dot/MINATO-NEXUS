@@ -751,7 +751,6 @@ def check_service_layer_rules():
         "src/dashboard/MainDashboard.qml",
         "src/dashboard/SessionBar.qml",
         "src/dashboard/CalendarPanel.qml",
-        "src/dashboard/Essentials.qml",
     ]
     forbidden_in_view = [
         ("Process directo", re.compile(r"^\s*Process\s*\{", re.M)),
@@ -781,13 +780,10 @@ def check_service_layer_rules():
     expected_services = {
         "BarService.qml",
         "BluetoothService.qml",
-        "ClipboardService.qml",
         "DisplayService.qml",
         "DockService.qml",
         "MediaService.qml",
         "NetworkService.qml",
-        "LauncherService.qml",
-        "OsdService.qml",
         "SessionService.qml",
         "SettingsService.qml",
         "SystemService.qml",
@@ -796,58 +792,42 @@ def check_service_layer_rules():
     for missing in sorted(expected_services - found_services):
         errors.append(f"Capa de servicios (Fase 5): falta src/services/{missing}")
 
-    # Registro explícito de tipos: sin qmldir, Quickshell sintetiza el
-    # módulo escaneando la carpeta, y un servicio recién agregado puede
-    # no quedar registrado en el equipo del usuario (recarga en
-    # caliente durante un git pull / caché QML), rompiendo el arranque
-    # con «ClipboardService is not a type» (2026-12-27). El qmldir
-    # declara los tipos a mano y esta regla lo mantiene completo:
-    # todo *Service instanciado en una vista activa debe existir como
-    # archivo, estar registrado en el qmldir y la vista debe importar
-    # el directorio de servicios.
+    # Registro explícito de tipos: sin qmldir, un servicio nuevo puede no
+    # quedar registrado en el equipo del usuario (caché QML) y el shell no
+    # arranca («X is not a type»). Todo servicio debe estar registrado y
+    # el qmldir no puede declarar tipos que ya no existen.
     qmldir_path = services_dir / "qmldir"
-    registered_services = set()
     if not qmldir_path.is_file():
-        errors.append(
-            "Capa de servicios: falta src/services/qmldir; sin registro "
-            "explícito un servicio nuevo puede dar «is not a type» al arrancar"
-        )
+        errors.append("Capa de servicios: falta src/services/qmldir (registro de tipos)")
     else:
+        registered = set()
         for line in qmldir_path.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"^([A-Za-z]\w*)\s+\d+\.\d+\s+([A-Za-z]\w*\.qml)$", line.strip())
-            if m:
-                registered_services.add(m.group(1))
-                if m.group(2) != f"{m.group(1)}.qml":
+            parts = line.split()
+            if len(parts) >= 3 and parts[2].endswith(".qml"):
+                registered.add(parts[2])
+        for missing in sorted(found_services - registered):
+            errors.append(f"Capa de servicios: {missing} no está registrado en src/services/qmldir")
+        for extra in sorted(registered - found_services):
+            errors.append(f"Capa de servicios: qmldir registra {extra}, que ya no existe")
+
+    # Funciones retiradas a pedido de Josué (2026-12-27): notificaciones
+    # propias, OSD, historial del portapapeles y lanzador Kickoff/buscador
+    # universal. No deben reaparecer sin que él lo pida.
+    removed_names = [
+        "NotificationService", "OsdService", "ClipboardService",
+        "LauncherService", "osdEnabled", "clipboard-history", "Essentials",
+    ]
+    for base in ("src", "web", "scripts"):
+        for path in sorted((ROOT / base).rglob("*")):
+            if not path.is_file() or path.suffix not in {".qml", ".tsx", ".ts", ".py", ".sh"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for name in removed_names:
+                if name in text or name in path.name:
                     errors.append(
-                        f"Capa de servicios: qmldir registra {m.group(1)} "
-                        f"en {m.group(2)}; debe ser {m.group(1)}.qml"
+                        f"Función retirada: «{name}» reapareció en "
+                        f"{path.relative_to(ROOT)} (Josué pidió quitarla)"
                     )
-        found_stems = {name[:-4] for name in found_services}
-        for missing in sorted(found_stems - registered_services):
-            errors.append(
-                f"Capa de servicios: {missing} existe en src/services/ pero "
-                "no está registrado en src/services/qmldir («is not a type» al arrancar)"
-            )
-        for extra in sorted(registered_services - found_stems):
-            errors.append(
-                f"Capa de servicios: qmldir registra {extra} pero no existe "
-                f"src/services/{extra}.qml"
-            )
-    service_use = re.compile(r"^\s*([A-Za-z]\w*Service)\s*\{", re.M)
-    services_import = re.compile(r'import\s+(?:"\.\./services"|qs\.src\.services)(?=\s|$)')
-    for rel in active_views:
-        text = (ROOT / rel).read_text(encoding="utf-8")
-        used = set(service_use.findall(text))
-        if used and not services_import.search(text):
-            errors.append(
-                f"Capa de servicios: {rel} usa {', '.join(sorted(used))} "
-                'sin importar "../services"'
-            )
-        for name in sorted(used - registered_services):
-            errors.append(
-                f"Capa de servicios: {rel} instancia {name}, que no está "
-                "registrado en src/services/qmldir («is not a type» al arrancar)"
-            )
 
     forbidden_in_service = [
         ("componente visual", re.compile(r"^\s*(?:Rectangle|Text|MouseArea|Canvas|Image|IconImage)\s*\{", re.M)),
@@ -863,55 +843,6 @@ def check_service_layer_rules():
                     f"Capa de servicios (Fase 5): {label} en {rel}; "
                     "los servicios no pintan ni conocen la UI"
                 )
-
-
-def check_essentials_rules():
-    """Lanzador Kickoff + OSD opt-in; sin notificaciones de MINATO.
-
-    Josué pidió quitar las notificaciones propias: Plasma es el
-    único servidor. El OSD pelea con el de Plasma, así que nace
-    apagado tras su bandera; el lanzador se abre por IPC para el
-    atajo global de KWin y usa las categorías del catálogo.
-    """
-    if (ROOT / "src" / "services" / "NotificationService.qml").exists():
-        errors.append("Esenciales: no debe existir NotificationService (las notificaciones son de Plasma)")
-    for rel in ("src/dashboard/Essentials.qml", "src/dashboard/Bar.qml",
-                "src/modules/SettingsTab.qml", "src/services/SettingsService.qml"):
-        text = (ROOT / rel).read_text(encoding="utf-8")
-        if "notificationsEnabled" in text or "NotificationServer" in text:
-            errors.append(f"Esenciales: {rel} no debe referenciar notificaciones de MINATO")
-    osd = (ROOT / "src" / "services" / "OsdService.qml").read_text(encoding="utf-8")
-    if "osd-enabled" not in osd or "root.enabled" not in osd:
-        errors.append("Esenciales: OsdService debe depender de la bandera osd-enabled (apagado por defecto)")
-    ess = (ROOT / "src" / "dashboard" / "Essentials.qml").read_text(encoding="utf-8")
-    if "IpcHandler" not in ess or 'target: "launcher"' not in ess:
-        errors.append("Esenciales: el lanzador debe exponerse por IPC (target launcher)")
-    for token in ("Favoritos", "Todas las aplicaciones", "Lugares",
-                  "Preferencias del sistema", "Ventanas"):
-        if token not in ess:
-            errors.append(f"Lanzador Kickoff: Essentials debe incluir «{token}»")
-    dock_svc = (ROOT / "src" / "services" / "DockService.qml").read_text(encoding="utf-8")
-    if "categories" not in dock_svc or "categoryParts" not in dock_svc:
-        errors.append("Lanzador Kickoff: DockService debe conservar las categorías .desktop del catálogo")
-    launcher_svc = (ROOT / "src" / "services" / "LauncherService.qml").read_text(encoding="utf-8")
-    for token in ("userName", "places", "windows", "openSettingsModule", "focusWindow"):
-        if token not in launcher_svc:
-            errors.append(f"Lanzador Kickoff: LauncherService debe exponer {token}")
-    # Buscador universal: portapapeles opt-in y copia por stdin.
-    clip = (ROOT / "src" / "services" / "ClipboardService.qml").read_text(encoding="utf-8")
-    if "clipboard-history-enabled" not in clip or "root.enabled" not in clip:
-        errors.append("Buscador universal: ClipboardService debe depender de la bandera clipboard-history-enabled (apagado por defecto)")
-    if "wl-paste" not in clip or "--watch" not in clip:
-        errors.append("Buscador universal: la captura debe usar wl-paste --watch solo con el opt-in")
-    if "stdinEnabled: true" not in clip:
-        errors.append("Buscador universal: copiar una entrada debe ir por stdin, nunca por argv")
-    helper = ROOT / "scripts" / "system" / "clipboard-history.py"
-    if not helper.is_file():
-        errors.append("Buscador universal: falta scripts/system/clipboard-history.py")
-    else:
-        htext = helper.read_text(encoding="utf-8")
-        if "MAX_ENTRIES = 30" not in htext or "0o600" not in htext:
-            errors.append("Buscador universal: el historial debe caparse a 30 y guardarse 0600")
 
 
 def check_portability_rules():
@@ -1079,7 +1010,6 @@ def main():
     check_design_tokens_sync()
     check_architecture_rules()
     check_service_layer_rules()
-    check_essentials_rules()
     check_portability_rules()
     check_presentation_rules()
     check_release_rules()

@@ -25,8 +25,8 @@
 // con su toast visual, mismos textos.
 //
 // Queda en Dock lo visual/interacción: hover/zoom, arrastre
-// (dragActive/dragX...), menú contextual, toast visual y su
-// temporizador, hideDockTimer,
+// (dragActive/dragX...), menú contextual, gestor (managerOpen/
+// searchText), toast visual y su temporizador, hideDockTimer,
 // dockVisible (la bandera leída es de aquí; la visibilidad de la
 // ventana, del Dock), iconSource (presentación con Quickshell.iconPath)
 // y la geometría de slots. Mismos comandos, intervalos y textos que
@@ -119,21 +119,6 @@ Item {
         return parts.length > 0 ? parts : null
     }
 
-    // Categorías freedesktop del catálogo .desktop (para el
-    // lanzador estilo Kickoff); pueden venir como array JS o
-    // QVariantList desde un delegate, igual que command.
-    function categoryParts(rawCategories) {
-        if (!rawCategories || typeof rawCategories !== "object"
-                || typeof rawCategories.length !== "number")
-            return []
-        let parts = []
-        for (let i = 0; i < rawCategories.length; i++) {
-            let part = String(rawCategories[i] || "").trim()
-            if (part.length > 0) parts.push(part)
-        }
-        return parts
-    }
-
     function appKey(app) {
         if (!app) return ""
         let name = String(app.name || "").trim().toLowerCase()
@@ -153,8 +138,7 @@ Item {
             command: cmd,
             desktopId: String(raw.desktopId || "").trim() || binBase,
             wmClass: String(raw.wmClass || "").trim() || binBase,
-            genericName: String(raw.genericName || "").trim(),
-            categories: root.categoryParts(raw.categories)
+            genericName: String(raw.genericName || "").trim()
         }
     }
 
@@ -367,12 +351,6 @@ Item {
     // (botón Inicio con clic derecho y botón «Menú KDE» del gestor).
     function toggleKickoff() {
         Quickshell.execDetached(["/bin/bash", root.kickoffScript])
-    }
-
-    // Lanzador MINATO estilo Kickoff (vive en Essentials, instancia
-    // de Bar): se abre/cierra por IPC, como el atajo global.
-    function toggleLauncher() {
-        Quickshell.execDetached(["qs", "ipc", "call", "launcher", "toggle"])
     }
 
     // Antes era la guarda literal del botón «Recargar» del gestor.

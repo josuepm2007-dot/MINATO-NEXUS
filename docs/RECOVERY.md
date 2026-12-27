@@ -129,11 +129,19 @@ bash tests/validate.sh
 bash start-minato.sh --check
 ```
 
-## Notificaciones y OSD
+---
 
-Las notificaciones las muestra **Plasma**: MINATO no registra ningún
-servidor de notificaciones propio (la antigua bandera
-`~/.config/minato-nexus/notifications-enabled` ya no hace nada y
-puedes borrarla). Para el OSD: apaga «OSD de MINATO» en Ajustes y
-vuelve a activar el aviso en pantalla en *Preferencias del sistema →
-Notificaciones* si lo habías desactivado.
+## 6. Funciones retiradas (2026-12-27)
+
+A pedido de Josué se quitaron las notificaciones propias, el OSD de
+volumen/brillo, el historial del portapapeles y el lanzador estilo
+Kickoff/buscador universal. Las notificaciones y el OSD vuelven a ser
+los de Plasma, y las aplicaciones se abren/fijan/quitan desde el
+gestor «Inicio · Aplicaciones» del dock, como antes. El botón de
+búsqueda de la barra y el IPC del lanzador se eliminaron con él.
+
+Si en `~/.config/minato-nexus/` quedaron las banderas
+`notifications-enabled`, `osd-enabled` o `clipboard-history-enabled`,
+ya no hacen nada; puedes borrarlas. El historial guardado en
+`~/.cache/minato-nexus/clipboard-history.json` tampoco se usa ni se
+actualiza; bórralo si quieres eliminar esos textos.

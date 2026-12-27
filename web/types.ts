@@ -117,8 +117,6 @@ export interface SystemSettingsState {
   dockAutoHide: boolean;
   barAutoHide: boolean;
   panelPinned: boolean;
-  osdEnabled: boolean;
-  clipboardHistoryEnabled: boolean;
   wallpaper: string;
 }
 

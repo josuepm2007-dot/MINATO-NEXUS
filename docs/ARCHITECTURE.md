@@ -62,7 +62,7 @@ shell.qml
 
 | Componente / Script | Herramienta externa | Propósito |
 |---|---|---|
-| `BarService.qml` | `gdbus`, `qdbus6`, `monitor.sh`, `minato-action.sh` | Escritorios virtuales KWin, brillo OSD, telemetría y toggle de apps |
+| `BarService.qml` | `gdbus`, `qdbus6`, `monitor.sh`, `minato-action.sh` | Escritorios virtuales KWin, brillo (OSD de Plasma), telemetría y toggle de apps |
 | `DockService.qml` | `minato-action.sh`, `minato-kickoff-toggle.sh`, `plasmawindowed` | Toggle de apps y menú Kickoff de KDE |
 | `SessionService.qml` | `qdbus6`, `systemctl`, `loginctl` | Acciones de sesión (logout, reinicio, bloqueo) |
 | `SystemService.qml` | `nmcli`, `wpctl`, `brightnessctl`/`qdbus6`, `playerctl`, `curl`, `python3` | Estado integral del sistema, clima y carátulas |
@@ -152,10 +152,7 @@ barrera de la Bóveda) se queda en la vista; lo que el servicio necesita de
 | `SettingsService` | Energía, Hz, teclado, touchpad, cafeína, tema, wallpaper, banderas dock/panel, caché | `SettingsTab` |
 | `SessionService` | Acciones de sesión (logout/reinicio/bloqueo/suspender/apagar/cambiar usuario) y lectura de banderas al arrancar | `MainDashboard`, `SessionBar` |
 | `BarService` | Telemetría de barra (`monitor.sh` sin argumentos) y escritorios virtuales KWin | `Bar` |
-| `DockService` | Apps/catálogo (FileView Fase 4), procesos `dock-manager.py`, lanzar/toggle apps y Kickoff, bandera auto-ocultar | `Dock`, `Essentials` (lanzador) |
-| `LauncherService` | Usuario/avatar, lugares XDG, ventanas KWin (listar/enfocar), abrir lugar y módulo de Preferencias | `Essentials` (lanzador) |
-| `ClipboardService` | Historial del portapapeles con `wl-paste --watch` (solo con opt-in `clipboard-history-enabled`), copia por stdin | `Essentials` |
-| `OsdService` | Sondeo volumen/brillo y aviso de cambio (solo con opt-in `osd-enabled`) | `Essentials` |
+| `DockService` | Apps/catálogo (FileView Fase 4), procesos `dock-manager.py`, lanzar/toggle apps y Kickoff, bandera auto-ocultar | `Dock` |
 
 Duplicaciones conocidas que **no** se unificaron a ciegas (los comandos o
 guardas difieren entre consumidores; documentadas en la cabecera de cada

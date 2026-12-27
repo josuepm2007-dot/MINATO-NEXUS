@@ -303,7 +303,7 @@ export function SettingsTab({
             </div>
 
             {/* 3-Column Scrollable Wallpaper Grid (all 11 real MINATO wallpapers) */}
-            <div className="grid max-h-[46px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5">
+            <div className="grid max-h-[90px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5">
               {WALLPAPERS.map((wp) => {
                 const selected = settings.wallpaper === wp.file;
                 return (
@@ -428,76 +428,6 @@ export function SettingsTab({
                 <span
                   className={`absolute left-0 top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
                     settings.panelPinned ? "translate-x-[21px]" : "translate-x-[3px]"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* OSD de MINATO */}
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] font-bold text-[#F4F7FB]">
-                  OSD de MINATO
-                </div>
-                <div className="truncate text-[11px] text-[#9AA7BE]">
-                  Aviso al cambiar volumen/brillo
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={settings.osdEnabled}
-                onClick={() => {
-                  const next = !settings.osdEnabled;
-                  onUpdate({ osdEnabled: next });
-                  showHint(next ? "OSD de MINATO activado" : "OSD de MINATO desactivado");
-                }}
-                className={`relative h-[22px] w-[42px] shrink-0 rounded-full border transition-colors ${
-                  settings.osdEnabled
-                    ? "border-[#BF6BFF] bg-[#9333EA] neon-glow"
-                    : "border-white/15 bg-[#161C30]/43"
-                }`}
-              >
-                <span
-                  className={`absolute left-0 top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
-                    settings.osdEnabled ? "translate-x-[21px]" : "translate-x-[3px]"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Historial del portapapeles (opt-in, privacidad) */}
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] font-bold text-[#F4F7FB]">
-                  Historial del portapapeles
-                </div>
-                <div className="truncate text-[11px] text-[#9AA7BE]">
-                  Buscar textos copiados (solo local)
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={settings.clipboardHistoryEnabled}
-                onClick={() => {
-                  const next = !settings.clipboardHistoryEnabled;
-                  onUpdate({ clipboardHistoryEnabled: next });
-                  showHint(
-                    next
-                      ? "Historial del portapapeles activado (solo en este equipo)"
-                      : "Historial del portapapeles apagado"
-                  );
-                }}
-                className={`relative h-[22px] w-[42px] shrink-0 rounded-full border transition-colors ${
-                  settings.clipboardHistoryEnabled
-                    ? "border-[#BF6BFF] bg-[#9333EA] neon-glow"
-                    : "border-white/15 bg-[#161C30]/43"
-                }`}
-              >
-                <span
-                  className={`absolute left-0 top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
-                    settings.clipboardHistoryEnabled ? "translate-x-[21px]" : "translate-x-[3px]"
                   }`}
                 />
               </button>

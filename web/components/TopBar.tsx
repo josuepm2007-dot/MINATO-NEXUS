@@ -22,7 +22,6 @@ import {
   Music2,
   Package,
   PenTool,
-  Search,
   Settings,
   Smartphone,
   Smile,
@@ -47,7 +46,6 @@ interface TopBarProps {
   wifiSsid: string;
   batteryPct: number | null;
   batteryCharging: boolean;
-  onOpenLauncher: () => void;
 }
 
 export function AppGlyph({
@@ -66,7 +64,7 @@ export function AppGlyph({
   if (key.includes("konsole") || key.includes("terminal") || key.includes("xterm")) {
     return <Terminal className={className} />;
   }
-  if (key.includes("vscode") || key.includes("code") || key.includes("kdevelop")) return <Code2 className={className} />;
+  if (key.includes("vscode") || key.includes("code")) return <Code2 className={className} />;
   if (key.includes("dolphin")) return <FolderOpen className={className} />;
   if (key.includes("kate") || key.includes("kwrite")) return <FileEdit className={className} />;
   if (key.includes("systemsettings") || key.includes("preferences-system") || key.includes("kvantum") || key.includes("driver")) {
@@ -83,9 +81,9 @@ export function AppGlyph({
     return <Image className={className} />;
   }
   if (key.includes("haruna")) return <Video className={className} />;
-  if (key.includes("inkscape") || key.includes("krita")) return <PenTool className={className} />;
+  if (key.includes("inkscape")) return <PenTool className={className} />;
   if (key.includes("spectacle")) return <Camera className={className} />;
-  if (key.includes("kcalc") || key.includes("kalgebra") || key.includes("cantor")) return <Calculator className={className} />;
+  if (key.includes("kcalc")) return <Calculator className={className} />;
   if (key.includes("kdeconnect")) return <Smartphone className={className} />;
   if (key.includes("libreoffice") || key.includes("okular")) return <FileText className={className} />;
   if (key.includes("thunderbird")) return <Mail className={className} />;
@@ -115,7 +113,6 @@ export function TopBar({
   wifiSsid,
   batteryPct,
   batteryCharging,
-  onOpenLauncher,
 }: TopBarProps) {
   const [clock, setClock] = useState(() => new Date());
   const [barHovered, setBarHovered] = useState(false);
@@ -269,17 +266,6 @@ export function TopBar({
         </div>
 
         <span className="hidden sm:block h-3.5 w-px bg-[#9AA7BE]/35" aria-hidden="true" />
-
-        <button
-          type="button"
-          onClick={onOpenLauncher}
-          aria-label="Buscar aplicaciones (Ctrl+Espacio)"
-          title="Buscar aplicaciones (Ctrl+Espacio)"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-white/12 bg-[#161C30]/40 text-[#C3CCDC] transition hover:border-[#00E5FF]/60 hover:text-[#00E5FF]"
-        >
-          <Search className="h-4 w-4" />
-        </button>
-
 
         <time className="font-mono-tabular whitespace-nowrap text-[13px] font-semibold text-[#F4F7FB]">
           {formattedDate} · <span className="neon-text-electric">{formattedTime}</span>
