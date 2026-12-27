@@ -17,8 +17,8 @@
 // (appLauncher, repairRunner --ensure, catalogRescanRunner --scan,
 // runningPoller, prefsPoller), FileView de apps/catálogo con las rutas
 // de usuario de la Fase 4 intactas, parseo y acciones (launchAppEntry
-// con minato-action.sh, toggleKickoff, rescanCatalog, add/remove/move/
-// previewMoveApp y saveApps, que escribe vía appsFile.setText). El
+// con minato-action.sh, toggleKickoff, rescanCatalog, add/remove/move
+// y saveApps, que escribe vía appsFile.setText). El
 // ListModel del Dock vive aquí (dockModel) porque syncDockModel lo
 // reconstruye desde los datos; el Dock solo lo pinta. Los avisos que
 // antes pintaba showToast salen por toastRequested y el Dock los pinta
@@ -149,17 +149,25 @@ Item {
         appsFile.setText(JSON.stringify(root.apps, null, 2) + "\n")
     }
 
+    // Firma de los slots ya pintados. El sondeo de apps abiertas corre
+    // cada 2,5 s; reconstruir el modelo (clear+append) recreaba todos
+    // los delegados del Dock en cada sondeo, rompiendo hover, clics y
+    // arrastre a mitad de gesto (bug visto en Plasma real, Fase 1).
+    // Solo se reconstruye si la lista de slots cambió de verdad; el
+    // estado "abierta" se actualiza por binding sin tocar el modelo.
+    property string dockModelSignature: ""
+
     function syncDockModel() {
-        dockModelInternal.clear()
+        let slots = []
 
         // Acceso rápido 1: Inicio (Lanzador universal / Menú KDE) + separador sutil
-        dockModelInternal.append({
+        slots.push({
             slotType: "inicio",
             appName: "Inicio",
             pinned: false,
             appKeyStr: "__inicio__"
         })
-        dockModelInternal.append({
+        slots.push({
             slotType: "divider",
             appName: "",
             pinned: false,
@@ -168,7 +176,7 @@ Item {
 
         // Aplicaciones fijadas (incluyendo Música, Terminal, Código, Archivos, Configuración, Navegador + personalizadas)
         for (let i = 0; i < root.apps.length; i++) {
-            dockModelInternal.append({
+            slots.push({
                 slotType: "app",
                 appName: String(root.apps[i].name),
                 pinned: true,
@@ -178,7 +186,7 @@ Item {
 
         // Aplicaciones abiertas no fijadas tras separador discreto
         if (root.unpinnedRunningApps.length > 0) {
-            dockModelInternal.append({
+            slots.push({
                 slotType: "divider",
                 appName: "",
                 pinned: false,
@@ -186,7 +194,7 @@ Item {
             })
             for (let j = 0; j < root.unpinnedRunningApps.length; j++) {
                 let uApp = root.unpinnedRunningApps[j]
-                dockModelInternal.append({
+                slots.push({
                     slotType: "app",
                     appName: String(uApp.name),
                     pinned: false,
@@ -194,6 +202,15 @@ Item {
                 })
             }
         }
+
+        let signature = slots.map(s => s.slotType + "|" + s.appKeyStr + "|" + s.pinned).join("\n")
+        if (signature === root.dockModelSignature && dockModelInternal.count === slots.length)
+            return
+        root.dockModelSignature = signature
+
+        dockModelInternal.clear()
+        for (let k = 0; k < slots.length; k++)
+            dockModelInternal.append(slots[k])
     }
 
     function resolveAppForRow(row) {
@@ -206,21 +223,9 @@ Item {
         return uIdx >= 0 ? root.unpinnedRunningApps[uIdx] : null
     }
 
-    function previewMoveApp(from, to) {
-        if (from < 0 || to < 0 ||
-            from >= root.apps.length || to >= root.apps.length ||
-            from === to)
-            return
-
-        let list = root.apps.slice()
-        let moved = list.splice(from, 1)[0]
-        list.splice(to, 0, moved)
-
-        root.apps = list
-        root.appsRevision++
-        root.syncDockModel()
-    }
-
+    // El reordenamiento por arrastre se aplica una sola vez al soltar
+    // (moveApp): mover en vivo reconstruía el modelo y destruía el
+    // delegado que estaba recibiendo el gesto.
     function moveApp(from, to) {
         let list = root.apps.slice()
         if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to)

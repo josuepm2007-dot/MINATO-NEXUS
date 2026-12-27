@@ -243,7 +243,13 @@ PanelWindow {
             RowLayout {
                 id: headerBar
                 Layout.fillWidth: true
+                // OJO: un Layout dentro de otro Layout trae fillHeight: true
+                // por defecto en Qt; sin este false la cabecera se estiraba
+                // a todo el alto del panel y aplastaba el contenido a ~10px
+                // (bug visto en Plasma real, Fase 1).
+                Layout.fillHeight: false
                 Layout.preferredHeight: root.compactMode ? 38 : 42
+                Layout.maximumHeight: root.compactMode ? 38 : 42
                 spacing: Theme.spaceSm
 
                 Rectangle {

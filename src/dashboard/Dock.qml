@@ -8,7 +8,10 @@ PanelWindow {
     id: root
 
     implicitWidth: Math.max(580, dockContainer.width + 48)
-    implicitHeight: root.managerOpen ? 506 : (root.contextMenuOpen ? 236 : 132)
+    // Con el menú contextual abierto la ventana debe caber el menú
+    // (~190px) encima del Dock (104px): con 236 el menú quedaba
+    // recortado por arriba y no se podía usar (Fase 1).
+    implicitHeight: root.managerOpen ? 506 : (root.contextMenuOpen ? 330 : 132)
 
     anchors { left: true; bottom: true }
     margins { left: Math.max(0, Math.round(((screen && screen.width > 0 ? screen.width : 1280) - implicitWidth) / 2)); bottom: 0 }
@@ -28,6 +31,8 @@ PanelWindow {
 
     property bool dragActive: false
     property bool dragMoved: false
+    property int dragFromIndex: -1
+    property int dragTargetIndex: -1
     property string draggedAppName: ""
     property string draggedIcon: ""
     property real dragX: 0
@@ -149,9 +154,19 @@ PanelWindow {
             }
         }
 
-        let currentIndex = svc.apps.findIndex(item => item.name === root.draggedAppName)
-        if (currentIndex >= 0 && bestIndex >= 0 && currentIndex !== bestIndex)
-            svc.previewMoveApp(currentIndex, bestIndex)
+        // Solo se marca el destino (indicador visual); el orden se
+        // aplica y persiste una vez al soltar, sin reconstruir el
+        // modelo a mitad del gesto.
+        root.dragTargetIndex = bestIndex
+    }
+
+    // Índice actual de la app del menú contextual (puede cambiar si
+    // el orden cambia con el menú abierto).
+    function contextIndexNow() {
+        if (!root.contextApp)
+            return -1
+        let key = svc.appKey(root.contextApp)
+        return svc.apps.findIndex(item => svc.appKey(item) === key)
     }
 
     Rectangle {
@@ -542,7 +557,9 @@ PanelWindow {
                             if (!root.dragActive) {
                                 let dx = mouse.x - pressX
                                 let dy = mouse.y - pressY
-                                if (dx * dx + dy * dy < 100)
+                                // Umbral corto (6px): arrastrar debe
+                                // responder fácil, sin pelear con el clic.
+                                if (dx * dx + dy * dy < 36)
                                     return
 
                                 let app = dockItem.appObj
@@ -551,6 +568,8 @@ PanelWindow {
 
                                 root.draggedAppName = app.name
                                 root.draggedIcon = app.icon
+                                root.dragFromIndex = dockItem.pinnedIndex
+                                root.dragTargetIndex = dockItem.pinnedIndex
                                 root.dragActive = true
                                 root.dragMoved = true
                                 root.contextMenuOpen = false
@@ -567,18 +586,28 @@ PanelWindow {
                         onReleased: function(mouse) {
                             if (mouse.button === Qt.RightButton)
                                 return
-                            if (root.dragActive)
-                                svc.saveApps()
+                            if (root.dragActive) {
+                                // Aplicar y persistir el nuevo orden una
+                                // sola vez, donde marca el indicador.
+                                if (root.dragFromIndex >= 0 && root.dragTargetIndex >= 0
+                                        && root.dragFromIndex !== root.dragTargetIndex)
+                                    svc.moveApp(root.dragFromIndex, root.dragTargetIndex)
+                                // El clic que sigue al soltar no debe
+                                // abrir la app; se limpia tras ese clic.
+                                Qt.callLater(function() { root.dragMoved = false })
+                            }
                             root.dragActive = false
+                            root.dragFromIndex = -1
+                            root.dragTargetIndex = -1
                             root.draggedAppName = ""
                             root.draggedIcon = ""
                         }
 
                         onCanceled: {
-                            if (root.dragActive)
-                                svc.saveApps()
                             root.dragActive = false
                             root.dragMoved = false
+                            root.dragFromIndex = -1
+                            root.dragTargetIndex = -1
                             root.draggedAppName = ""
                             root.draggedIcon = ""
                         }
@@ -597,6 +626,32 @@ PanelWindow {
                     }
                 }
             }
+        }
+
+        // Indicador de destino del arrastre: línea neón en el borde del
+        // slot donde caerá la app al soltar.
+        Rectangle {
+            id: dropIndicator
+            z: 900
+            visible: root.dragActive && root.dragTargetIndex >= 0
+                && root.dragTargetIndex !== root.dragFromIndex
+            width: 3
+            height: 52
+            radius: 1.5
+            color: Theme.accentElectric
+            anchors.bottom: dockRow.bottom
+            anchors.bottomMargin: 14
+            x: {
+                if (root.dragTargetIndex < 0)
+                    return 0
+                // +2: slots de Inicio y separador antes de las fijadas.
+                let slotIndex = root.dragTargetIndex + 2
+                let edge = root.slotXAt(slotIndex)
+                if (root.dragTargetIndex > root.dragFromIndex)
+                    edge += root.slotWidthForType("app")
+                return dockRow.x + edge - width / 2
+            }
+            Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
 
         Item {
@@ -722,7 +777,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        svc.moveApp(root.contextAppIndex, root.contextAppIndex - 1)
+                        let idx = root.contextIndexNow(); if (idx > 0) svc.moveApp(idx, idx - 1)
                         root.contextMenuOpen = false
                     }
                 }
@@ -738,7 +793,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        svc.moveApp(root.contextAppIndex, root.contextAppIndex + 1)
+                        let idx = root.contextIndexNow(); if (idx >= 0 && idx < svc.apps.length - 1) svc.moveApp(idx, idx + 1)
                         root.contextMenuOpen = false
                     }
                 }
@@ -770,7 +825,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        svc.removeApp(root.contextAppIndex)
+                        svc.removeApp(root.contextIndexNow())
                         root.contextMenuOpen = false
                     }
                 }

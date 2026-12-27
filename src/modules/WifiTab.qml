@@ -666,7 +666,9 @@ Item {
                         // Card Header Row
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             Layout.preferredHeight: 30
+                            Layout.maximumHeight: 30
                             spacing: 6
 
                             Rectangle {
@@ -751,7 +753,9 @@ Item {
                         RowLayout {
                             visible: root.viewMode === "networks" && !root.pwdPromptOpen && !root.hiddenOpen
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             Layout.preferredHeight: 24
+                            Layout.maximumHeight: 24
                             spacing: 5
                             Repeater {
                                 model: [

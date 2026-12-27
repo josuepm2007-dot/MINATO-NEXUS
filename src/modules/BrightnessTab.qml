@@ -73,7 +73,9 @@ Item {
             // 1. Top Bar: Monitor Selector (left) + Quick Presets (right)
             RowLayout {
                 Layout.fillWidth: true
+                Layout.fillHeight: false
                 Layout.preferredHeight: 38
+                Layout.maximumHeight: 38
                 implicitHeight: 38
                 spacing: 10
 
