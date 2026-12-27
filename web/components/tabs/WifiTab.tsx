@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { TAB_BACKGROUNDS, makeQrMatrix } from "../../data/minatoData";
+import ModuleBackground from "../ModuleBackground";
 import { WifiNetwork } from "../../types";
 
 // Barrera extra de la Bóveda (espejo de WifiTab.qml): contraseña y QR solo
@@ -205,20 +206,12 @@ export function WifiTab({
 
   return (
     <div className="relative h-full overflow-hidden rounded-[16px]">
-      <img
-        src={TAB_BACKGROUNDS.wifi}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 module-bg-veil"
-      />
+      {/* Fondo general del módulo (estilo en tokens.json) */}
+      <ModuleBackground image={TAB_BACKGROUNDS.wifi} />
 
       <div className="relative z-10 flex h-full flex-col gap-2.5 overflow-y-auto p-1.5 lg:flex-row lg:overflow-hidden">
         {/* LEFT COLUMN (244px): Wi-Fi Switch + Circular Emblem + Active SSID + Telemetry */}
-        <aside className="flex w-full shrink-0 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:w-[244px]">
+        <aside className="flex w-full shrink-0 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:w-[244px]">
           <div className="flex flex-col gap-3">
             {/* Top Switch Box */}
             <div className="flex h-[38px] items-center justify-between rounded-[10px] border border-[#2E9BFF]/38 bg-[#161C30]/32 px-2.5">
@@ -388,7 +381,7 @@ export function WifiTab({
         {/* RIGHT COLUMN: Networks/QR Vault + Opciones Avanzadas */}
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           {/* Top Card */}
-          <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             {/* Header Row */}
             <div className="flex flex-wrap items-center gap-1.5">
               <div className="grid h-[30px] w-[196px] grid-cols-2 rounded-[10px] border border-white/10 bg-[#090B14]/43 p-0.5">
@@ -791,7 +784,7 @@ export function WifiTab({
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <div className="flex h-[30px] min-w-0 flex-1 items-center rounded-[7px] border border-white/15 bg-[#0F1424]/35 backdrop-blur-xl px-2 text-[11px] text-white">
+                        <div className="flex h-[30px] min-w-0 flex-1 items-center rounded-[7px] border border-white/15 bg-[#0F1424]/98 backdrop-blur-xl px-2 text-[11px] text-white">
                           <span className="truncate">
                             {vaultPassword
                               ? revealSavedPwd
@@ -972,7 +965,7 @@ export function WifiTab({
           </section>
 
           {/* Tarjeta inferior: opciones avanzadas */}
-          <section className="flex flex-col gap-1.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex flex-col gap-1.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-white">
               <Settings2 className="h-3.5 w-3.5 text-[#2E9BFF]" />
               <span>Opciones Avanzadas</span>

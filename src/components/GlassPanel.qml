@@ -5,7 +5,8 @@ Rectangle {
     id: root
 
     // Borde fino azul neón por defecto (rol secundario del trío);
-    // las tarjetas van al cristal del tema (~35 % de opacidad).
+    // las tarjetas van OPACAS (glassCardOpacity 0.98): el fondo
+    // del módulo no se ve a través de ellas.
     property color borderAccent: Theme.accentBlue
     property real surfaceOpacity: Theme.glassCardOpacity
     property real borderOpacity: 0.38
@@ -19,11 +20,11 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0.0
-            color: Qt.rgba(0.086, 0.110, 0.188, Math.min(0.95, root.surfaceOpacity + 0.02))
+            color: Qt.rgba(0.086, 0.110, 0.188, Math.min(1.0, root.surfaceOpacity + 0.02))
         }
         GradientStop {
             position: 1.0
-            color: Qt.rgba(0.059, 0.078, 0.141, Math.min(0.97, root.surfaceOpacity + 0.05))
+            color: Qt.rgba(0.059, 0.078, 0.141, Math.min(1.0, root.surfaceOpacity + 0.05))
         }
     }
     border.width: borderWidth

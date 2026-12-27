@@ -149,7 +149,7 @@ PanelWindow {
 
         height: 42
         radius: 14
-        color: "#73090B14"
+        color: "#F7090B14" // opaca: glassBarOpacity 0.97
         Behavior on anchors.topMargin {
             NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
         }

@@ -81,7 +81,7 @@ export function ControlCenter({
     <div className="fixed inset-x-0 top-[56px] z-30 mx-auto w-[min(936px,calc(100vw-1.5rem))] px-0">
       <section
         aria-label="Centro de Control MINATO"
-        className="relative flex h-[min(620px,calc(100vh-146px))] flex-col gap-3 overflow-hidden rounded-[var(--radius-lg)] border border-[#2E9BFF]/42 bg-[#090B14]/48 p-3 backdrop-blur-2xl neon-glow-soft glass-text"
+        className="relative flex h-[min(620px,calc(100vh-146px))] flex-col gap-3 overflow-hidden rounded-[var(--radius-lg)] border border-[#2E9BFF]/42 bg-[#090B14]/98 p-3 backdrop-blur-2xl neon-glow-soft glass-text"
       >
         {/* Resplandor ambiental superior en acento */}
         <span

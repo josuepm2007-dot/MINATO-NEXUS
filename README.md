@@ -1,6 +1,6 @@
 # MINATO-NEXUS
 
-Shell de escritorio personal para **KDE Plasma 6 (Wayland)**, construido con **Quickshell (Qt 6 / QML)**: barra superior, dock y un Centro de Control de seis pestañas (Inicio, Música, Wi-Fi, Bluetooth, Brillo y Ajustes) conectado a herramientas reales del sistema (`nmcli`, `bluetoothctl`, `playerctl`, `wpctl`, …), con estética de cristal semitransparente y trío neón morado / azul / azul eléctrico. Ningún script usa `sudo`: todo corre a nivel de usuario.
+Shell de escritorio personal para **KDE Plasma 6 (Wayland)**, construido con **Quickshell (Qt 6 / QML)**: barra superior, dock y un Centro de Control de seis pestañas (Inicio, Música, Wi-Fi, Bluetooth, Brillo y Ajustes) conectado a herramientas reales del sistema (`nmcli`, `bluetoothctl`, `playerctl`, `wpctl`, …), con cajas opacas de borde neón y trío neón morado / azul / azul eléctrico. Ningún script usa `sudo`: todo corre a nivel de usuario.
 
 El producto real es el shell QML de `src/` + `scripts/`. La carpeta `web/` es la **demo web oficial** (React + Vite) del mismo diseño: sirve como vitrina y banco de pruebas visual, no se conecta al sistema y no sustituye al shell.
 

@@ -18,11 +18,12 @@
     --accent-border: rgba(191, 107, 255, 0.50);
     --neon-blue-border: rgba(46, 155, 255, 0.40);
     --neon-electric-border: rgba(0, 229, 255, 0.50);
-    --glass-card-opacity: 0.35;
-    --glass-panel-opacity: 0.48;
-    --glass-bar-opacity: 0.45;
-    --glass-dock-opacity: 0.48;
-    --module-bg-opacity: 0.40;
+    --glass-card-opacity: 0.98;
+    --glass-panel-opacity: 0.98;
+    --glass-bar-opacity: 0.97;
+    --glass-dock-opacity: 0.97;
+    --module-bg-opacity: 0.28;
+    --module-bg-style: gradient;
     --bg-deep: #090B14;
     --bg-surface: #0F1424;
     --bg-elevated: #161C30;
@@ -171,14 +172,31 @@ input[type="range"].kelvin-range::-moz-range-thumb {
   border: 2px solid rgba(0, 229, 255, 0.85);
   box-shadow: 0 0 10px rgba(0, 229, 255, 0.65);
 }
-/* Imagen de fondo de módulo: la ruta se cambia en TAB_BACKGROUNDS
-   (web/data/minatoData.ts); la intensidad, en --module-bg-opacity. */
+/* Fondo general de módulos (MODULE_BG_STYLE, desde tokens.json):
+   gradient = obsidiana + resplandor neón en esquinas (por defecto);
+   pattern = puntos neón tenues; image = imagen atenuada por módulo.
+   Las cajas van OPACAS: el fondo solo se ve entre cajas. */
+.module-bg-gradient {
+  background:
+    radial-gradient(ellipse 75% 90% at 0% 0%, rgba(191, 107, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse 75% 90% at 100% 100%, rgba(0, 229, 255, 0.11), transparent 60%),
+    radial-gradient(ellipse 55% 70% at 100% 0%, rgba(46, 155, 255, 0.07), transparent 60%),
+    linear-gradient(to bottom, #0C1020, var(--bg-deep) 55%, #0A0E1C);
+}
+.module-bg-pattern {
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(rgba(191, 107, 255, 0.14) 1.3px, transparent 1.4px),
+    radial-gradient(rgba(0, 229, 255, 0.11) 1.3px, transparent 1.4px);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+/* Imagen de fondo de módulo (solo estilo image): la ruta se cambia en
+   TAB_BACKGROUNDS; la intensidad, en --module-bg-opacity. */
 .module-bg-img {
   opacity: var(--module-bg-opacity);
 }
-/* Velo oscuro sobre la imagen de módulo para mantener la legibilidad
-   del texto sobre las cajas de cristal (un punto más fuerte abajo,
-   donde las tarjetas ahora son más transparentes). */
+/* Velo oscuro sobre la imagen de módulo (solo estilo image). */
 .module-bg-veil {
   background: linear-gradient(
     to bottom,

@@ -142,7 +142,7 @@ export function TopBar({
     <header
       onMouseEnter={() => setBarHovered(true)}
       onMouseLeave={() => setBarHovered(false)}
-      className={`relative z-40 mx-4 mt-2 flex h-[42px] items-center justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/40 bg-[#090B14]/45 px-4 backdrop-blur-xl neon-glow-soft glass-text transition-transform duration-200 ${barHidden ? "-translate-y-[54px]" : "translate-y-0"}`}
+      className={`relative z-40 mx-4 mt-2 flex h-[42px] items-center justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/40 bg-[#090B14]/97 px-4 backdrop-blur-xl neon-glow-soft glass-text transition-transform duration-200 ${barHidden ? "-translate-y-[54px]" : "translate-y-0"}`}
     >
       {/* Reflejo especular superior discreto */}
       <span

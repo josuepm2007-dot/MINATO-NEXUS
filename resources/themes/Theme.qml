@@ -8,7 +8,7 @@ import QtQuick
 // La validación (tests/validate.sh) falla si esto se desincroniza.
 // Ver docs/SYNC.md.
 // ============================================================
-// Sistema de diseño MINATO: TRÍO neón sobre cristal semitransparente.
+// Sistema de diseño MINATO: TRÍO neón sobre cajas OPACAS.
 // Reparto: morado (accent) = principal; azul eléctrico (accentElectric)
 // = datos vivos; azul neón (accentBlue) = secundario/informativo.
 // Gradientes morado -> azul eléctrico; glow = borde halo neón.
@@ -32,11 +32,11 @@ QtObject {
     readonly property color accentBlueGlow: "#662E9BFF"
     readonly property color accentElectricGlow: "#8000E5FF"
 
-    // ---------- Cristal semitransparente ----------
-    readonly property real glassCardOpacity: 0.35
-    readonly property real glassPanelOpacity: 0.48
-    readonly property real glassBarOpacity: 0.45
-    readonly property real glassDockOpacity: 0.48
+    // ---------- Cajas opacas (la imagen no se ve a través) ----------
+    readonly property real glassCardOpacity: 0.98
+    readonly property real glassPanelOpacity: 0.98
+    readonly property real glassBarOpacity: 0.97
+    readonly property real glassDockOpacity: 0.97
 
     // ---------- Imagen de fondo por módulo ----------
     // PUNTO ÚNICO en design/tokens.json (moduleBackgrounds): cada
@@ -48,8 +48,13 @@ QtObject {
     readonly property url bgWifi: Qt.resolvedUrl("../images/wifi.png")
     readonly property url bgBluetooth: Qt.resolvedUrl("../images/blutu.png")
     readonly property url bgSettings: Qt.resolvedUrl("../images/ajustes.png")
-    // Intensidad de la imagen de módulo (0 = invisible, 1 = plena).
-    readonly property real moduleBgOpacity: 0.40
+    // Intensidad de la imagen de módulo (solo estilo 'image').
+    readonly property real moduleBgOpacity: 0.28
+    // Fondo general de módulos: 'gradient' (obsidiana + resplandor
+    // neón, por defecto) | 'image' (imagen atenuada por módulo) |
+    // 'pattern' (puntos neón tenues). Se cambia en tokens.json
+    // (moduleBackgroundStyle.style) y se regenera.
+    readonly property string moduleBgStyle: "gradient"
 
     // ---------- Neutros ----------
     readonly property color bgDeep: "#090B14"

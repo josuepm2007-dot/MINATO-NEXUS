@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { TAB_BACKGROUNDS, WALLPAPERS } from "../../data/minatoData";
+import ModuleBackground from "../ModuleBackground";
 import { SystemSettingsState } from "../../types";
 
 interface SettingsTabProps {
@@ -43,22 +44,14 @@ export function SettingsTab({
 
   return (
     <div className="relative h-full overflow-hidden rounded-[16px]">
-      <img
-        src={TAB_BACKGROUNDS.settings}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 module-bg-veil"
-      />
+      {/* Fondo general del módulo (estilo en tokens.json) */}
+      <ModuleBackground image={TAB_BACKGROUNDS.settings} />
 
       <div className="relative z-10 grid h-full grid-cols-1 gap-2.5 overflow-y-auto p-1.5 lg:grid-cols-2 lg:overflow-hidden">
         {/* LEFT COLUMN: Energía y pantalla + Hardware */}
         <div className="flex flex-col gap-2">
           {/* Card 1: Energía y pantalla */}
-          <section className="flex flex-col gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex flex-col gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <BatteryCharging className="h-4 w-4 text-[#2E9BFF]" />
@@ -142,7 +135,7 @@ export function SettingsTab({
           </section>
 
           {/* Card 2: Hardware */}
-          <section className="flex flex-1 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex flex-1 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Keyboard className="h-4 w-4 text-[#2E9BFF]" />
@@ -285,7 +278,7 @@ export function SettingsTab({
         {/* RIGHT COLUMN: Personalización MINATO + Mantenimiento Kubuntu */}
         <div className="flex flex-col gap-2">
           {/* Card 3: Personalización MINATO */}
-          <section className="flex min-h-0 flex-1 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex min-h-0 flex-1 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#C3CCDC]" />
@@ -446,7 +439,7 @@ export function SettingsTab({
           </section>
 
           {/* Card 4: Mantenimiento Kubuntu */}
-          <section className="flex flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <HardDrive className="h-4 w-4 text-[#2E9BFF]" />

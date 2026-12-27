@@ -12,6 +12,10 @@ import {
 // Imagen de fondo de cada módulo: la ruta vive en design/tokens.json
 // (moduleBackgrounds); el archivo es el mismo que usa QML porque Vite
 // sirve resources/ como publicDir. Intensidad: --module-bg-opacity.
+// MODULE_BG_STYLE: fondo general de módulos ('gradient' por defecto,
+// 'image' imagen atenuada, 'pattern' puntos neón); se cambia en
+// design/tokens.json (moduleBackgroundStyle.style) y se regenera.
+export const MODULE_BG_STYLE: "gradient" | "image" | "pattern" = "gradient";
 // Regenerar: python3 scripts/dev/generate-tokens.py (ver docs/SYNC.md).
 export const TAB_BACKGROUNDS = {
   overview: `${import.meta.env.BASE_URL}images/fondo.jpg`,

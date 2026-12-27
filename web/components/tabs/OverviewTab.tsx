@@ -26,6 +26,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { FALLBACK_WEATHER, TAB_BACKGROUNDS } from "../../data/minatoData";
+import ModuleBackground from "../ModuleBackground";
 import { DisplayState, TrackItem, WeatherState } from "../../types";
 
 interface OverviewTabProps {
@@ -251,23 +252,15 @@ export function OverviewTab({
   return (
     <div className="relative h-full overflow-hidden rounded-[16px]">
       {/* Fondo ambiental sutil + velo obsidiana */}
-      <img
-        src={TAB_BACKGROUNDS.overview}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 module-bg-veil"
-      />
+      {/* Fondo general del módulo (estilo en tokens.json) */}
+      <ModuleBackground image={TAB_BACKGROUNDS.overview} />
 
       {/* Inicio en 3 columnas: reloj/sistema · clima/calendario · música/controles */}
       <div className="relative z-10 grid h-full grid-cols-1 gap-3 overflow-y-auto p-2 lg:grid-cols-3 lg:overflow-hidden">
         {/* ================= COLUMNA 1: Reloj + Volumen/Brillo + Sistema + Batería ================= */}
         <div className="flex flex-col gap-3 min-h-0">
           {/* Card 1: reloj digital 24 h + fecha + captura */}
-          <div className="relative flex flex-1 min-h-[112px] flex-col items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-4 text-center">
+          <div className="relative flex flex-1 min-h-[112px] flex-col items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-4 text-center">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
             <button
@@ -295,7 +288,7 @@ export function OverviewTab({
           </div>
 
           {/* Card 2: Volumen & Brillo */}
-          <div className="relative space-y-3 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-3.5">
+          <div className="relative space-y-3 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-3.5">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
             <div>
@@ -356,7 +349,7 @@ export function OverviewTab({
           </div>
 
           {/* Card 3: Radial Gauges CPU, RAM, Temp */}
-          <div className="relative overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-3.5">
+          <div className="relative overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-3.5">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
             <div className="mb-2 text-[11px] font-bold tracking-[0.14em] text-[#2E9BFF]">SISTEMA</div>
             <div className="grid grid-cols-3 gap-2">
@@ -367,7 +360,7 @@ export function OverviewTab({
           </div>
 
           {/* Card 4: Batería */}
-          <div className="relative overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-3.5">
+          <div className="relative overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-3.5">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
             <div className="flex items-center justify-between text-[13px]">
               <span className="flex items-center gap-1.5 font-bold text-[#F4F7FB]">
@@ -404,7 +397,7 @@ export function OverviewTab({
         {/* ================= COLUMNA 2: Clima de ejemplo + Almacenamiento + Calendario ================= */}
         <div className="flex flex-col gap-3 min-h-0">
           {/* Card 5: Clima de ejemplo + Pronóstico 3 días */}
-          <div className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-4">
+          <div className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-4">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
             <button
@@ -450,7 +443,7 @@ export function OverviewTab({
             type="button"
             onClick={onLaunchDolphin}
             title="Abrir en Archivos"
-            className="relative w-full overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-3.5 text-left transition-colors hover:border-[#BF6BFF]/40"
+            className="relative w-full overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-3.5 text-left transition-colors hover:border-[#BF6BFF]/40"
           >
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
             <div className="flex items-center justify-between text-[13px]">
@@ -472,7 +465,7 @@ export function OverviewTab({
           </button>
 
           {/* Card 7: Calendario Mensual Interactivo */}
-          <div className="relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-3">
+          <div className="relative flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-3">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
             <div className="flex items-center justify-between">
               <button
@@ -532,7 +525,7 @@ export function OverviewTab({
         {/* ================= COLUMNA 3: Reproductor Compacto + 4 Tiles Rápidos ================= */}
         <div className="flex flex-col gap-3 min-h-0">
           {/* Card 8: Reproductor musical compacto */}
-          <div className="relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-4">
+          <div className="relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-4 py-4">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
             <div className="flex items-center gap-2.5">
@@ -612,7 +605,7 @@ export function OverviewTab({
           </div>
 
           {/* Card 9: Controles rápidos Wi-Fi, Bluetooth, Modo avión y No molestar */}
-          <div className="relative flex flex-1 min-h-[212px] flex-col justify-between gap-2 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3">
+          <div className="relative flex flex-1 min-h-[212px] flex-col justify-between gap-2 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
             {[

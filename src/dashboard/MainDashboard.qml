@@ -167,7 +167,7 @@ PanelWindow {
         anchors.fill: parent
         anchors.margins: 6
         radius: Theme.radiusLg
-        color: "#7A090B14"
+        color: "#FA090B14" // opaco: glassPanelOpacity 0.98
         border.width: 1
         border.color: Theme.accentGlow
 

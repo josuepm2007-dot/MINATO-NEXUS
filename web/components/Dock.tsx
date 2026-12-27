@@ -151,7 +151,7 @@ export function Dock({
         className="group relative flex flex-col items-center"
       >
         {/* Tooltip */}
-        <span className="pointer-events-none absolute -top-9 z-20 whitespace-nowrap rounded-[var(--radius-sm)] border border-[#BF6BFF]/55 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+        <span className="pointer-events-none absolute -top-9 z-20 whitespace-nowrap rounded-[var(--radius-sm)] border border-[#BF6BFF]/55 bg-[#090B14]/97 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100">
           {app.name}
           {isRunning ? " · Abierta" : ""}
         </span>
@@ -221,7 +221,7 @@ export function Dock({
     >
       {/* Toast above Dock */}
       {toast && (
-        <div className="mb-2 rounded-[var(--radius-sm)] border border-[#BF6BFF]/45 bg-[#090B14]/54 px-3.5 py-1.5 text-[12px] font-medium text-[#C3CCDC] shadow-lg backdrop-blur-xl">
+        <div className="mb-2 rounded-[var(--radius-sm)] border border-[#BF6BFF]/45 bg-[#090B14]/97 px-3.5 py-1.5 text-[12px] font-medium text-[#C3CCDC] shadow-lg backdrop-blur-xl">
           {toast}
         </div>
       )}
@@ -231,7 +231,7 @@ export function Dock({
         <div
           onClick={(e) => e.stopPropagation()}
           style={{ left: `${contextMenu.leftPx}px` }}
-          className="pointer-events-auto fixed bottom-[88px] z-50 w-[220px] overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/46 bg-[#090B14]/78 p-2 shadow-2xl backdrop-blur-2xl"
+          className="pointer-events-auto fixed bottom-[88px] z-50 w-[220px] overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/46 bg-[#090B14]/97 p-2 shadow-2xl backdrop-blur-2xl"
         >
           <span
             aria-hidden="true"
@@ -335,7 +335,7 @@ export function Dock({
           const rect = rowRef.current.getBoundingClientRect();
           setPointerX(e.clientX - rect.left);
         }}
-        className={`pointer-events-auto relative flex items-end gap-2.5 rounded-[var(--radius-lg)] border border-[#2E9BFF]/44 bg-[#090B14]/48 px-3.5 pt-2.5 pb-2.5 backdrop-blur-2xl neon-glow-soft glass-text transition-all duration-200 ${
+        className={`pointer-events-auto relative flex items-end gap-2.5 rounded-[var(--radius-lg)] border border-[#2E9BFF]/44 bg-[#090B14]/97 px-3.5 pt-2.5 pb-2.5 backdrop-blur-2xl neon-glow-soft glass-text transition-all duration-200 ${
           autoHide && !hoveredDock && !drawerOpen && !contextMenu
             ? "translate-y-12 opacity-20"
             : "translate-y-0 opacity-100"
@@ -354,7 +354,7 @@ export function Dock({
 
         {/* Botón Inicio: catálogo de aplicaciones */}
         <div className="group relative flex flex-col items-center">
-          <span className="pointer-events-none absolute -top-9 z-20 whitespace-nowrap rounded-[var(--radius-sm)] border border-[#BF6BFF]/55 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+          <span className="pointer-events-none absolute -top-9 z-20 whitespace-nowrap rounded-[var(--radius-sm)] border border-[#BF6BFF]/55 bg-[#090B14]/97 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100">
             Inicio · {allApps.length} apps
           </span>
           <button

@@ -222,7 +222,7 @@ PanelWindow {
         width: Math.min(460, parent.width - 24, toastText.implicitWidth + 26)
         height: 28
         radius: Theme.radiusSm
-        color: root.toastIsError ? "#EE090B14" : "#99090B14"
+        color: "#F7090B14" // toast opaco
         border.width: 1
         border.color: root.toastIsError ? "#FF4D7E" : "#66BF6BFF"
 
@@ -261,7 +261,7 @@ PanelWindow {
             width: parent.width
             height: 68
             radius: 20
-            color: "#7A090B14"
+            color: "#F7090B14" // opaco: glassDockOpacity 0.97
             border.width: 1
             border.color: "#80BF6BFF"
 
@@ -418,7 +418,7 @@ PanelWindow {
                         width: inicioTipText.implicitWidth + 20
                         height: 25
                         radius: 9
-                        color: "#D9090B14"
+                        color: "#F7090B14" // popup/tooltip opaco
                         border.width: 1
                         border.color: "#55BF6BFF"
                         Behavior on opacity { NumberAnimation { duration: 140 } }
@@ -515,7 +515,7 @@ PanelWindow {
                         width: tooltipText.implicitWidth + 20
                         height: 25
                         radius: 9
-                        color: "#D9090B14"
+                        color: "#F7090B14" // popup/tooltip opaco
                         border.width: 1
                         border.color: "#55BF6BFF"
                         Behavior on opacity { NumberAnimation { duration: 140 } }
@@ -757,7 +757,7 @@ PanelWindow {
         width: 204
         height: ctxCol.implicitHeight + 16
         radius: Theme.radiusMd
-        color: "#D9090B14"
+        color: "#F7090B14" // popup/tooltip opaco
         border.width: 1
         border.color: "#26FFFFFF"
 
@@ -883,7 +883,7 @@ PanelWindow {
         width: Math.min(584, parent.width - 16)
         height: Math.min(386, parent.height - 16)
         radius: 20
-        color: "#D9090B14"
+        color: "#F7090B14" // popup/tooltip opaco
         border.width: 1
         border.color: "#26FFFFFF"
 

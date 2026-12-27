@@ -1,5 +1,6 @@
 import { Clock, Monitor, Moon, RotateCcw, Sun } from "lucide-react";
 import { TAB_BACKGROUNDS } from "../../data/minatoData";
+import ModuleBackground from "../ModuleBackground";
 import { DisplayState } from "../../types";
 
 interface BrightnessTabProps {
@@ -43,21 +44,13 @@ export function BrightnessTab({
 
   return (
     <div className="relative h-full overflow-hidden rounded-[16px]">
-      <img
-        src={TAB_BACKGROUNDS.brightness}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 module-bg-veil"
-      />
+      {/* Fondo general del módulo (estilo en tokens.json) */}
+      <ModuleBackground image={TAB_BACKGROUNDS.brightness} />
 
       <div className="relative z-10 flex h-full flex-col gap-2.5 overflow-y-auto p-1.5 lg:overflow-hidden">
         {/* 1. Top Bar: Monitor Target Selector (Left) + Presets (Right) */}
         <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-          <div className="grid grid-cols-3 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/35 backdrop-blur-xl p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/98 backdrop-blur-xl p-1">
             {(
               [
                 { id: "edp", label: "Panel integrado" },
@@ -80,7 +73,7 @@ export function BrightnessTab({
             ))}
           </div>
 
-          <div className="grid grid-cols-4 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/35 backdrop-blur-xl p-1">
+          <div className="grid grid-cols-4 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/98 backdrop-blur-xl p-1">
             {(
               [
                 { id: "study", label: "Estudio" },
@@ -118,7 +111,7 @@ export function BrightnessTab({
           {/* Left Column */}
           <div className="flex flex-col gap-2.5">
             {/* Arc Gauge Card */}
-            <div className="relative flex flex-1 flex-col justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3.5">
+            <div className="relative flex flex-1 flex-col justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3.5">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
 
               <div className="flex items-center justify-between gap-3">
@@ -218,7 +211,7 @@ export function BrightnessTab({
             </div>
 
             {/* Bottom-Left Compact Card: Atenuación & Contraste */}
-            <div className="relative grid grid-cols-2 gap-3.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-2.5">
+            <div className="relative grid grid-cols-2 gap-3.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3.5 py-2.5">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div>
                 <div className="mb-1 flex justify-between text-[11px] font-bold">
@@ -256,7 +249,7 @@ export function BrightnessTab({
           {/* Right Column: Modo Descanso + Luz Nocturna + Temperatura de Color */}
           <div className="flex flex-col gap-2.5">
             {/* Card 1: Modo descanso */}
-            <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-3">
+            <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3.5 py-3">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div className="min-w-0">
                 <div className="text-[13px] font-bold text-white">Modo descanso</div>
@@ -285,7 +278,7 @@ export function BrightnessTab({
             </div>
 
             {/* Card 2: Luz nocturna + Horario automático */}
-            <div className="relative space-y-2 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-3">
+            <div className="relative space-y-2 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3.5 py-3">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -345,7 +338,7 @@ export function BrightnessTab({
             </div>
 
             {/* Card 3: Temperatura de color continuous spectrum */}
-            <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-3">
+            <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3.5 py-3">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-bold text-white">Temperatura de color</span>
@@ -384,7 +377,7 @@ export function BrightnessTab({
         </div>
 
         {/* 3. Bottom Summary & Reset Bar */}
-        <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3.5 py-2">
+        <div className="relative flex items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3.5 py-2">
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
           <div className="flex min-w-0 items-center gap-2.5">
             <Monitor className="h-4 w-4 shrink-0 text-[#2E9BFF]" />

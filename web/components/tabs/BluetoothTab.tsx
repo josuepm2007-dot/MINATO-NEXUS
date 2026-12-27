@@ -15,6 +15,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { TAB_BACKGROUNDS } from "../../data/minatoData";
+import ModuleBackground from "../ModuleBackground";
 import { BluetoothDevice } from "../../types";
 
 interface BluetoothTabProps {
@@ -97,20 +98,12 @@ export function BluetoothTab({
 
   return (
     <div className="relative h-full overflow-hidden rounded-[16px]">
-      <img
-        src={TAB_BACKGROUNDS.bluetooth}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 module-bg-veil"
-      />
+      {/* Fondo general del módulo (estilo en tokens.json) */}
+      <ModuleBackground image={TAB_BACKGROUNDS.bluetooth} />
 
       <div className="relative z-10 flex h-full flex-col gap-2.5 overflow-y-auto p-1.5 lg:flex-row lg:overflow-hidden">
         {/* LEFT PANEL (274px): Power Ring + Discoverable + Active Primary + Actions */}
-        <aside className="flex w-full shrink-0 flex-col justify-between gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:w-[274px]">
+        <aside className="flex w-full shrink-0 flex-col justify-between gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] lg:w-[274px]">
           {/* Power Ring + Status Header */}
           <div className="flex flex-col items-center gap-1.5">
             <button
@@ -273,7 +266,7 @@ export function BluetoothTab({
         {/* RIGHT COLUMN: Dispositivos emparejados + Disponibles */}
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           {/* Top Card: Dispositivos emparejados */}
-          <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex min-h-0 flex-1 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center gap-2">
               <Link2 className="h-4 w-4 text-[#2E9BFF]" />
               <span className="text-[13px] font-bold text-[#F4F7FB]">
@@ -452,7 +445,7 @@ export function BluetoothTab({
           </section>
 
           {/* Bottom Card: Disponibles */}
-          <section className="flex h-[176px] shrink-0 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+          <section className="flex h-[176px] shrink-0 flex-col gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center gap-2">
               <Wifi className="h-3.5 w-3.5 text-[#2E9BFF]" />
               <span className="text-[13px] font-bold text-[#F4F7FB]">Disponibles</span>

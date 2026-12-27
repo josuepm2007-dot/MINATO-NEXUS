@@ -79,21 +79,11 @@ Item {
         color: "transparent"
         border.width: 0
 
-        // Fondo sutil integrado detrás del vidrio obsidiana
-        Image {
+        // Fondo general del módulo (estilo en tokens.json:
+        // gradient por defecto; ver ModuleBackground.qml).
+        ModuleBackground {
             anchors.fill: parent
-            source: Theme.bgMusic
-            fillMode: Image.PreserveAspectCrop
-            opacity: Theme.moduleBgOpacity
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#73090B14" }
-                GradientStop { position: 0.55; color: "#80090B14" }
-                GradientStop { position: 1.0; color: "#99090B14" }
-            }
+            imageSource: Theme.bgMusic
         }
 
         ColumnLayout {

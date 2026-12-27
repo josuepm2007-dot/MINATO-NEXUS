@@ -23,8 +23,11 @@ design/tokens.json                  ← EDITA SOLO ESTO
 ```
 
 En `design/tokens.json` viven: el trío neón y sus derivados (suaves,
-bordes, halo), neutros, estados, opacidades de cristal, imagen de fondo por
-módulo, tipografía, espaciado, radios y medidas de shell. Los archivos
+bordes, halo), neutros, estados, opacidades de las cajas (OPACAS,
+0.97-0.98: el fondo no se ve a través de ellas), estilo de fondo general
+de módulos (`moduleBackgroundStyle`: `gradient` por defecto, `image`
+atenuada o `pattern` de puntos) e imagen por módulo, tipografía,
+espaciado, radios y medidas de shell. Los archivos
 generados llevan cabecera «GENERADO desde design/tokens.json — NO EDITAR A
 MANO» (o marcadores `BEGIN/END GENERATED TOKENS`).
 
@@ -48,9 +51,9 @@ trío desde `tokens.json`, ya no hay hex duplicados en la validación.
 |---|---|---|
 | `--text-muted` web `#9AA7BE` vs QML `#8B96AC` | `webOverrides` en tokens.json | Legibilidad sobre cristal con backdrop-blur en web |
 | Glow web `rgba(...,0.65)` box-shadow vs QML borde halo alfa `#80` | `webOverrides` + CSS manual bajo el bloque generado | Misma intención, distinta técnica por plataforma |
-| Blur, sombras neón, velo de módulo, sliders Kelvin | `web/index.css` fuera del bloque generado | Solo existe en web; en QML el cristal es alfa + borde |
+| Blur, sombras neón, velo de módulo, sliders Kelvin | `web/index.css` fuera del bloque generado | Solo existe en web; en QML la caja opaca es alfa 0.97-0.98 + borde |
 | Gradiente Kelvin cálido→frío | Componentes de Brillo (ambas mitades) | Representa temperatura, no es decoración |
-| Popups del Dock QML al 85 % de opacidad | `src/dashboard/Dock.qml` | Legibilidad sobre el escritorio; el resto del cristal es token |
+| Popups/tooltips del Dock QML al 97 % de opacidad | `src/dashboard/Dock.qml` | Coherentes con las cajas opacas (token glassDockOpacity) |
 | Literales de color dentro de componentes | `src/**/*.qml`, `web/components/**` | Deuda conocida: aún hay hex/rgba del trío escritos en componentes. No añadas nuevos: usa `Theme.*` en QML y variables CSS en web. Migrarlos es trabajo futuro acotado |
 
 ## Qué se espeja y qué no

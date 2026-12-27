@@ -129,23 +129,11 @@ Item {
         color: "transparent"
         border.width: 0
 
-        // Fondo gráfico sutil estilo MINATO Tahoe (integrado detrás del vidrio esmerilado)
-        Image {
+        // Fondo general del módulo (estilo en tokens.json:
+        // gradient por defecto; ver ModuleBackground.qml).
+        ModuleBackground {
             anchors.fill: parent
-            source: Theme.bgOverview
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            opacity: Theme.moduleBgOpacity
-        }
-
-        // Velo obsidiana profundo para jerarquía visual limpia
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#73090B14" }
-                GradientStop { position: 0.55; color: "#80090B14" }
-                GradientStop { position: 1.0; color: "#99090B14" }
-            }
+            imageSource: Theme.bgOverview
         }
 
         RowLayout {

@@ -348,7 +348,7 @@ Proceso en ejecución · Escritorio {currentWorkspace} de 5
           aria-label={win.name}
           className="fixed flex h-[320px] w-[min(470px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border border-[#2E9BFF]/42 bg-[#090B14]/54 backdrop-blur-2xl shadow-2xl"
         >
-          <div className="relative flex h-10 items-center justify-between border-b border-[#2E9BFF]/32 bg-[#0F1424]/35 backdrop-blur-xl px-3.5">
+          <div className="relative flex h-10 items-center justify-between border-b border-[#2E9BFF]/32 bg-[#0F1424]/98 backdrop-blur-xl px-3.5">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]"

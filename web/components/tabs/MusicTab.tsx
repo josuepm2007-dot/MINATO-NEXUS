@@ -12,6 +12,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { EQ_BAND_LABELS, EQ_PRESETS, TAB_BACKGROUNDS } from "../../data/minatoData";
+import ModuleBackground from "../ModuleBackground";
 import {
   AudioSinkMode,
   AudioSourceMode,
@@ -112,20 +113,12 @@ export function MusicTab({
 
   return (
     <div className="relative h-full overflow-hidden rounded-[16px]">
-      <img
-        src={TAB_BACKGROUNDS.music}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover module-bg-img"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 module-bg-veil"
-      />
+      {/* Fondo general del módulo (estilo en tokens.json) */}
+      <ModuleBackground image={TAB_BACKGROUNDS.music} />
 
       <div className="relative z-10 flex h-full flex-col gap-2.5 overflow-y-auto p-1.5 lg:overflow-hidden">
         {/* 1. Compact Top Control Strip (Fuente | Barras/Onda | Sleep Timer) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/98 backdrop-blur-xl px-3 py-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[11px] font-bold tracking-[0.1em] text-[#2E9BFF]">FUENTE</span>
             {(
@@ -265,7 +258,7 @@ export function MusicTab({
           </div>
 
           {/* Column B (Center): Track Metadata + 28-Bar/Wave Visualizer + Seek + 5 Transport Controls */}
-          <div className="flex flex-col justify-between gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3.5 lg:col-span-5">
+          <div className="flex flex-col justify-between gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3.5 lg:col-span-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className={`flex items-center gap-1.5 text-[11px] font-bold ${isPlaying ? "text-[#00E5FF]" : "text-[#BF6BFF]"}`}>
@@ -288,7 +281,7 @@ export function MusicTab({
             </div>
 
             {/* Visualizer Container */}
-            <div className="flex h-14 items-end justify-center gap-1 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-2">
+            <div className="flex h-14 items-end justify-center gap-1 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3 py-2">
               {visualizerMode === "bars" ? (
                 Array.from({ length: 24 }).map((_, i) => {
                   const amp = isPlaying
@@ -414,7 +407,7 @@ export function MusicTab({
           </div>
 
           {/* Column C (Right): 3 Sub-Tabs Lista | Letras | EQ */}
-          <div className="relative flex min-h-[210px] flex-col gap-2 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 lg:col-span-4">
+          <div className="relative flex min-h-[210px] flex-col gap-2 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl p-3 lg:col-span-4">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
 
             <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-[#2E9BFF]/32 bg-[#090B14]/43 p-0.5">
@@ -573,7 +566,7 @@ export function MusicTab({
         {/* 3. Bottom Row: 3 Balanced Compact Cards (Dual Mixer | Playback Modes | Audio Output) */}
         <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
           {/* Card 1: Dual Mixer (System + App Volume) */}
-          <div className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-2 lg:col-span-5">
+          <div className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3 py-2 lg:col-span-5">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
             <div className="flex items-center justify-between text-[11px]">
               <span className="flex items-center gap-1.5 font-bold text-white">
@@ -621,7 +614,7 @@ export function MusicTab({
           </div>
 
           {/* Card 2: Playback Modes */}
-          <div className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-2 lg:col-span-4">
+          <div className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3 py-2 lg:col-span-4">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-bold text-white">Modo de reproducción</span>
@@ -667,7 +660,7 @@ export function MusicTab({
           </div>
 
           {/* Card 3: Audio Output Sink */}
-          <div className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-3 py-2 lg:col-span-3">
+          <div className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/98 backdrop-blur-xl px-3 py-2 lg:col-span-3">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.14]" />
             <div className="flex items-center justify-between text-[11px]">
               <span className="flex items-center gap-1.5 truncate font-bold text-white">
