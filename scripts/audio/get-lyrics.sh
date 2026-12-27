@@ -10,7 +10,7 @@ fi
 TITLE_ENC=$(python3 -c "import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1]))" "$TITLE")
 ARTIST_ENC=$(python3 -c "import urllib.parse, sys; print(urllib.parse.quote(sys.argv[1]))" "$ARTIST")
 
-RESPONSE=$(curl -s "https://lrclib.net/api/get?artist_name=${ARTIST_ENC}&track_name=${TITLE_ENC}")
+RESPONSE=$(curl -s --connect-timeout 3 --max-time 6 "https://lrclib.net/api/get?artist_name=${ARTIST_ENC}&track_name=${TITLE_ENC}")
 
 echo "$RESPONSE" | python3 -c "
 import sys, json

@@ -249,6 +249,10 @@ def check_required_files():
         "design/tokens.json",
         "scripts/dev/generate-tokens.py",
         "docs/SYNC.md",
+        "docs/CREDITS.md",
+        "docs/PRIVACY.md",
+        "CONTRIBUTING.md",
+        ".github/workflows/ci.yml",
         "scripts/system/install-autostart.sh",
         "scripts/system/uninstall-autostart.sh",
         "scripts/system/minato-shell.service",
@@ -849,6 +853,41 @@ def check_portability_rules():
                 errors.append(f"Bóveda Wi-Fi: falta barrera de confirmación ('{token}') en {rel}")
 
 
+def check_presentation_rules():
+    """Fase 6: CI presente, docs de créditos/privacidad, README sin enlaces
+    rotos a archivos del repo y timeouts en toda llamada externa."""
+    ci = ROOT / ".github" / "workflows" / "ci.yml"
+    if ci.exists():
+        ci_text = ci.read_text(encoding="utf-8")
+        for token in ("tests/validate.sh", "npm ci", "npm run lint", "npm run build"):
+            if token not in ci_text:
+                errors.append(f"Presentación: el CI debe correr '{token}'")
+
+    # Enlaces e imágenes locales del README deben existir en el repo
+    # (las capturas de docs/assets/ existen en local; su subida a GitHub
+    # es manual porque el snapshot solo lleva texto).
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for target in re.findall(r"!?\[[^\]]*\]\(([^)\s]+)\)", readme):
+        if target.startswith(("http://", "https://", "#", "mailto:")):
+            continue
+        if not (ROOT / target.split("#")[0]).exists():
+            errors.append(f"Presentación: enlace roto en README.md -> {target}")
+
+    # Timeouts: ningún curl sin --max-time ni urlopen sin timeout=.
+    for path in sorted((ROOT / "scripts").rglob("*.sh")):
+        for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"\bcurl\s+-", line) and "--max-time" not in line:
+                errors.append(
+                    f"Privacidad/timeouts: curl sin --max-time en {path.relative_to(ROOT)}:{idx}"
+                )
+    for path in sorted((ROOT / "src").rglob("*.qml")):
+        for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "urlopen(" in line and "timeout=" not in line:
+                errors.append(
+                    f"Privacidad/timeouts: urlopen sin timeout en {path.relative_to(ROOT)}:{idx}"
+                )
+
+
 def main():
     check_required_files()
     check_forbidden_artifacts()
@@ -863,6 +902,7 @@ def main():
     check_architecture_rules()
     check_service_layer_rules()
     check_portability_rules()
+    check_presentation_rules()
 
     if errors:
         print("FALLO EN VALIDACIÓN MINATO:")

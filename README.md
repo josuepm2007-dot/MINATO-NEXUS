@@ -1,33 +1,66 @@
-# MINATO Desktop / MINATO Shell
+# MINATO-NEXUS
 
-Entorno de escritorio modular construido con **Quickshell (Qt 6 / QML)** para **KDE Plasma 6 (Wayland)**, unificado en una sola arquitectura limpia tras consolidar las implementaciones previas (`Minato.2.0` como base principal + utilidades de autoarranque de `Minato.1.0`).
+Shell de escritorio personal para **KDE Plasma 6 (Wayland)**, construido con **Quickshell (Qt 6 / QML)**: barra superior, dock y un Centro de Control de seis pestañas (Inicio, Música, Wi-Fi, Bluetooth, Brillo y Ajustes) conectado a herramientas reales del sistema (`nmcli`, `bluetoothctl`, `playerctl`, `wpctl`, …), con estética de cristal semitransparente y trío neón morado / azul / azul eléctrico. Ningún script usa `sudo`: todo corre a nivel de usuario.
 
 El producto real es el shell QML de `src/` + `scripts/`. La carpeta `web/` es la **demo web oficial** (React + Vite) del mismo diseño: sirve como vitrina y banco de pruebas visual, no se conecta al sistema y no sustituye al shell.
 
+![Escritorio de MINATO-NEXUS: barra superior, dock inferior y fondo](docs/assets/escritorio.png)
+
+> Las capturas de esta página son de la **demo web oficial**, que refleja el diseño aprobado del shell; no son capturas del shell QML corriendo en Plasma. Las capturas reales llegarán con la validación en un Kubuntu con Plasma 6 (Fase 1 del plan).
+
+| Centro de Control — Inicio | Centro de Control — Música |
+|---|---|
+| ![Pestaña Inicio del Centro de Control](docs/assets/centro-control-inicio.png) | ![Pestaña Música del Centro de Control](docs/assets/centro-control-musica.png) |
+
+![Pestaña Wi-Fi del Centro de Control](docs/assets/centro-control-wifi.png)
+
+## Estado del proyecto
+
+Desarrollo por fases, con plan y registro en [`docs/PLAN-MEJORAS.md`](docs/PLAN-MEJORAS.md):
+
+- ✅ **Fase 0** — Arquitectura segura (secretos Wi-Fi fuera de argv, instalador con respaldo).
+- ⏳ **Fase 1** — Validación en un Kubuntu real con Plasma 6 (**pendiente**: el shell consolidado aún no se ha probado de principio a fin en una sesión Plasma real).
+- ✅ **Fase 2** — Pulido visual: trío neón, cristal semitransparente, fondo por módulo.
+- ✅ **Fase 3** — Una sola fuente de verdad del diseño (`design/tokens.json` genera QML y CSS).
+- ✅ **Fase 4** — Portabilidad: configuración de usuario fuera del repo, chequeo de dependencias, Bóveda Wi-Fi con confirmación.
+- ✅ **Fase 5** — Capa de servicios QML: las vistas presentan, los servicios hablan con el sistema.
+- ✅ **Fase 6** — Calidad y presentación: CI en GitHub, capturas, créditos y privacidad declarada.
+- ⏳ **Fase 7** — Producto mostrable (versión etiquetada y demo publicada).
+
 ---
 
-## Arquitectura del proyecto
+## Arquitectura en cinco líneas
+
+1. **Vistas que solo presentan**: barra, dock y las seis pestañas (`src/dashboard/`, `src/modules/`) no ejecutan comandos del sistema.
+2. **Servicios que hablan con el sistema** (`src/services/`, Fase 5): un servicio por dominio (sistema, medios, red, Bluetooth, pantalla, ajustes, dock, barra, sesión) concentra procesos, parseo y estado.
+3. **Scripts puente** (`scripts/`): Bash/Python por dominio, argumentos simples y secretos solo por stdin.
+4. **Diseño con una sola fuente de verdad** (`design/tokens.json`, Fase 3): de ahí se generan el tema QML y el CSS de la demo; la validación falla si se desincronizan.
+5. **Demo web oficial** (`web/`): vitrina sincronizada del mismo diseño, con datos de ejemplo; no es una segunda implementación libre (ver [`docs/SYNC.md`](docs/SYNC.md)).
 
 ```text
-MINATO/
+MINATO-NEXUS/
 ├── shell.qml                 # Punto de entrada principal (ShellRoot: Bar + Dock)
 ├── start-minato.sh           # Lanzador seguro con espera Wayland/D-Bus y limpieza de duplicados
-├── README.md
-├── LICENSE
+├── README.md / LICENSE / CONTRIBUTING.md
+├── .github/workflows/ci.yml  # CI: validación del proyecto + typecheck/build de la demo
+├── design/
+│   └── tokens.json           # Fuente única del diseño (trío neón, cristal, tipografía, fondos)
 ├── src/
 │   ├── components/           # Componentes UI reutilizables (GlassPanel, BtDeviceIcon)
 │   ├── dashboard/            # Ventanas principales (Bar, Dock, MainDashboard, CalendarPanel, SessionBar, IndependentPanel)
-│   ├── modules/              # Pestañas del Control Center (OverviewTab, MusicTab, BrightnessTab, WifiTab, BluetoothTab, SettingsTab, HomeTab)
-│   └── widgets/              # Widgets modulares independientes (Calendar, MediaPlayer, Network, SystemMonitor, Volume)
+│   ├── modules/              # Pestañas del Centro de Control (OverviewTab, MusicTab, BrightnessTab, WifiTab, BluetoothTab, SettingsTab, HomeTab)
+│   ├── services/             # Capa de servicios (Fase 5): 9 servicios sin UI que hablan con el sistema
+│   └── widgets/              # Widgets modulares independientes (inactivos hoy, inventario Fase 3)
 ├── scripts/
-│   ├── system/               # monitor.sh, stop-minato.sh, install/uninstall-autostart.sh, plantilla .service
+│   ├── system/               # monitor.sh, user-config.py, check-dependencies.sh, install/uninstall-autostart.sh, plantilla .service
 │   ├── network/              # wifi-list.sh, wifi-info.sh, wifi-connect.sh, wifi-speed.sh
 │   ├── audio/                # get-lyrics.sh
-│   └── applications/         # dock-manager.py, minato-action.sh, minato-kickoff-toggle.sh
+│   ├── applications/         # dock-manager.py, minato-action.sh, minato-kickoff-toggle.sh
+│   └── dev/                  # generate-tokens.py (tokens.json → Theme.qml + CSS)
 ├── resources/
 │   ├── images/               # Fondos visuales de pestañas y paneles
 │   ├── wallpapers/           # Colección de 11 fondos de escritorio (wp_*.jpg)
-│   └── themes/               # Singleton QML Theme.qml + qmldir
+│   └── themes/               # Theme.qml generado desde design/tokens.json + qmldir
 ├── config/
 │   ├── config.example.json   # Plantilla de configuración de usuario (clima, pantalla, Bóveda)
 │   └── apps.json             # Plantilla genérica de apps fijadas del Dock
@@ -37,9 +70,14 @@ MINATO/
 │                             # Soporte de la demo web (npm ci reproduce el entorno)
 ├── tests/
 │   ├── validate.sh           # Suite de validación estática (Bash, Python, JSON, QML)
-│   └── validate_project.py   # Imports, rutas Qt.resolvedUrl, reglas M-02/M-03 y de arquitectura
+│   └── validate_project.py   # Imports, rutas, tokens, servicios y reglas de arquitectura/seguridad
 └── docs/
     ├── ARCHITECTURE.md       # Documentación técnica de módulos, flujo de datos y dependencias
+    ├── PLAN-MEJORAS.md       # Plan de mejoras por fases y su estado
+    ├── SYNC.md               # Sincronización shell QML ↔ demo web
+    ├── PRIVACY.md            # Qué sale a internet y cómo desactivarlo
+    ├── CREDITS.md            # Origen de wallpapers e imágenes
+    ├── assets/               # Capturas del README (de la demo web oficial)
     ├── AUDIT_REPORT.md       # Auditoría completa, clasificación A/B/C/D y registro de cambios
     └── RECOVERY.md           # Guía de recuperación segura del escritorio Plasma 6
 ```
@@ -203,7 +241,7 @@ equipo ni ninguna configuración personal.
 
 ### Seguridad de contraseñas Wi-Fi
 
-La contraseña nunca viaja como argumento de proceso (visible en `ps`/`/proc`): `WifiTab.qml` la envía por stdin a `scripts/network/wifi-connect.sh`, y este la entrega a `nmcli --ask` también por stdin. La suite de validación comprueba que ningún script ni QML pase secretos por argv. Además, la Bóveda (contraseña guardada y QR) está bloqueada por defecto: revelarla o copiarla exige confirmación explícita y se auto-oculta a los pocos segundos (`vault.autoHideSeconds`).
+La contraseña nunca viaja como argumento de proceso (visible en `ps`/`/proc`): `NetworkService.qml` la envía por stdin a `scripts/network/wifi-connect.sh`, y este la entrega a `nmcli --ask` también por stdin. La suite de validación comprueba que ningún script ni QML pase secretos por argv. Además, la Bóveda (contraseña guardada y QR) está bloqueada por defecto: revelarla o copiarla exige confirmación explícita y se auto-oculta a los pocos segundos (`vault.autoHideSeconds`).
 
 ---
 
@@ -218,3 +256,19 @@ bash tests/validate.sh
 **Alcance verificado**: sintaxis Bash (`bash -n`), compilación Python (`py_compile`), validez JSON, balance sintáctico básico de QML, resolución existente de todos los `import` relativos, `qmldir` y `Qt.resolvedUrl(...)`, permisos de ejecución, pruebas funcionales de scripts de telemetría/red/arranque y reglas de seguridad M-02.
 
 **Pruebas pendientes en equipo con sesión gráfica**: en el entorno contenedorizado donde se ejecutó esta estabilización no están instalados `quickshell`, `qmllint`, `qml6` ni sesión Wayland/KDE Plasma; por tanto, la carga QML en tiempo real con `quickshell -p .` y la interacción visual deben validarse directamente en tu Kubuntu Plasma 6.
+
+El **CI de GitHub** (`.github/workflows/ci.yml`) corre esta misma suite más el typecheck y build de la demo web en cada push y PR a `main`; `qmllint` corre como paso informativo no bloqueante hasta que exista la validación en Plasma real.
+
+---
+
+## Privacidad
+
+Sin cuentas, sin telemetría y sin analítica. Las únicas consultas que salen a internet son puntuales y desactivables (clima solo si configuras tu ciudad, letras/carátulas solo con música en reproducción, un ping de latencia en la pestaña Wi-Fi), todas con timeout. Las contraseñas Wi-Fi nunca salen de tu equipo. Detalle completo en [`docs/PRIVACY.md`](docs/PRIVACY.md).
+
+## Contribuir
+
+Reglas del proyecto, validación previa y convención de commits legibles en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Licencia y créditos
+
+El código está bajo licencia **MIT** (ver [`LICENSE`](LICENSE)). Esa licencia no cubre las imágenes de `resources/`: el origen de cada wallpaper y fondo de módulo está documentado en [`docs/CREDITS.md`](docs/CREDITS.md) (varios quedan como «origen por confirmar» hasta verificarlos o reemplazarlos).

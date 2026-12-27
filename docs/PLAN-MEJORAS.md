@@ -188,19 +188,43 @@ Detalle en `docs/ARCHITECTURE.md` §7.
 **Aceptación:** ninguna vista activa invoca comandos del sistema
 directamente (comprobado por validación); falta el arranque real en verde.
 
-## Fase 6 — Calidad invisible y presentación
+## Fase 6 — Calidad invisible y presentación (hecha en local el 2026-12-27, pendiente aprobación de Josué y subida manual de las capturas)
 
 **Objetivo:** que el repo demuestre el mismo nivel que la interfaz.
 
-- [ ] CI en GitHub: `tests/validate.sh`, `qmllint` si está disponible,
-      typecheck/build de la demo web.
-- [ ] Capturas reales en el README (de la Fase 1) y descripción del repo presentable.
-- [ ] Créditos/origen de wallpapers e imágenes; la licencia MIT no cubre assets de terceros.
-- [ ] Declarar privacidad: qué datos salen a internet (letras, carátulas, clima)
-      y cómo desactivarlo; timeouts en los `curl` externos.
-- [ ] Historial de commits incremental y legible (un cambio, un commit con sentido).
+- [x] CI en GitHub (`.github/workflows/ci.yml`): `tests/validate.sh`
+      (incluye chequeo de tokens) + demo web (`npm ci`, lint, build) en
+      push/PR a `main`. `qmllint` como paso informativo no bloqueante:
+      sin Quickshell ni imports del shell en el runner, sus avisos solo
+      se pueden juzgar en Plasma real (Fase 1); pasará a obligatorio
+      tras esa validación.
+- [x] Capturas en el README (`docs/assets/`, escritorio + Inicio +
+      Música + Wi-Fi del trío neón, optimizadas a 1280×720), declaradas
+      como capturas de la demo web oficial; las reales del shell siguen
+      pendientes de la Fase 1. Los PNG no viajan por la subida snapshot
+      de texto: quedan en local para subida manual de Josué una vez
+      (web de GitHub o `git push` propio).
+- [x] Créditos/origen de wallpapers e imágenes en `docs/CREDITS.md`;
+      la licencia MIT no cubre assets de terceros (origen por confirmar
+      archivo por archivo; LICENSE y README coherentes).
+- [x] Privacidad declarada en `docs/PRIVACY.md`: qué sale a internet
+      (clima wttr.in solo con ciudad configurada, letras LRCLIB/
+      lyrics.ovh, carátulas Deezer/MPRIS, ping a 1.1.1.1, fuentes de la
+      demo) y cómo desactivarlo. Timeouts en toda llamada externa
+      (faltaba el `curl` de `scripts/audio/get-lyrics.sh`: ahora
+      `--connect-timeout 3 --max-time 6`; el resto ya tenía 4–6 s).
+- [x] Historial de commits incremental y legible: convención
+      documentada en `CONTRIBUTING.md` (un cambio con sentido por
+      commit, prefijo de fase/área), junto a reglas del proyecto.
+- [x] README como portada (qué es, capturas, estado por fases,
+      arquitectura en cinco líneas con servicios/tokens, privacidad,
+      licencia) y reglas nuevas en la validación (CI y docs presentes,
+      sin enlaces rotos en el README, timeouts obligatorios), probadas
+      con violación deliberada.
 
-**Aceptación:** CI en verde en cada push; README con capturas y privacidad declarada.
+**Aceptación:** CI en verde en cada push (se comprueba al subir);
+README con capturas (pendiente subida manual de los PNG) y privacidad
+declarada.
 
 ## Fase 7 — Producto mostrable
 
