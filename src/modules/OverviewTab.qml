@@ -264,7 +264,10 @@ Item {
                 // Tarjeta 2: Sliders de Volumen (con Mute en icono) y Brillo
                 GlassPanel {
                     Layout.fillWidth: true
-                    implicitHeight: 80
+                    // Alto real del contenido: márgenes 10+10, dos controles de
+                    // 36 (fila 20 + spacing 2 + slider 14) y spacing 6 = 98.
+                    // Con 80 el control de Brillo sobresalía de la caja.
+                    implicitHeight: 98
                     cornerRadius: Theme.radiusMd
                     surfaceOpacity: Theme.glassCardOpacity
                     borderWidth: 1
@@ -279,10 +282,12 @@ Item {
                         // Control de Volumen + Botón Mute en icono
                         ColumnLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             spacing: 2
 
                             RowLayout {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 spacing: 6
 
                                 Rectangle {
@@ -414,10 +419,12 @@ Item {
                         // Control de Brillo
                         ColumnLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             spacing: 2
 
                             RowLayout {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 spacing: 6
 
                                 Item {
