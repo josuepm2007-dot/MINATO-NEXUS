@@ -146,6 +146,8 @@ Item {
 
     function saveApps() {
         // Solo escribe el apps.json del usuario (userAppsPath), nunca el repo.
+        console.log("[MINATO Dock] guardar fijadas (" + root.apps.length
+            + ") en " + root.userAppsPath)
         appsFile.setText(JSON.stringify(root.apps, null, 2) + "\n")
     }
 
@@ -267,6 +269,8 @@ Item {
     }
 
     function removeApp(index) {
+        console.log("[MINATO Dock] quitar índice=" + index
+            + " de " + root.apps.length + " fijadas")
         if (index < 0 || index >= root.apps.length) return
         let list = root.apps.slice()
         let removed = list.splice(index, 1)[0]
@@ -281,11 +285,19 @@ Item {
     function addApp(app) {
         let norm = root.sanitizeAppEntry(app)
         if (!norm) {
+            console.log("[MINATO Dock] fijar: entrada inválida " + JSON.stringify(app))
             root.toastRequested("Entrada de aplicación inválida", true)
             return
         }
-        if (root.apps.some(item => root.appKey(item) === root.appKey(norm) || item.name === norm.name))
+        console.log("[MINATO Dock] fijar: " + norm.name
+            + " comando=" + norm.command.join(" "))
+        if (root.apps.some(item => root.appKey(item) === root.appKey(norm) || item.name === norm.name)) {
+            // Antes esto volvía en silencio y parecía que fijar no
+            // hacía nada (Fase 1); ahora avisa.
+            console.log("[MINATO Dock] fijar: ya estaba fijada " + norm.name)
+            root.toastRequested("Ya está fijada en el Dock: " + norm.name, false)
             return
+        }
 
         let list = root.apps.slice()
         list.push(norm)
@@ -299,17 +311,22 @@ Item {
     function launchAppEntry(app) {
         let norm = root.sanitizeAppEntry(app)
         if (!norm) {
+            console.log("[MINATO Dock] abrir: entrada inválida " + JSON.stringify(app))
             root.toastRequested("No se pudo abrir: comando inválido", true)
             return
         }
         let appId = norm.desktopId || norm.wmClass || norm.command[0].split("/").pop()
         let args = ["/bin/bash", root.minatoActionScript, appId, "toggle", ...norm.command]
+        console.log("[MINATO Dock] abrir: " + norm.name + " appId=" + appId
+            + " comando=" + norm.command.join(" ")
+            + " script=" + root.minatoActionScript)
 
         if (!appLauncher.running) {
             appLauncher.pendingAppName = norm.name
             appLauncher.command = args
             appLauncher.running = true
         } else {
+            console.log("[MINATO Dock] abrir: lanzador ocupado, execDetached " + norm.name)
             Quickshell.execDetached(args)
         }
     }
@@ -331,12 +348,23 @@ Item {
         property string pendingAppName: ""
         property string lastErr: ""
         running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Resultado de minato-action.sh (OK:launched/RESTORED/
+                // MINIMIZED...) para cerrar el diagnóstico en el log.
+                console.log("[MINATO Dock] resultado abrir "
+                    + appLauncher.pendingAppName + ": " + this.text.trim())
+            }
+        }
         stderr: StdioCollector {
             onStreamFinished: {
                 appLauncher.lastErr = this.text.trim()
             }
         }
         onExited: (exitCode) => {
+            console.log("[MINATO Dock] lanzador salió código=" + exitCode
+                + " app=" + appLauncher.pendingAppName
+                + (appLauncher.lastErr ? " err=" + appLauncher.lastErr : ""))
             if (exitCode !== 0) {
                 let detail = appLauncher.lastErr
                 if (detail.indexOf("ERR:not_found:") === 0)

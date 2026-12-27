@@ -31,6 +31,10 @@ PanelWindow {
 
     property bool dragActive: false
     property bool dragMoved: false
+    // true si el arrastre soltó en el mismo slot de origen: eso fue
+    // un clic con leve movimiento (umbral de 6px), no un reorden, y
+    // el clic debe abrir la app en vez de descartarse (Fase 1).
+    property bool dragEndedSameIndex: false
     property int dragFromIndex: -1
     property int dragTargetIndex: -1
     property string draggedAppName: ""
@@ -550,6 +554,7 @@ PanelWindow {
                             pressX = mouse.x
                             pressY = mouse.y
                             root.dragMoved = false
+                            root.dragEndedSameIndex = false
                         }
 
                         onPositionChanged: function(mouse) {
@@ -600,6 +605,7 @@ PanelWindow {
                             // root daría ReferenceError, Fase 1).
                             let fromIndex = root.dragFromIndex
                             let targetIndex = root.dragTargetIndex
+                            root.dragEndedSameIndex = (fromIndex === targetIndex)
                             let dockRoot = root
                             root.dragActive = false
                             root.dragFromIndex = -1
@@ -628,10 +634,17 @@ PanelWindow {
                         onClicked: function(mouse) {
                             if (mouse.button === Qt.RightButton)
                                 return
-                            if (root.dragMoved) {
+                            // Diagnóstico Fase 1: si esta línea no aparece
+                            // en el log, el clic no llegó al handler.
+                            console.log("[MINATO Dock] clic en icono: "
+                                + (dockItem.appObj ? dockItem.appObj.name : "(sin app)")
+                                + " dragMoved=" + root.dragMoved
+                                + " mismoSlot=" + root.dragEndedSameIndex)
+                            if (root.dragMoved && !root.dragEndedSameIndex) {
                                 root.dragMoved = false
                                 return
                             }
+                            root.dragMoved = false
                             root.contextMenuOpen = false
                             if (dockItem.appObj)
                                 svc.launchAppEntry(dockItem.appObj)
@@ -773,6 +786,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
+                        console.log("[MINATO Dock] menú contextual: Abrir/Enfocar")
                         let target = root.contextApp
                         root.contextMenuOpen = false
                         svc.launchAppEntry(target)
@@ -822,6 +836,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
+                        console.log("[MINATO Dock] menú contextual: Fijar en el Dock")
                         svc.addApp(root.contextApp)
                         root.contextMenuOpen = false
                     }
@@ -1039,7 +1054,7 @@ PanelWindow {
                         color: "#22BF6BFF"
                         border.width: 1; border.color: "#55BF6BFF"
                         Text { anchors.centerIn: parent; text: "Abrir"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: svc.launchAppEntry(modelData) }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("[MINATO Dock] gestor: Abrir " + modelData.name); svc.launchAppEntry(modelData) } }
                     }
 
                     Rectangle {
@@ -1048,7 +1063,7 @@ PanelWindow {
                         border.width: 1
                         border.color: alreadyAdded ? "#4D2E9BFF" : "#55BF6BFF"
                         Text { anchors.centerIn: parent; text: alreadyAdded ? "Fijada" : "Fijar"; color: alreadyAdded ? "#8B96AC" : "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
-                        MouseArea { anchors.fill: parent; enabled: !alreadyAdded; cursorShape: Qt.PointingHandCursor; onClicked: svc.addApp(modelData) }
+                        MouseArea { anchors.fill: parent; enabled: !alreadyAdded; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("[MINATO Dock] gestor: Fijar " + modelData.name); svc.addApp(modelData) } }
                     }
 
                     Rectangle {

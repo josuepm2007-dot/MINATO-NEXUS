@@ -526,11 +526,19 @@ Item {
                                     : (modelData.kind === "ram"
                                         ? (sys.ramPct >= 0 ? (sys.ramPct + "%") : "N/D")
                                         : (sys.tempC >= 0 ? (sys.tempC + "°") : "N/D"))
+                                // Tres apartados en tercios iguales y
+                                // centrados en vertical en la tarjeta
+                                // (antes quedaban pegados arriba y el
+                                // reparto no era explícito, Fase 1).
                                 Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.fillHeight: false
+                                Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
 
                                 Item {
                                     Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: false
                                     Layout.preferredWidth: 50
                                     Layout.preferredHeight: 50
                                     implicitWidth: 50
@@ -577,6 +585,8 @@ Item {
 
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
                                     text: modelData.label
                                     color: "#C3CCDC"
                                     font.pixelSize: Theme.fontCaption
