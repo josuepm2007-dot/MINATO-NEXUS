@@ -10,7 +10,7 @@
    - `src/widgets/`: widgets autónomos reutilizables (`CalendarWidget`, `MediaPlayerWidget`, `NetworkWidget`, `SystemMonitorWidget`, `VolumeWidget`).
    - `resources/`: activos estáticos separados en `images/`, `wallpapers/` y el singleton `themes/Theme.qml`.
    - `scripts/`: agrupados por dominio (`system/`, `network/`, `audio/`, `applications/`). Son la capa puente con el sistema: reciben argumentos simples (y secretos solo por stdin) y devuelven texto/JSON parseable.
-   - `config/`: `apps.json` es configuración versionada del Dock; `apps-catalog.json` es **generado por equipo** desde los `.desktop` locales, está en `.gitignore` y lo regeneran `start-minato.sh` (`dock-manager.py --ensure`) o el reescaneo del Dock.
+   - `config/`: solo plantillas versionadas (`config.example.json`, `apps.json` genérico). La configuración real del usuario vive fuera del repo: `~/.config/minato-nexus/{config.json,apps.json}`, catálogo generado en `~/.cache/minato-nexus/apps-catalog.json` y estado/log en `~/.local/state/minato-nexus/` (respetando XDG; Fase 4). `scripts/system/user-config.py` crea/valida esa configuración y exporta las variables `MINATO_*` que lee QML; `scripts/system/check-dependencies.sh` informa dependencias sin instalar nada.
    - `web/`: **demo web oficial** en React + Vite del mismo diseño, con datos de ejemplo en `web/data/`. Es vitrina/laboratorio sincronizado, no una segunda implementación libre (ver `docs/SYNC.md`). No se conecta al sistema; su soporte vive en la raíz (`index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`).
    - `design/tokens.json`: **fuente única de verdad del diseño** (Fase 3). De ahí se generan `resources/themes/Theme.qml`, el bloque de variables de `web/index.css` y `TAB_BACKGROUNDS` en `web/data/minatoData.ts` con `scripts/dev/generate-tokens.py`. Los archivos generados no se editan a mano; la validación falla si se desincronizan.
    - `tests/`: validación estática y funcional sin GUI (`validate.sh` + `validate_project.py`).
@@ -36,8 +36,8 @@ shell.qml
       │              ├── BluetoothTab.qml  ──► import "../../resources/themes" + "../components"
       │              └── SettingsTab.qml   ──► import "../../resources/themes" + "../components"
       └── Dock.qml
-           ├── FileView: config/apps-catalog.json
-           ├── FileView: config/apps.json
+           ├── FileView: ~/.cache/minato-nexus/apps-catalog.json
+           ├── FileView: ~/.config/minato-nexus/apps.json
            ├── ejecuta scripts/applications/minato-action.sh
            └── ejecuta scripts/applications/minato-kickoff-toggle.sh
 ```
@@ -58,7 +58,7 @@ shell.qml
 3. **Módulos (`src/modules/*.qml`)**: corregidos `import "config"` → `import "../../resources/themes"` y `import "components"` → `import "../components"`; corregidas las rutas relativas de imágenes (`"wifi.png"`, etc.) mediante `Qt.resolvedUrl("../../resources/images/...")`.
 4. **`SettingsTab.qml`**: las miniaturas de wallpapers y `applyWallpaperFile()` apuntaban al directorio de la pestaña en vez de `resources/wallpapers/`.
 5. **`Bar.qml`**: eliminadas rutas absolutas a `/home/jos_prrls/.config/quickshell/MINATO-Shell/...` y `/home/jos_prrls/.local/share/...`, reemplazadas por `Qt.resolvedUrl("../../scripts/...")` y `Quickshell.env("HOME")`.
-6. **`Dock.qml` y `scripts/applications/dock-manager.py`**: enlazados a `config/apps.json`, `config/apps-catalog.json` y `scripts/applications/*.sh`.
+6. **`Dock.qml` y `scripts/applications/dock-manager.py`**: enlazados a las apps/catálogo del usuario fuera del repo (Fase 4; antes `config/apps.json`/`config/apps-catalog.json`) y a `scripts/applications/*.sh`.
 7. **`start-minato.sh` y `scripts/system/install-autostart.sh`**: adaptados a la estructura modular sin copiar archivos planos encima de la raíz.
 
 ---
@@ -76,7 +76,10 @@ shell.qml
 | `WifiTab.qml` | `nmcli`, `ip`, `ping`, `curl`, `python3` | Gestión completa de redes Wi-Fi y QR |
 | `BluetoothTab.qml` | `bluetoothctl`, `pactl`/`wpctl` | Gestión de radio, emparejamiento y audio BT |
 | `SettingsTab.qml` | `qdbus6`, `plasma-apply-wallpaperimage`, `plasma-apply-colorscheme`, `systemctl` | Configuración Plasma, fondos y mantenimiento |
-| `scripts/applications/dock-manager.py` | `python3` stdlib + archivos `.desktop` locales | Generación de `config/apps-catalog.json` |
+| `scripts/applications/dock-manager.py` | `python3` stdlib + archivos `.desktop` locales | Generación de `~/.cache/minato-nexus/apps-catalog.json` |
+| `start-minato.sh` | `bash`, `python3`, `quickshell` (críticas) | Chequeo de dependencias, config de usuario y arranque sin escribir en el repo |
+| `scripts/system/check-dependencies.sh` | solo builtins de bash | Informe de dependencias en español con paquete sugerido; no instala nada |
+| `scripts/system/user-config.py` | `python3` stdlib | Crea/valida `~/.config/minato-nexus/` y exporta variables `MINATO_*` |
 
 ---
 
@@ -91,7 +94,7 @@ Puente de scripts (scripts/system|network|audio|applications)
         ▼
 Sistema (KDE Plasma 6 / NetworkManager / PipeWire / systemd --user)
 
-Configuración: config/apps.json (versionada) · config/apps-catalog.json (generada)
+Configuración: plantillas en config/ · usuario en ~/.config/minato-nexus · catálogo en ~/.cache/minato-nexus
 Recursos:      resources/themes (Theme.qml) · resources/images · resources/wallpapers
 Demo web:      web/ + index.html/package.json — independiente, sin acceso al sistema
 ```
@@ -101,7 +104,7 @@ Reglas de capa:
 1. La UI QML no incrusta lógica de sistema compleja: delega en un script puente por dominio y parsea su salida.
 2. **Ningún secreto viaja en argv** (es legible en `/proc/<pid>/cmdline`): contraseñas y claves van por stdin (`Process.write` → script → `nmcli --ask`). La validación lo comprueba.
 3. Los scripts puente no conocen la UI: entrada por argumentos/stdin, salida por stdout con códigos `OK`/`ERR:<motivo>` o JSON.
-4. Todo archivo generado por equipo (catálogo del Dock, `dist/`, `node_modules/`) va a `.gitignore` y debe poder regenerarse con un comando documentado.
+4. Todo archivo generado por equipo vive fuera del repo (catálogo en `~/.cache/minato-nexus`) o en `.gitignore` (`dist/`, `node_modules/`) y debe poder regenerarse con un comando documentado. El lanzador nunca escribe en el repositorio ni hace `chmod` masivo: un clon sin permisos `+x` arranca con `bash start-minato.sh`.
 
 ## 6. Dónde va cada cosa nueva
 
@@ -114,7 +117,7 @@ Reglas de capa:
 | Una llamada nueva al sistema | Script en `scripts/<dominio>/`, invocado desde QML |
 | Un color/medida compartido | `design/tokens.json` + regenerar (`scripts/dev/generate-tokens.py`); nunca literal suelto en un componente |
 | Una imagen de UI / fondo | `resources/images/` / `resources/wallpapers/` (con crédito si es de terceros) |
-| Configuración editable por el usuario | `config/` (versionada) o generada + `.gitignore` si depende del equipo |
+| Configuración editable por el usuario | Plantilla en `config/*.example.json`; valor real en `~/.config/minato-nexus/` vía `user-config.py` |
 | Algo solo de la demo web | `web/` (nunca mezclar con el shell QML) |
 | Una regla que no debe romperse | `tests/validate_project.py` |
 

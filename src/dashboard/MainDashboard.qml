@@ -44,8 +44,8 @@ PanelWindow {
         id: prefsReader
         command: [
             "sh", "-c",
-            "D=0; [ -f \"$HOME/.config/minato-dock-autohide\" ] && D=1; " +
-            "P=0; [ -f \"$HOME/.config/minato-panel-pinned\" ] && P=1; " +
+            "D=0; { [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && D=1; " +
+            "P=0; { [ -f \"$HOME/.config/minato-nexus/panel-pinned\" ] || [ -f \"$HOME/.config/minato-panel-pinned\" ]; } && P=1; " +
             "echo \"$D|$P\""
         ]
         running: true
@@ -108,8 +108,8 @@ PanelWindow {
         Quickshell.execDetached([
             "sh", "-c",
             next
-                ? "mkdir -p \"$HOME/.config\" && touch \"$HOME/.config/minato-panel-pinned\""
-                : "rm -f \"$HOME/.config/minato-panel-pinned\""
+                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/panel-pinned\""
+                : "rm -f \"$HOME/.config/minato-nexus/panel-pinned\" \"$HOME/.config/minato-panel-pinned\""
         ])
         root.panelPinnedToggled(next)
         if (!next && !root.hoveringPanel && !root.hoveringButton)

@@ -1,0 +1,16 @@
+{
+  "weather": {
+    "locationLabel": "",
+    "query": "",
+    "latitude": null,
+    "longitude": null,
+    "timezone": "auto"
+  },
+  "display": {
+    "preferredRefreshRates": [60, 48],
+    "resolution": ""
+  },
+  "vault": {
+    "autoHideSeconds": 15
+  }
+}

@@ -55,6 +55,37 @@ PanelWindow {
     readonly property string minatoActionScript: Qt.resolvedUrl("../../scripts/applications/minato-action.sh").toString().replace(/^file:\/\//, "")
     readonly property string kickoffScript: Qt.resolvedUrl("../../scripts/applications/minato-kickoff-toggle.sh").toString().replace(/^file:\/\//, "")
 
+    // Configuración de usuario fuera del repo (Fase 4): el lanzador exporta
+    // MINATO_CONFIG_HOME/MINATO_CACHE_HOME; sin ellos se deriva de XDG/HOME
+    // con la misma regla que user-config.py y dock-manager.py. El repo solo
+    // guarda la plantilla genérica de aplicaciones fijadas.
+    function envPath(name) {
+        let value = Quickshell.env(name)
+        if (!value)
+            return ""
+        value = String(value).trim()
+        while (value.length > 1 && value.endsWith("/"))
+            value = value.substring(0, value.length - 1)
+        return value
+    }
+
+    readonly property string userConfigHome: {
+        let override = root.envPath("MINATO_CONFIG_HOME")
+        if (override)
+            return override
+        let xdg = root.envPath("XDG_CONFIG_HOME")
+        return (xdg ? xdg : root.envPath("HOME") + "/.config") + "/minato-nexus"
+    }
+    readonly property string userCacheHome: {
+        let override = root.envPath("MINATO_CACHE_HOME")
+        if (override)
+            return override
+        let xdg = root.envPath("XDG_CACHE_HOME")
+        return (xdg ? xdg : root.envPath("HOME") + "/.cache") + "/minato-nexus"
+    }
+    readonly property string userAppsPath: root.userConfigHome + "/apps.json"
+    readonly property string userCatalogPath: root.userCacheHome + "/apps-catalog.json"
+
     function showToast(msg, isErr) {
         root.toastMessage = msg
         root.toastIsError = !!isErr
@@ -151,6 +182,7 @@ PanelWindow {
     }
 
     function saveApps() {
+        // Solo escribe el apps.json del usuario (userAppsPath), nunca el repo.
         appsFile.setText(JSON.stringify(root.apps, null, 2) + "\n")
     }
 
@@ -355,6 +387,8 @@ PanelWindow {
         }
     }
 
+    // repair/scan/running delegan en dock-manager.py sin rutas explícitas:
+    // él resuelve apps/catálogo del usuario (MINATO_*/XDG) y nunca el repo.
     Process {
         id: repairRunner
         command: ["python3", "-B", root.dockManagerScript, "--ensure", "--quiet"]
@@ -413,7 +447,7 @@ PanelWindow {
 
     Process {
         id: prefsPoller
-        command: ["sh", "-c", "[ -f \"$HOME/.config/minato-dock-autohide\" ] && echo 1 || echo 0"]
+        command: ["sh", "-c", "{ [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && echo 1 || echo 0"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -436,7 +470,8 @@ PanelWindow {
 
     FileView {
         id: catalogFile
-        path: Qt.resolvedUrl("../../config/apps-catalog.json")
+        // Catálogo generado en la caché del usuario, no en el repo.
+        path: root.userCatalogPath
         blockLoading: true
         watchChanges: true
         onFileChanged: reload()
@@ -491,7 +526,8 @@ PanelWindow {
 
     FileView {
         id: appsFile
-        path: Qt.resolvedUrl("../../config/apps.json")
+        // Aplicaciones fijadas del usuario, no la plantilla del repo.
+        path: root.userAppsPath
         blockLoading: true
         watchChanges: true
         onFileChanged: reload()

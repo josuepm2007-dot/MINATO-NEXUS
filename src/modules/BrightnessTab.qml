@@ -19,9 +19,14 @@ Item {
     property int extraDim: 0
     property int contrastPct: 100
     property string activePreset: "custom"
-    property string refreshHzLabel: "60Hz"
+    property string refreshHzLabel: ""
     property bool extConnected: false
     property string extOutputName: "HDMI-1"
+    property string internalOutputName: ""
+    readonly property string displayResolutionEnv: String(Quickshell.env("MINATO_DISPLAY_RESOLUTION") || "").trim()
+    readonly property string configuredResolution: /^[0-9]{3,5}x[0-9]{3,5}$/.test(displayResolutionEnv) ? displayResolutionEnv : ""
+    property string displayResolution: configuredResolution
+    readonly property string internalLabel: internalOutputName.length > 0 ? internalOutputName : "Panel integrado"
 
     property int savedBrightness: 80
     property int savedKelvin: 4200
@@ -52,13 +57,14 @@ Item {
             "NL=$(kreadconfig6 --file kwinrc --group NightColor --key Active 2>/dev/null || echo false); " +
             "NM=$(kreadconfig6 --file kwinrc --group NightColor --key Mode 2>/dev/null || echo Constant); " +
             "NT=$(kreadconfig6 --file kwinrc --group NightColor --key NightTemperature 2>/dev/null || echo 4200); " +
-            "KS=$(kscreen-doctor -o 2>/dev/null || true); " +
-            "HZ=$(printf '%s' \"$KS\" | grep -oE '[0-9]{2,3}Hz' | head -n1); [ -z \"$HZ\" ] && HZ='60Hz'; " +
+            "KS=$(kscreen-doctor -o 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g'); " +
+            "INT_NAME=$(printf '%s\\n' \"$KS\" | awk '/^Output:/{if($3 ~ /^(eDP|LVDS|DSI)/){print $3; exit}}'); " +
+            "MODES=$(printf '%s\\n' \"$KS\" | awk '/^Output:/{cur=($3 ~ /^(eDP|LVDS|DSI)/)} cur && /Modes:/{sub(/^[^:]*:/,\"\"); print; exit}'); " +
             "EXT_LINE=$(printf '%s\\n' \"$KS\" | awk '/Output:/{out=$3} /connected/{if(out ~ /HDMI|DP-/ && out !~ /eDP/) {print out; exit}}'); " +
             "EXT_CONN=0; EXT_NAME='HDMI-1'; " +
             "if [ -n \"$EXT_LINE\" ]; then EXT_CONN=1; EXT_NAME=\"$EXT_LINE\"; " +
             "elif grep -q '^connected' /sys/class/drm/card*-HDMI*/status 2>/dev/null; then EXT_CONN=1; EXT_NAME='HDMI-1'; fi; " +
-            "echo \"${BRI:-80}|$NL|$NT|$NM|$HZ|$EXT_CONN|$EXT_NAME\""
+            "echo \"${BRI:-80}|$NL|$NT|$NM|$EXT_CONN|$EXT_NAME|$INT_NAME|$MODES\""
         ]
         running: false
         stdout: SplitParser {
@@ -78,13 +84,12 @@ Item {
                 if (parts.length >= 4) {
                     root.nightSchedule = (parts[3] === "Times" || parts[3] === "Automatic")
                 }
-                if (parts.length >= 5 && parts[4]) {
-                    root.refreshHzLabel = parts[4]
+                if (parts.length >= 6) {
+                    root.extConnected = (parts[4] === "1")
+                    if (parts[5] && parts[5].length > 0) root.extOutputName = parts[5]
                 }
-                if (parts.length >= 7) {
-                    root.extConnected = (parts[5] === "1")
-                    if (parts[6] && parts[6].length > 0) root.extOutputName = parts[6]
-                }
+                if (parts.length >= 8)
+                    root.applyInternalModes(parts[6], parts[7])
             }
         }
     }
@@ -98,6 +103,26 @@ Item {
             if (!brightReader.running)
                 brightReader.running = true
         }
+    }
+
+    // Resolución y Hz actuales de la salida interna según kscreen-doctor
+    // (modo marcado con *); sin detección se conserva el respaldo de
+    // MINATO_DISPLAY_RESOLUTION y no se inventa ninguna cifra.
+    function applyInternalModes(outputName, modesLine) {
+        if (outputName && outputName.length > 0)
+            root.internalOutputName = outputName
+        var tokens = String(modesLine || "").trim().split(/\s+/)
+        for (var i = 0; i < tokens.length; i++) {
+            var m = tokens[i].match(/([0-9]+x[0-9]+)@([0-9]+(?:\.[0-9]+)?)(.*)$/)
+            if (m && m[3].indexOf("*") >= 0) {
+                root.displayResolution = m[1]
+                var hz = Math.round(parseFloat(m[2]))
+                root.refreshHzLabel = hz > 0 ? (hz + "Hz") : ""
+                return
+            }
+        }
+        if (root.configuredResolution.length > 0)
+            root.displayResolution = root.configuredResolution
     }
 
     function applyExternalBrightness(clamped) {
@@ -295,8 +320,8 @@ Item {
                         spacing: 4
                         Repeater {
                             model: [
-                                { id: "edp", label: "Integrada eDP-1", icon: "video-display" },
-                                { id: "hdmi", label: "Externa " + root.extOutputName, icon: "video-display" },
+                                { id: "edp", label: "Panel integrado", icon: "video-display" },
+                                { id: "hdmi", label: "Monitor externo", icon: "video-display" },
                                 { id: "sync", label: "Sincronizar", icon: "emblem-symbolic-link" }
                             ]
                             delegate: Rectangle {
@@ -450,10 +475,10 @@ Item {
                                     }
                                     Text {
                                         text: root.displayTarget === "hdmi"
-                                            ? ("Monitor " + root.extOutputName + (root.extConnected ? " · Conectado" : " · Sin HDMI conectado"))
+                                            ? ("Monitor externo " + root.extOutputName + (root.extConnected ? " · Conectado" : " · Sin monitor conectado"))
                                             : (root.displayTarget === "sync"
-                                                ? ("Sincronizando eDP-1 y " + root.extOutputName)
-                                                : "Panel integrado eDP-1")
+                                                ? ("Sincronizando " + root.internalLabel + " y " + root.extOutputName)
+                                                : ("Panel integrado" + (root.internalOutputName.length > 0 ? " " + root.internalOutputName : "")))
                                         color: (root.displayTarget === "hdmi" && !root.extConnected) ? "#FFCE3A" : "#C3CCDC"
                                         font.pixelSize: 11
                                     }
@@ -885,7 +910,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
-                            text: "eDP-1 (" + root.brightness + "%) · " + root.extOutputName + " (" + root.extBrightness + "%)" + (root.extConnected ? " · Conectado" : "")
+                            text: root.internalLabel + " (" + root.brightness + "%) · " + (root.extConnected ? root.extOutputName : "Monitor externo") + " (" + root.extBrightness + "%)" + (root.extConnected ? " · Conectado" : "")
                             color: "#FFFFFF"
                             font.pixelSize: 12
                             font.bold: true
@@ -893,7 +918,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
-                            text: "1920×1080 · " + root.refreshHzLabel + " · " + (root.nightOn ? (root.kelvin + "K activo") : "Tono estándar")
+                            text: (root.displayResolution.length > 0 ? root.displayResolution.replace("x", "×") : "Panel integrado") + (root.refreshHzLabel.length > 0 ? " · " + root.refreshHzLabel : "") + " · " + (root.nightOn ? (root.kelvin + "K activo") : "Tono estándar")
                             color: "#C3CCDC"
                             font.pixelSize: 10
                         }

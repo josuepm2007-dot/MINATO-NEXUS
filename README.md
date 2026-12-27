@@ -29,8 +29,9 @@ MINATO/
 │   ├── wallpapers/           # Colección de 11 fondos de escritorio (wp_*.jpg)
 │   └── themes/               # Singleton QML Theme.qml + qmldir
 ├── config/
-│   ├── apps.json             # Aplicaciones fijadas en el Dock (versionado)
-│   └── apps-catalog.json     # GENERADO por equipo desde .desktop; no se versiona
+│   ├── config.example.json   # Plantilla de configuración de usuario (clima, pantalla, Bóveda)
+│   └── apps.json             # Plantilla genérica de apps fijadas del Dock
+│                             # (la tuya vive en ~/.config/minato-nexus/apps.json)
 ├── web/                      # Demo web oficial (React): App, componentes, pestañas y datos de ejemplo
 ├── index.html / package.json / package-lock.json / vite.config.ts / tsconfig.json
 │                             # Soporte de la demo web (npm ci reproduce el entorno)
@@ -48,7 +49,7 @@ MINATO/
 ## Funcionalidades conservadas
 
 - **Barra superior (`src/dashboard/Bar.qml`)**: selector de escritorios virtuales vía KWin (`gdbus`), accesos rápidos con toggle de ventana (`minato-action.sh`), botón central de apertura al Control Center y lectura de telemetría (`monitor.sh`).
-- **Dock inferior interactivo (`src/dashboard/Dock.qml`)**: efecto de lupa/zoom al pasar el cursor, reordenamiento arrastrando iconos con persistencia en `config/apps.json`, lanzador Kickoff (`minato-kickoff-toggle.sh`) y gestor visual de catálogo (`config/apps-catalog.json`).
+- **Dock inferior interactivo (`src/dashboard/Dock.qml`)**: efecto de lupa/zoom al pasar el cursor, reordenamiento arrastrando iconos con persistencia en `~/.config/minato-nexus/apps.json`, lanzador Kickoff (`minato-kickoff-toggle.sh`) y gestor visual de catálogo (`~/.cache/minato-nexus/apps-catalog.json`, generado por equipo).
 - **Centro de Control (`src/dashboard/MainDashboard.qml`)** con 6 pestañas activas:
   - **Inicio (`OverviewTab.qml`)**: reloj, calendario mensual navegable, métricas reales CPU/RAM/Temperatura/GPU/Batería/Almacenamiento (`monitor.sh --extended`), clima, controles de audio/brillo y reproductor MPRIS con descarga de carátula.
   - **Música (`MusicTab.qml`)**: selector de reproductores MPRIS (`playerctl`), visualizador de audio, temporizador de apagado de música, shuffle/loop, persistencia de favoritos/historial y letras sincronizadas/planas (LRCLIB / lyrics.ovh).
@@ -62,34 +63,100 @@ MINATO/
 
 ## Dependencias del sistema (runtime en Linux)
 
-- **Entorno base**: `quickshell` (Qt 6 / Wayland), KDE Plasma 6 (`kwin_wayland`, `qdbus6`, `plasmawindowed`, `plasma-apply-wallpaperimage`, `plasma-apply-colorscheme`).
-- **Red y Bluetooth**: `nmcli` (NetworkManager), `bluetoothctl` (BlueZ), `ip` / `ping`, `curl`.
-- **Audio, Multimedia y Pantalla**: `wpctl` (WirePlumber/PipeWire), `playerctl`, `gammastep` (luz nocturna), `brightnessctl` (opcional/respaldo), `python3`.
-- **Utilidades estándar**: `bash`, `gdbus`, `systemctl`, `loginctl`, `flock`, `setsid`.
+No hace falta memorizarlas: el chequeo integrado dice qué tienes, qué falta,
+para qué sirve cada cosa y qué paquete de Kubuntu/Ubuntu la trae. **No
+instala nada por su cuenta.**
+
+```bash
+bash scripts/system/check-dependencies.sh
+```
+
+- **Críticas** (sin ellas no arranca): `bash`, `python3` y `quickshell`
+  (Qt 6 / Wayland). Ojo: `quickshell` no siempre está en los repositorios
+  apt de Kubuntu; comprueba `apt search quickshell` o sigue la documentación
+  oficial del proyecto Quickshell.
+- **Recomendadas** (cada una habilita una función; sin ella esa función se
+  degrada, el shell arranca igual): herramientas de Plasma 6 (`qdbus6`,
+  `gdbus`, `kscreen-doctor`, `plasmawindowed`, `plasma-apply-*`,
+  `kreadconfig6`/`kwriteconfig6`, `kcmshell6`, `systemsettings`), red y
+  Bluetooth (`nmcli`, `bluetoothctl`, `rfkill`, `ping`, `curl`), audio y
+  pantalla (`wpctl`, `pactl`, `playerctl`, `gammastep`, `brightnessctl`,
+  `powerprofilesctl`), sesión y utilidades (`systemctl`, `loginctl`,
+  `flock`, `setsid`, `notify-send`, `wl-copy` o `xclip`).
+- **Opcionales** según tu equipo: `ddcutil`, `easyeffects`, `sensors`,
+  `nvidia-smi`, `iw`.
 
 ---
 
-## Ejecución e instalación en KDE Plasma 6
+## Instalación y primer arranque (KDE Plasma 6, Wayland)
 
-### 1. Probar manualmente en sesión gráfica Wayland
+Pensado para que un clon limpio en otro Kubuntu arranque siguiendo solo
+esta guía, o falle diciendo exactamente qué dependencia falta. Nada de
+`sudo` salvo que tú decidas instalar paquetes del sistema.
+
+### 1. Clonar y comprobar dependencias
+
+```bash
+git clone https://github.com/josuepm2007-dot/MINATO-NEXUS.git
+cd MINATO-NEXUS
+bash scripts/system/check-dependencies.sh   # informa, no instala nada
+bash start-minato.sh --check                # estructura + dependencias
+```
+
+Si falta algo, el chequeo sugiere el paquete de Kubuntu/Ubuntu; instalarlo
+es decisión tuya, p. ej. `sudo apt install network-manager bluez playerctl`
+(solo los que te falten). `quickshell` puede no estar en apt según tu
+versión de Kubuntu: mira la nota que imprime el chequeo.
+
+### 2. Primer arranque
 
 ```bash
 bash start-minato.sh
 ```
 
-Para detener únicamente la instancia de MINATO sin afectar Plasma ni otras configuraciones de Quickshell:
+Funciona aunque los scripts no tengan permiso de ejecución (todo se invoca
+con `bash`/`python3` explícitos) y **no escribe nada dentro del
+repositorio**: tu configuración se crea fuera, en
 
-```bash
-bash scripts/system/stop-minato.sh
+```text
+~/.config/minato-nexus/config.json   # clima, pantalla, Bóveda (editable)
+~/.config/minato-nexus/apps.json     # apps fijadas de tu Dock
+~/.cache/minato-nexus/apps-catalog.json  # catálogo generado de tu equipo
+~/.local/state/minato-nexus/minato-shell.log
 ```
 
-### 2. Actualizar el catálogo de aplicaciones del Dock
+(respetando `XDG_CONFIG_HOME`/`XDG_CACHE_HOME`/`XDG_STATE_HOME`). Si falta
+una dependencia crítica, el lanzador lo dice en español y sale limpio, sin
+stack trace; si faltan recomendadas, avisa y arranca igual.
+
+Para detener solo MINATO sin afectar Plasma:
 
 ```bash
-python3 scripts/applications/dock-manager.py
+bash start-minato.sh --stop     # o: bash scripts/system/stop-minato.sh
+bash start-minato.sh --status
 ```
 
-### 3. Instalar autoarranque opcional con `systemd --user`
+### 3. Configuración personal (opcional)
+
+Edita `~/.config/minato-nexus/config.json` (plantilla comentada por campos
+en `config/config.example.json`):
+
+- `weather.query` / `weather.locationLabel`: tu ciudad para el clima.
+  Vacío = la tarjeta de clima pide configurarla y no consulta nada.
+- `display.preferredRefreshRates` / `display.resolution`: tasas de refresco
+  ofrecidas en Ajustes (por defecto se detectan de tu pantalla).
+- `vault.autoHideSeconds`: segundos antes de que la Bóveda Wi-Fi vuelva a
+  ocultar contraseña/QR tras revelarlas (5–120, por defecto 15).
+
+Las apps fijadas del Dock se editan desde el propio Dock y se guardan en
+`~/.config/minato-nexus/apps.json`; `config/apps.json` del repo es solo la
+plantilla inicial genérica. Para regenerar el catálogo de aplicaciones:
+
+```bash
+python3 scripts/applications/dock-manager.py --scan
+```
+
+### 4. Autoarranque opcional con `systemd --user`
 
 Primero puedes ver la unidad que se instalaría, sin escribir nada:
 
@@ -98,7 +165,10 @@ bash scripts/system/install-autostart.sh --dry-run
 bash scripts/system/install-autostart.sh
 ```
 
-El instalador renderiza la plantilla `scripts/system/minato-shell.service` con la ruta real del proyecto (funciona aunque la carpeta tenga espacios) y respalda con marca de tiempo cualquier unidad previa antes de reemplazarla. Nunca toca `plasmashell`.
+El instalador renderiza la plantilla `scripts/system/minato-shell.service`
+con la ruta real del proyecto (funciona aunque la carpeta tenga espacios y
+aunque los scripts no tengan `+x`) y respalda con marca de tiempo cualquier
+unidad previa antes de reemplazarla. Nunca toca `plasmashell`.
 
 Para quitar el autoarranque (también deja respaldo de la unidad):
 
@@ -106,10 +176,20 @@ Para quitar el autoarranque (también deja respaldo de la unidad):
 bash scripts/system/uninstall-autostart.sh
 ```
 
-Para restaurar el panel estándar de KDE Plasma si fuera necesario:
-- `bash scripts/system/install-autostart.sh --restore-plasma` (ver también `docs/RECOVERY.md`).
+### 5. Desinstalación y recuperación
 
-### 4. Demo web (opcional)
+1. Quita el autoarranque: `bash scripts/system/uninstall-autostart.sh`.
+2. Detén MINATO: `bash start-minato.sh --stop`.
+3. Borra la carpeta del proyecto si ya no lo quieres.
+4. Opcional: borra tu configuración/caché/estado
+   (`~/.config/minato-nexus`, `~/.cache/minato-nexus`,
+   `~/.local/state/minato-nexus`).
+
+Para restaurar el panel estándar de KDE Plasma si fuera necesario:
+`bash scripts/system/install-autostart.sh --restore-plasma` (ver también
+`docs/RECOVERY.md`).
+
+### 6. Demo web (opcional, sin Plasma)
 
 ```bash
 npm ci
@@ -118,9 +198,12 @@ npm run lint    # typecheck TypeScript
 npm run build   # build de producción en dist/ (no se versiona)
 ```
 
+La demo usa datos de ejemplo genéricos y no necesita el catálogo de tu
+equipo ni ninguna configuración personal.
+
 ### Seguridad de contraseñas Wi-Fi
 
-La contraseña nunca viaja como argumento de proceso (visible en `ps`/`/proc`): `WifiTab.qml` la envía por stdin a `scripts/network/wifi-connect.sh`, y este la entrega a `nmcli --ask` también por stdin. La suite de validación comprueba que ningún script ni QML pase secretos por argv.
+La contraseña nunca viaja como argumento de proceso (visible en `ps`/`/proc`): `WifiTab.qml` la envía por stdin a `scripts/network/wifi-connect.sh`, y este la entrega a `nmcli --ask` también por stdin. La suite de validación comprueba que ningún script ni QML pase secretos por argv. Además, la Bóveda (contraseña guardada y QR) está bloqueada por defecto: revelarla o copiarla exige confirmación explícita y se auto-oculta a los pocos segundos (`vault.autoHideSeconds`).
 
 ---
 

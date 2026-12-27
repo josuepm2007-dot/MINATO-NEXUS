@@ -10,8 +10,8 @@ PartOf=plasma-workspace.target
 [Service]
 Type=simple
 WorkingDirectory="__MINATO_DIR__"
-ExecStart="__MINATO_DIR__/start-minato.sh" --replace
-ExecStop="__MINATO_DIR__/scripts/system/stop-minato.sh" --quiet
+ExecStart=/bin/bash "__MINATO_DIR__/start-minato.sh" --replace
+ExecStop=/bin/bash "__MINATO_DIR__/scripts/system/stop-minato.sh" --quiet
 Restart=on-failure
 RestartSec=2
 

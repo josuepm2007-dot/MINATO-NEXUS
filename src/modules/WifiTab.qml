@@ -28,7 +28,17 @@ Item {
     property string gatewayIp: "—"
     property string vaultSsid: ""
     property string savedPassword: ""
-    property bool revealPassword: false
+    // Barrera extra de la Bóveda: "locked" | "confirming" | "revealed".
+    // Contraseña y QR solo se muestran tras confirmación explícita y se
+    // auto-ocultan a los MINATO_VAULT_AUTOHIDE_SECONDS (def. 15).
+    property string vaultState: "locked"
+    property string vaultPendingAction: "" // "reveal" | "copy"
+    readonly property bool revealPassword: vaultState === "revealed"
+    readonly property string vaultAutohideEnv: String(Quickshell.env("MINATO_VAULT_AUTOHIDE_SECONDS") || "").trim()
+    readonly property int vaultAutohideSeconds: {
+        var n = parseInt(vaultAutohideEnv, 10)
+        return (!isNaN(n) && n > 0) ? n : 15
+    }
     property bool copiedBadge: false
     property string dnsPreset: "auto"
     property string pingMs: "—"
@@ -241,10 +251,41 @@ Item {
 
     function inspectVaultFor(ssid) {
         var target = (ssid && ssid.length > 0) ? ssid : (root.activeSsid.length > 0 ? root.activeSsid : (root.savedSsids.length > 0 ? root.savedSsids[0] : ""))
+        root.lockVault()
+        root.savedPassword = ""
         root.vaultSsid = target
-        root.revealPassword = false
         root.viewMode = "vault"
         root.readPasswordFor(target)
+    }
+
+    function lockVault() {
+        root.vaultState = "locked"
+        root.vaultPendingAction = ""
+        vaultAutohideTimer.stop()
+    }
+
+    // Ver / Copiar / mostrar QR con la bóveda bloqueada abre primero la
+    // confirmación explícita; copiar también la exige si está bloqueada.
+    function requestVaultReveal(action) {
+        if (root.vaultState === "revealed") {
+            if (action === "copy") root.copySavedPassword()
+            return
+        }
+        root.vaultPendingAction = action
+        root.vaultState = "confirming"
+    }
+
+    function confirmVaultReveal() {
+        var action = root.vaultPendingAction
+        root.vaultPendingAction = ""
+        root.vaultState = "revealed"
+        vaultAutohideTimer.restart()
+        if (action === "copy") root.copySavedPassword()
+    }
+
+    function cancelVaultReveal() {
+        root.vaultPendingAction = ""
+        root.vaultState = "locked"
     }
 
     function splitNmcliLine(line) {
@@ -291,6 +332,13 @@ Item {
         interval: 1800
         repeat: false
         onTriggered: root.copiedBadge = false
+    }
+
+    Timer {
+        id: vaultAutohideTimer
+        interval: root.vaultAutohideSeconds * 1000
+        repeat: false
+        onTriggered: root.lockVault()
     }
 
     Process {
@@ -669,8 +717,11 @@ Item {
         copyBadgeTimer.restart()
     }
 
-    onVaultSsidChanged: qrCanvas.requestPaint()
+    onVaultSsidChanged: { root.lockVault(); qrCanvas.requestPaint() }
     onSavedPasswordChanged: qrCanvas.requestPaint()
+    onVaultStateChanged: qrCanvas.requestPaint()
+    onViewModeChanged: if (root.viewMode !== "vault") root.lockVault()
+    onVisibleChanged: if (!root.visible) root.lockVault()
 
     Rectangle {
         anchors.fill: parent
@@ -1089,9 +1140,9 @@ Item {
                                                 onClicked: {
                                                     if (modelData.id === "vault") root.inspectVaultFor(root.vaultSsid)
                                                     else {
+                                                        root.lockVault()
                                                         root.viewMode = "networks"
                                                         root.savedPassword = ""
-                                                        root.revealPassword = false
                                                     }
                                                 }
                                             }
@@ -1401,13 +1452,38 @@ Item {
                                                 Layout.preferredWidth: 54; Layout.preferredHeight: 30; implicitWidth: 54; implicitHeight: 30; radius: 7
                                                 color: Theme.bgElevated; border.width: 1; border.color: Theme.accent
                                                 Text { anchors.centerIn: parent; text: root.revealPassword ? "Ocultar" : "Ver"; color: Theme.accent; font.pixelSize: 10; font.bold: true }
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.revealPassword = !root.revealPassword }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.revealPassword ? root.lockVault() : root.requestVaultReveal("reveal") }
                                             }
                                             Rectangle {
                                                 Layout.preferredWidth: 58; Layout.preferredHeight: 30; implicitWidth: 58; implicitHeight: 30; radius: 7
                                                 color: Theme.bgElevated; border.width: 1; border.color: Theme.accent
                                                 Text { anchors.centerIn: parent; text: root.copiedBadge ? "✓ Lista" : "Copiar"; color: root.copiedBadge ? Theme.success : "#FFFFFF"; font.pixelSize: 10; font.bold: true }
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.copySavedPassword() }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.requestVaultReveal("copy") }
+                                            }
+                                        }
+
+                                        // Confirmación explícita antes de revelar
+                                        RowLayout {
+                                            visible: root.vaultState === "confirming"
+                                            Layout.fillWidth: true
+                                            spacing: 5
+                                            Text {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.WordWrap
+                                                text: "¿Mostrar la contraseña de " + (root.vaultSsid || "—") + "? Se ocultará en " + root.vaultAutohideSeconds + " segundos."
+                                                color: "#F4F7FB"; font.pixelSize: 10
+                                            }
+                                            Rectangle {
+                                                Layout.preferredWidth: 62; Layout.preferredHeight: 26; implicitWidth: 62; implicitHeight: 26; radius: 7
+                                                color: Qt.rgba(1, 1, 1, 0.06); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22)
+                                                Text { anchors.centerIn: parent; text: "Cancelar"; color: "#C3CCDC"; font.pixelSize: 10; font.bold: true }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.cancelVaultReveal() }
+                                            }
+                                            Rectangle {
+                                                Layout.preferredWidth: 62; Layout.preferredHeight: 26; implicitWidth: 62; implicitHeight: 26; radius: 7
+                                                color: Qt.rgba(0.75, 0.42, 1.00, 0.22); border.width: 1; border.color: Theme.accent
+                                                Text { anchors.centerIn: parent; text: "Mostrar"; color: "#FFFFFF"; font.pixelSize: 10; font.bold: true }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.confirmVaultReveal() }
                                             }
                                         }
 
@@ -1463,6 +1539,8 @@ Item {
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         root.forgetNetwork(root.vaultSsid)
+                                                        root.lockVault()
+                                                        root.savedPassword = ""
                                                         root.viewMode = "networks"
                                                     }
                                                 }
@@ -1490,15 +1568,20 @@ Item {
                                         }
                                         Rectangle {
                                             Layout.alignment: Qt.AlignHCenter
-                                            width: 98; height: 98; radius: 9; color: "#FFFFFF"
+                                            width: 98; height: 98; radius: 9
+                                            color: root.revealPassword ? "#FFFFFF" : "#161C30"
+                                            border.width: root.revealPassword ? 0 : 1
+                                            border.color: Qt.rgba(0.75, 0.42, 1.00, 0.55)
                                             Canvas {
                                                 id: qrCanvas
                                                 anchors.centerIn: parent
                                                 width: 86; height: 86
+                                                visible: root.revealPassword
                                                 Component.onCompleted: requestPaint()
                                                 onPaint: {
                                                     var ctx = getContext("2d")
                                                     ctx.clearRect(0, 0, width, height)
+                                                    if (!root.revealPassword) return
                                                     var ssidVal = root.vaultSsid || root.activeSsid || "MINATO"
                                                     var payload = "WIFI:T:" + (root.savedPassword.length > 0 ? "WPA" : "nopass") + ";S:" + ssidVal + ";P:" + root.savedPassword + ";;"
                                                     var mat = root.makeQrMatrix(payload)
@@ -1512,6 +1595,20 @@ Item {
                                                     }
                                                 }
                                             }
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 3
+                                                visible: !root.revealPassword
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "🔒"; font.pixelSize: 20 }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "QR protegido"; color: "#F4F7FB"; font.pixelSize: 10; font.bold: true }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Pulsa para mostrar"; color: "#C3CCDC"; font.pixelSize: 8 }
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                enabled: !root.revealPassword
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.requestVaultReveal("reveal")
+                                            }
                                         }
                                         Text {
                                             Layout.fillWidth: true
@@ -1523,7 +1620,7 @@ Item {
                                         Text {
                                             Layout.fillWidth: true
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: "Escanea con tu celular"
+                                            text: root.revealPassword ? "Escanea con tu celular" : "Protegido hasta confirmar"
                                             color: "#C3CCDC"; font.pixelSize: 9
                                         }
                                     }

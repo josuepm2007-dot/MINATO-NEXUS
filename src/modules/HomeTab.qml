@@ -45,8 +45,12 @@ Item {
     property string storageAvail: "N/D"
     property int storagePercent: -1
 
+    readonly property string weatherQuery: String(Quickshell.env("MINATO_WEATHER_QUERY") || "").trim()
+    readonly property string weatherLabelEnv: String(Quickshell.env("MINATO_WEATHER_LABEL") || "").trim()
+    readonly property bool weatherConfigured: weatherQuery.length > 0
+    property string weatherLabel: weatherLabelEnv.length > 0 ? weatherLabelEnv : (weatherQuery.length > 0 ? weatherQuery : "Clima")
     property string weatherTemp: "N/D"
-    property string weatherDesc: "Sin datos"
+    property string weatherDesc: weatherConfigured ? "Sin datos" : "Configura tu ciudad"
     property var weatherForecast: []
 
     property string trackTitle: "Sin reproducción"
@@ -259,7 +263,7 @@ Item {
         monitorProc.running = true
         mediaProc.running = true
         stateProc.running = true
-        weatherProc.running = true
+        if (root.weatherConfigured) weatherProc.running = true
     }
 
     // ---------- Procesos ----------
@@ -300,9 +304,14 @@ Item {
         id: weatherProc
         command: [
             "python3", "-c",
-            "import datetime, json, urllib.request\n" +
+            "import datetime, json, os, urllib.parse, urllib.request\n" +
             "try:\n" +
-            "    req = urllib.request.Request('https://wttr.in/Nobol?format=j1&lang=es', headers={'User-Agent': 'MINATO-Shell/1.0'})\n" +
+            "    query = os.environ.get('MINATO_WEATHER_QUERY', '').strip()\n" +
+            "    label = os.environ.get('MINATO_WEATHER_LABEL', '').strip() or query or 'Clima'\n" +
+            "    if not query:\n" +
+            "        print(json.dumps({'temp': 'N/D', 'desc': 'Configura tu ciudad', 'fc': [], 'label': label}))\n" +
+            "        raise SystemExit(0)\n" +
+            "    req = urllib.request.Request('https://wttr.in/' + urllib.parse.quote(query, safe='') + '?format=j1&lang=es', headers={'User-Agent': 'MINATO-Shell/1.0'})\n" +
             "    with urllib.request.urlopen(req, timeout=4) as r:\n" +
             "        d = json.loads(r.read().decode('utf-8'))\n" +
             "    cc = (d.get('current_condition') or [{}])[0]\n" +
@@ -318,7 +327,7 @@ Item {
             "            dt = datetime.date.fromisoformat(ds)\n" +
             "            lbl = days[(dt.weekday() + 1) % 7]\n" +
             "        fc.append({'d': lbl, 'i': '☀', 't': str(w.get('maxtempC','--')) + '°/' + str(w.get('mintempC','--')) + '°'})\n" +
-            "    print(json.dumps({'temp': (temp + '°C') if temp else 'N/D', 'desc': desc or 'Sin datos', 'fc': fc}))\n" +
+            "    print(json.dumps({'temp': (temp + '°C') if temp else 'N/D', 'desc': desc or 'Sin datos', 'fc': fc, 'label': label}))\n" +
             "except Exception:\n" +
             "    pass\n"
         ]
@@ -328,6 +337,7 @@ Item {
                 if (!raw) return
                 try {
                     var parsed = JSON.parse(raw)
+                    if (parsed.label) root.weatherLabel = parsed.label
                     if (parsed.temp) root.weatherTemp = parsed.temp
                     if (parsed.desc) root.weatherDesc = parsed.desc
                     if (parsed.fc && parsed.fc.length > 0) root.weatherForecast = parsed.fc
@@ -592,7 +602,7 @@ Item {
         Text { x: 14; y: 30; text: "🌙"; font.pixelSize: 32 }
         Text { x: 66; y: 18; text: root.weatherTemp; color: root.cText; font.pixelSize: 24; font.bold: true }
         Text { x: 66; y: 52; width: 118; elide: Text.ElideRight; text: root.weatherDesc; color: root.cBlue; font.pixelSize: 11; font.bold: true }
-        Text { x: 66; y: 70; text: "Nobol, EC"; color: root.cSub; font.pixelSize: 10 }
+        Text { x: 66; y: 70; width: 118; elide: Text.ElideRight; text: root.weatherConfigured ? root.weatherLabel : (root.weatherLabel + " · ~/.config/minato-nexus/config.json"); color: root.cSub; font.pixelSize: 10 }
 
         Rectangle { x: 190; y: 18; width: 1.5; height: 76; color: "#66BF6BFF" }
 

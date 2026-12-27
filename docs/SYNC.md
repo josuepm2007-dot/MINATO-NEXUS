@@ -62,6 +62,7 @@ trío desde `tokens.json`, ya no hay hex duplicados en la validación.
 | Estructura de pestañas y controles visibles | Estados vacíos/error: misma idea, texto puede variar |
 | Textos de interfaz y formato 24 h | Blur/glow web vs borde halo QML (excepción arriba) |
 | Correcciones de desborde/alineación | Comportamiento real (Wi-Fi, Bluetooth…): la demo simula |
+| Barrera de la Bóveda Wi-Fi (confirmación + auto-ocultado) | Configuración de usuario real: la demo usa datos de ejemplo genéricos, nunca `~/.config/minato-nexus` ni el catálogo del equipo |
 
 ### Checklist por cambio visual
 
@@ -91,3 +92,16 @@ conservar.
 | Alias viejos en Theme (`cyan`, `blue`, `violet`, `lilac`, `magenta`, `emerald`, `amber`) | Cero usos en todo el repo (grep exhaustivo 2026-12-27) | **Ya retirados** en la Fase 3 al generar Theme.qml desde tokens.json; sin cambio visual |
 | Nombres locales heredados `cPink`/`cViolet`/`cPurple`/`cEdgeCyan` | Viven solo dentro de `HomeTab`/`IndependentPanel` (inactivos) | Se resuelven solos con la decisión de archivar esos paneles; no tocar antes |
 | ~~`metadata.json` (raíz)~~ | Metadato de AI Studio, sin uso en build ni shell | **Borrado el 2026-12-27** con aprobación de Josué, junto con `public/assets/aistudio/` |
+
+## Configuración de usuario (Fase 4)
+
+Lo personal ya no vive en el repo: clima, pantalla y Bóveda se configuran
+en `~/.config/minato-nexus/config.json` (plantilla
+`config/config.example.json`), las apps fijadas en
+`~/.config/minato-nexus/apps.json` y el catálogo generado en
+`~/.cache/minato-nexus/apps-catalog.json`. La demo web **no** importa
+ninguno de esos archivos: sus datos de ejemplo genéricos viven en
+`web/data/minatoData.ts`, así un clon limpio compila sin catálogo del
+equipo. La validación (`check_portability_rules`) falla si reaparecen
+rutas/ciudad/modelo personales en código o si la demo vuelve a importar
+`config/apps*.json`.

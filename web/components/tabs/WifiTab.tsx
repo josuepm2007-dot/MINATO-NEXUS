@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Copy,
@@ -18,6 +18,10 @@ import {
 } from "lucide-react";
 import { TAB_BACKGROUNDS, makeQrMatrix } from "../../data/minatoData";
 import { WifiNetwork } from "../../types";
+
+// Barrera extra de la Bóveda (espejo de WifiTab.qml): contraseña y QR solo
+// se muestran tras confirmación explícita y se auto-ocultan a los 15 s.
+const VAULT_AUTOHIDE_SECONDS = 15;
 
 interface WifiTabProps {
   radioOn: boolean;
@@ -68,7 +72,9 @@ export function WifiTab({
   const [hiddenPwd, setHiddenPwd] = useState("");
 
   const [vaultSsid, setVaultSsid] = useState<string>(connectedSsid ?? "MINATO_5G_Lab");
-  const [revealSavedPwd, setRevealSavedPwd] = useState(false);
+  const [vaultState, setVaultState] = useState<"locked" | "confirming" | "revealed">("locked");
+  const [vaultPendingAction, setVaultPendingAction] = useState<"reveal" | "copy" | null>(null);
+  const revealSavedPwd = vaultState === "revealed";
   const [copiedBadge, setCopiedBadge] = useState(false);
   const [pingMs, setPingMs] = useState<string>("18 ms");
 
@@ -101,9 +107,44 @@ export function WifiTab({
       savedNetworks[0]?.ssid ??
       "MINATO_5G_Lab";
     setVaultSsid(target);
-    setRevealSavedPwd(false);
+    lockVault();
     setViewMode("vault");
   };
+
+  const lockVault = () => {
+    setVaultState("locked");
+    setVaultPendingAction(null);
+  };
+
+  // Ver / Copiar / mostrar QR con la bóveda bloqueada abre primero la
+  // confirmación explícita; copiar también la exige si está bloqueada.
+  const requestVaultReveal = (action: "reveal" | "copy") => {
+    if (vaultState === "revealed") {
+      if (action === "copy") void handleCopyPassword();
+      return;
+    }
+    setVaultPendingAction(action);
+    setVaultState("confirming");
+  };
+
+  const confirmVaultReveal = () => {
+    const action = vaultPendingAction;
+    setVaultPendingAction(null);
+    setVaultState("revealed");
+    if (action === "copy") void handleCopyPassword();
+  };
+
+  const cancelVaultReveal = () => {
+    setVaultPendingAction(null);
+    setVaultState("locked");
+  };
+
+  // Auto-ocultado a los VAULT_AUTOHIDE_SECONDS de revelar.
+  useEffect(() => {
+    if (vaultState !== "revealed") return;
+    const t = window.setTimeout(lockVault, VAULT_AUTOHIDE_SECONDS * 1000);
+    return () => window.clearTimeout(t);
+  }, [vaultState]);
 
   const vaultNet =
     networks.find((n) => n.ssid === vaultSsid) ??
@@ -354,6 +395,7 @@ export function WifiTab({
                 <button
                   type="button"
                   onClick={() => {
+                    lockVault();
                     setViewMode("networks");
                     setPwdTargetSsid(null);
                     setHiddenOpen(false);
@@ -398,6 +440,7 @@ export function WifiTab({
               <button
                 type="button"
                 onClick={() => {
+                  lockVault();
                   setHiddenOpen(true);
                   setPwdTargetSsid(null);
                 }}
@@ -759,14 +802,16 @@ export function WifiTab({
                         </div>
                         <button
                           type="button"
-                          onClick={() => setRevealSavedPwd((r) => !r)}
+                          onClick={() =>
+                            revealSavedPwd ? lockVault() : requestVaultReveal("reveal")
+                          }
                           className="h-[30px] rounded-[7px] border border-[#BF6BFF] bg-[#161C30]/43 px-2.5 text-[11px] font-bold text-[#BF6BFF]"
                         >
                           {revealSavedPwd ? "Ocultar" : "Ver"}
                         </button>
                         <button
                           type="button"
-                          onClick={handleCopyPassword}
+                          onClick={() => requestVaultReveal("copy")}
                           className="flex h-[30px] items-center gap-1 rounded-[7px] border border-[#9333EA] bg-[#161C30]/43 px-2.5 text-[11px] font-bold text-white"
                         >
                           {copiedBadge ? (
@@ -777,6 +822,29 @@ export function WifiTab({
                           <span>{copiedBadge ? "Lista" : "Copiar"}</span>
                         </button>
                       </div>
+
+                      {vaultState === "confirming" && (
+                        <div className="flex items-center gap-1.5 rounded-[7px] border border-[#BF6BFF]/45 bg-[#9333EA]/15 px-2 py-1.5">
+                          <span className="min-w-0 flex-1 text-[11px] text-[#F4F7FB]">
+                            ¿Mostrar la contraseña de {vaultSsid || "—"}? Se
+                            ocultará en {VAULT_AUTOHIDE_SECONDS} segundos.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={cancelVaultReveal}
+                            className="h-[26px] shrink-0 rounded-[7px] border border-white/25 bg-white/[0.06] px-2.5 text-[11px] font-bold text-[#C3CCDC]"
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={confirmVaultReveal}
+                            className="h-[26px] shrink-0 rounded-[7px] border border-[#BF6BFF] bg-[#BF6BFF]/25 px-2.5 text-[11px] font-bold text-white"
+                          >
+                            Mostrar
+                          </button>
+                        </div>
+                      )}
 
                       <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                         <div className="flex h-[36px] flex-col items-center justify-center rounded-[7px] bg-white/[0.05]">
@@ -832,6 +900,7 @@ export function WifiTab({
                           type="button"
                           onClick={() => {
                             onForgetNetwork(vaultNet.ssid);
+                            lockVault();
                             setViewMode("networks");
                           }}
                           className="flex h-[22px] items-center gap-1 rounded-[5px] border border-[#FF4D7E] bg-[#FF4D7E]/18 px-2 text-[11px] font-bold text-[#FDA4AF]"
@@ -846,6 +915,7 @@ export function WifiTab({
                   {/* Right QR Share Card */}
                   <div className="flex flex-col items-center justify-between rounded-[10px] border border-[#9333EA]/55 bg-[#090B14]/43 p-2">
                     <span className="text-[11px] font-bold text-white">Compartir Wi-Fi (QR)</span>
+                    {revealSavedPwd ? (
                     <div className="flex h-[98px] w-[98px] items-center justify-center rounded-[10px] bg-white p-1.5">
                       <svg
                         viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
@@ -869,11 +939,31 @@ export function WifiTab({
                         )}
                       </svg>
                     </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => requestVaultReveal("reveal")}
+                        className="flex h-[98px] w-[98px] flex-col items-center justify-center gap-1 rounded-[10px] border border-[#BF6BFF]/55 bg-[#161C30]/60 p-1.5 transition-colors hover:border-[#BF6BFF]"
+                        aria-label="QR protegido: pulsa para mostrar"
+                      >
+                        <Lock className="h-5 w-5 text-[#BF6BFF]" />
+                        <span className="text-[11px] font-bold text-white">
+                          QR protegido
+                        </span>
+                        <span className="text-[10px] text-[#C3CCDC]">
+                          Pulsa para mostrar
+                        </span>
+                      </button>
+                    )}
                     <div className="w-full text-center">
                       <div className="truncate text-[11px] font-bold text-[#00E5FF]">
                         {vaultSsid || "—"}
                       </div>
-                      <div className="text-[11px] text-[#9AA7BE]">Escanea con tu celular</div>
+                      <div className="text-[11px] text-[#9AA7BE]">
+                        {revealSavedPwd
+                          ? "Escanea con tu celular"
+                          : "Protegido hasta confirmar"}
+                      </div>
                     </div>
                   </div>
                 </div>

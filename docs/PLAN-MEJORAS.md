@@ -125,21 +125,41 @@ cero textos cortados en las vistas principales.
 **Aceptación:** ningún cambio visual queda en una sola mitad sin anotarlo;
 sin archivos huérfanos sin decidir (inventario listo, decisión pendiente).
 
-## Fase 4 — Portabilidad e instalación amable
+## Fase 4 — Portabilidad e instalación amable (hecha en local el 2026-12-27, pendiente aprobación de Josué y validación real en su Kubuntu con la Fase 1)
 
 **Objetivo:** que funcione en otra máquina sin editar código.
 
-- [ ] Sacar a configuración lo atado a la máquina de Josué: rutas de apps
-      (`/snap/bin/firefox`, `/usr/share/code/code`), ajustes de su laptop
-      (modelo, 60/48 Hz) y ciudad del clima; valores por defecto sensatos.
-- [ ] Comprobación previa de dependencias (quickshell, gammastep, playerctl, wpctl…)
-      con mensaje claro de qué falta y cómo instalarlo en Kubuntu.
-- [ ] El lanzador deja de modificar el repo al arrancar (sin `chmod +x` masivo;
-      regenerar el catálogo solo si cambió algo).
-- [ ] Bóveda Wi-Fi con barrera extra antes de revelar contraseña/QR.
+- [x] Fuera lo atado a la máquina de Josué: rutas de apps (`/snap/bin/firefox`,
+      `/usr/share/code/code`) → comandos por nombre en la plantilla
+      `config/apps.json` y apps reales en `~/.config/minato-nexus/apps.json`;
+      ciudad del clima (Nobol) → `weather.query/locationLabel` en
+      `~/.config/minato-nexus/config.json` (vacío = no consulta y pide
+      configurarla); modelo de laptop (XTRATECH/BOE/i3, 60/48 Hz, 1080p
+      fijo) → detección de `kscreen-doctor` + `display.preferredRefreshRates`.
+      Catálogo generado a `~/.cache/minato-nexus/`, estado/log a
+      `~/.local/state/minato-nexus/`, banderas Dock/panel a
+      `~/.config/minato-nexus/` (con lectura heredada). Demo web con datos
+      de ejemplo genéricos, sin importar el catálogo del equipo.
+- [x] Comprobación de dependencias (`scripts/system/check-dependencies.sh`):
+      críticas/recomendadas/opcionales en español, para qué sirve cada una
+      y paquete Kubuntu/Ubuntu sugerido; no instala nada. Integrada al
+      lanzador: si falta una crítica, mensaje amable y salida limpia.
+- [x] El lanzador no modifica el repo: sin `chmod +x` masivo (todo con
+      `bash`/`python3` explícitos; un clon sin permisos arranca con
+      `bash start-minato.sh`), catálogo/config/estado fuera del repo,
+      servicio systemd vía `/bin/bash`.
+- [x] Bóveda Wi-Fi con barrera extra: contraseña y QR bloqueados por
+      defecto, confirmación explícita para revelar/copiar y auto-ocultado
+      (`vault.autoHideSeconds`, 15 s por defecto), en QML y demo web.
+- [x] Guía de instalación en README probada en limpio simulado en `/tmp`
+      (clon sin `+x`, HOME temporal, `--check`, dependencias, dry-run de
+      autoarranque y build de la demo sin catálogo personal).
+- [ ] Validación real en el Kubuntu de Josué (con la Fase 1): arranque
+      Plasma 6, migración de su configuración y Bóveda real.
 
 **Aceptación:** clon limpio en otro Kubuntu arranca siguiendo solo el README,
-o falla diciendo exactamente qué dependencia falta.
+o falla diciendo exactamente qué dependencia falta. (Simulado en `/tmp`;
+falta la prueba real de la Fase 1.)
 
 ## Fase 5 — Capa de servicios QML
 

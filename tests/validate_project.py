@@ -47,8 +47,10 @@ def check_shell_scripts():
         res = subprocess.run(["bash", "-n", str(sh)], capture_output=True, text=True)
         if res.returncode != 0:
             errors.append(f"Error bash -n en {sh.relative_to(ROOT)}: {res.stderr.strip()}")
-        if not os.access(sh, os.X_OK):
-            errors.append(f"Falta permiso de ejecución (+x): {sh.relative_to(ROOT)}")
+        # Fase 4: el +x ya no es requisito (todo se invoca con bash/python3
+        # explícitos, un clon sin permisos arranca igual); solo se exige shebang.
+        if not sh.read_text(encoding="utf-8", errors="replace").startswith("#!"):
+            errors.append(f"Falta shebang en {sh.relative_to(ROOT)}")
 
 
 def check_python_scripts():
@@ -59,19 +61,21 @@ def check_python_scripts():
             py_compile.compile(str(py), cfile=f"/tmp/minato_check_{py.stem}.pyc", doraise=True)
         except py_compile.PyCompileError as exc:
             errors.append(f"Error py_compile en {py.relative_to(ROOT)}: {exc}")
-    dock_mgr = ROOT / "scripts" / "applications" / "dock-manager.py"
-    if not os.access(dock_mgr, os.X_OK):
-        errors.append(f"Falta permiso de ejecución (+x): {dock_mgr.relative_to(ROOT)}")
+    # Fase 4: tampoco se exige +x en los .py (se invocan con python3 -B).
 
 
 def check_json_configs():
     for jf in sorted((ROOT / "config").glob("*.json")):
         try:
             data = json.loads(jf.read_text(encoding="utf-8"))
-            if not isinstance(data, list):
-                errors.append(f"{jf.relative_to(ROOT)} debe contener una lista JSON")
         except Exception as exc:
             errors.append(f"JSON inválido en {jf.relative_to(ROOT)}: {exc}")
+            continue
+        if jf.name == "config.example.json":
+            if not isinstance(data, dict):
+                errors.append("config/config.example.json debe contener un objeto JSON")
+        elif not isinstance(data, list):
+            errors.append(f"{jf.relative_to(ROOT)} debe contener una lista JSON")
 
 
 def strip_qml_comments_and_strings(text: str) -> str:
@@ -233,7 +237,11 @@ def check_required_files():
         "docs/AUDIT_REPORT.md",
         "docs/RECOVERY.md",
         "config/apps.json",
-        # config/apps-catalog.json es generado por equipo: no se versiona.
+        "config/config.example.json",
+        "scripts/system/check-dependencies.sh",
+        "scripts/system/user-config.py",
+        # El catálogo del Dock se genera en ~/.cache/minato-nexus (Fase 4);
+        # config/apps-catalog.json ya no se usa ni se versiona.
         "package.json",
         "package-lock.json",
         "resources/themes/Theme.qml",
@@ -305,7 +313,11 @@ def check_functional_scripts():
     env = os.environ.copy()
     env["PYTHONDONTWRITEBYTECODE"] = "1"
 
-    chk = subprocess.run(["bash", str(ROOT / "start-minato.sh"), "--check"], capture_output=True, text=True, env=env)
+    import tempfile as _tf
+    with _tf.TemporaryDirectory(prefix="minato_check_home_") as _home:
+        check_env = dict(env, HOME=_home, XDG_CONFIG_HOME=f"{_home}/.config",
+                         XDG_CACHE_HOME=f"{_home}/.cache", XDG_STATE_HOME=f"{_home}/.local/state")
+        chk = subprocess.run(["bash", str(ROOT / "start-minato.sh"), "--check"], capture_output=True, text=True, env=check_env)
     if chk.returncode != 0 or "OK:" not in chk.stdout:
         errors.append(f"start-minato.sh --check falló: rc={chk.returncode} out={chk.stdout.strip()} err={chk.stderr.strip()}")
 
@@ -647,7 +659,7 @@ def check_architecture_rules():
 
     gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     if "config/apps-catalog.json" not in gitignore:
-        errors.append(".gitignore debe cubrir el catálogo generado config/apps-catalog.json")
+        errors.append(".gitignore debe cubrir el catálogo heredado config/apps-catalog.json (Fase 4: ahora vive en ~/.cache/minato-nexus)")
 
     template = (ROOT / "scripts" / "system" / "minato-shell.service").read_text(encoding="utf-8")
     if "__MINATO_DIR__" not in template or "Desktop/MINATO" in template:
@@ -674,7 +686,7 @@ def check_architecture_rules():
         text=True,
         env=env,
     )
-    if dry.returncode != 0 or "__MINATO_DIR__" in dry.stdout or 'ExecStart="' not in dry.stdout:
+    if dry.returncode != 0 or "__MINATO_DIR__" in dry.stdout or 'ExecStart=/bin/bash "' not in dry.stdout:
         errors.append(f"install-autostart.sh --dry-run no renderizó una unidad válida: rc={dry.returncode}")
 
     undry = subprocess.run(
@@ -685,6 +697,75 @@ def check_architecture_rules():
     )
     if undry.returncode != 0 or "Dry-run" not in undry.stdout:
         errors.append(f"uninstall-autostart.sh --dry-run falló: rc={undry.returncode}")
+
+
+def check_portability_rules():
+    """Fase 4: nada atado a la máquina de Josué; config/caché fuera del repo."""
+    personal_patterns = [
+        ("ruta de usuario absoluta", re.compile(r"/home/[A-Za-z0-9_.-]+")),
+        ("ciudad personal del clima", re.compile(r"\bNobol\b")),
+        ("modelo de laptop personal", re.compile(r"XTRATECH|BOE 3550|i3-1215U")),
+        ("ruta Snap personal", re.compile(r"/snap/(?:bin|firefox)/")),
+        ("ruta VS Code personal", re.compile(r"/usr/share/code/")),
+        ("ruta Desktop personal", re.compile(r"Desktop/MINATO")),
+        ("coordenadas personales", re.compile(r"latitude=-1\.9094|longitude=-80\.0044")),
+    ]
+    code_files = [
+        ROOT / "start-minato.sh",
+        ROOT / "index.html",
+        *sorted((ROOT / "src").rglob("*.qml")),
+        *sorted((ROOT / "scripts").rglob("*.sh")),
+        *sorted((ROOT / "scripts").rglob("*.py")),
+        *sorted((ROOT / "web").rglob("*.ts")),
+        *sorted((ROOT / "web").rglob("*.tsx")),
+        # apps-catalog.json heredado local (generado, no versionado) se excluye:
+        *[f for f in sorted((ROOT / "config").glob("*.json")) if f.name != "apps-catalog.json"],
+    ]
+    for path in code_files:
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for idx, line in enumerate(text.splitlines(), 1):
+            for label, pat in personal_patterns:
+                if pat.search(line):
+                    errors.append(f"Portabilidad: {label} en {rel}:{idx}")
+
+    start_text = (ROOT / "start-minato.sh").read_text(encoding="utf-8")
+    if "chmod +x" in start_text:
+        errors.append("Portabilidad: start-minato.sh no debe hacer chmod +x (invoca con bash/python3)")
+    for token in ("check-dependencies.sh", "user-config.py"):
+        if token not in start_text:
+            errors.append(f"Portabilidad: start-minato.sh debe integrar {token}")
+    install_text = (ROOT / "scripts" / "system" / "install-autostart.sh").read_text(encoding="utf-8")
+    if "chmod +x" in install_text:
+        errors.append("Portabilidad: install-autostart.sh no debe hacer chmod +x en el repo")
+
+    dock_qml = (ROOT / "src" / "dashboard" / "Dock.qml").read_text(encoding="utf-8")
+    if "../../config/apps" in dock_qml:
+        errors.append("Portabilidad: Dock.qml debe leer apps/catálogo de ~/.config y ~/.cache minato-nexus, no del repo")
+    dock_py = (ROOT / "scripts" / "applications" / "dock-manager.py").read_text(encoding="utf-8")
+    if "minato-nexus" not in dock_py or 'REPO_ROOT / "config" / "apps-catalog.json"' in dock_py:
+        errors.append("Portabilidad: dock-manager.py debe generar el catálogo en ~/.cache/minato-nexus")
+    web_data = (ROOT / "web" / "data" / "minatoData.ts").read_text(encoding="utf-8")
+    if "config/apps" in web_data:
+        errors.append("Portabilidad: la demo web no debe importar config/apps*.json (clon limpio sin catálogo)")
+
+    example = ROOT / "config" / "config.example.json"
+    try:
+        cfg = json.loads(example.read_text(encoding="utf-8"))
+        for section in ("weather", "display", "vault"):
+            if section not in cfg:
+                errors.append(f"Portabilidad: config.example.json sin sección '{section}'")
+        if cfg.get("weather", {}).get("query"):
+            errors.append("Portabilidad: config.example.json debe traer la ciudad vacía (sin datos personales)")
+    except Exception as exc:
+        errors.append(f"Portabilidad: config.example.json ilegible: {exc}")
+
+    # Barrera de la Bóveda Wi-Fi en ambas mitades (Fase 4).
+    for rel in ("src/modules/WifiTab.qml", "web/components/tabs/WifiTab.tsx"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for token in ("confirming", "revealed", "¿Mostrar la contraseña de"):
+            if token not in text:
+                errors.append(f"Bóveda Wi-Fi: falta barrera de confirmación ('{token}') en {rel}")
 
 
 def main():
@@ -699,6 +780,7 @@ def main():
     check_m03_dock_suite()
     check_design_tokens_sync()
     check_architecture_rules()
+    check_portability_rules()
 
     if errors:
         print("FALLO EN VALIDACIÓN MINATO:")

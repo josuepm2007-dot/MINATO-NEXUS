@@ -119,11 +119,11 @@ export interface SystemSettingsState {
   wallpaper: string;
 }
 
-export interface NobolWeatherState {
+export interface WeatherState {
   tempC: number;
   description: string;
   condition: "clear" | "partly-cloudy" | "cloudy" | "rain" | "storm";
   forecast: { day: string; condition: "clear" | "partly-cloudy" | "cloudy" | "rain" | "storm"; tempLabel: string }[];
-  sourceLabel: "Open-Meteo" | "Última lectura";
+  sourceLabel: "Ejemplo local";
   loading: boolean;
 }

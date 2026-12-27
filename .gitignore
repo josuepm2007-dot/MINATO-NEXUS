@@ -27,6 +27,8 @@ dist/
 .vite/
 *.tsbuildinfo
 
-# Generado en cada equipo desde los .desktop locales; lo regeneran
-# start-minato.sh (dock-manager.py --ensure) y el botón de reescaneo del Dock.
+# El catálogo del Dock ya no vive en el repo: se genera en la caché del
+# usuario (~/.cache/minato-nexus/apps-catalog.json). Esta entrada se
+# conserva por compatibilidad con el archivo generado local antiguo, para
+# que nunca se versione por accidente si aún existe en tu copia.
 config/apps-catalog.json

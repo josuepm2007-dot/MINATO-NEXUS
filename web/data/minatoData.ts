@@ -1,12 +1,10 @@
-import appsPinnedJson from "../../config/apps.json";
-import appsCatalogJson from "../../config/apps-catalog.json";
 import {
   BluetoothDevice,
   DockAppItem,
   EqPresetId,
-  NobolWeatherState,
   RawConfigApp,
   TrackItem,
+  WeatherState,
   WifiNetwork,
 } from "../types";
 
@@ -121,14 +119,40 @@ function normalizeApp(raw: RawConfigApp, index: number): DockAppItem {
   };
 }
 
-const pinnedSource = (Array.isArray(appsPinnedJson) ? appsPinnedJson : []) as RawConfigApp[];
-const catalogSource = (Array.isArray(appsCatalogJson) ? appsCatalogJson : []) as RawConfigApp[];
+// Demo web autocontenida: apps fijadas y catálogo de ejemplo definidos aquí,
+// sin importar la configuración local del shell QML (puede no existir en un
+// clon limpio). Comandos por nombre, sin rutas personales.
+const EXAMPLE_PINNED_APPS: RawConfigApp[] = [
+  { name: "Spotify", genericName: "Música", icon: "spotify-client", command: ["spotify"], desktopId: "spotify", wmClass: "spotify", categories: ["Multimedia"] },
+  { name: "Konsole", genericName: "Terminal", icon: "utilities-terminal", command: ["konsole"], desktopId: "org.kde.konsole", wmClass: "konsole", categories: ["Sistema"] },
+  { name: "Visual Studio Code", genericName: "Código", icon: "vscode", command: ["code"], desktopId: "code", wmClass: "code", categories: ["Desarrollo"] },
+  { name: "Dolphin", genericName: "Archivos", icon: "org.kde.dolphin", command: ["dolphin"], desktopId: "org.kde.dolphin", wmClass: "dolphin", categories: ["Sistema"] },
+  { name: "Kate", genericName: "Editor de texto", icon: "kate", command: ["kate"], desktopId: "org.kde.kate", wmClass: "kate", categories: ["Desarrollo"] },
+  { name: "Configuración", genericName: "Ajustes del sistema", icon: "preferences-system", command: ["systemsettings"], desktopId: "systemsettings", wmClass: "systemsettings", categories: ["Sistema"] },
+  { name: "Firefox", genericName: "Navegador", icon: "firefox", command: ["firefox"], desktopId: "firefox", wmClass: "firefox", categories: ["Internet"] },
+];
 
-export const INITIAL_PINNED_APPS: DockAppItem[] = pinnedSource.map((item, idx) =>
+const EXAMPLE_CATALOG_APPS: RawConfigApp[] = [
+  ...EXAMPLE_PINNED_APPS,
+  { name: "Discover", genericName: "Tienda de aplicaciones", icon: "plasmadiscover", command: ["plasma-discover"], desktopId: "org.kde.discover", wmClass: "plasma-discover", categories: ["Sistema"] },
+  { name: "Elisa", genericName: "Reproductor de música", icon: "elisa", command: ["elisa"], desktopId: "org.kde.elisa", wmClass: "elisa", categories: ["Multimedia"] },
+  { name: "Gwenview", genericName: "Visor de imágenes", icon: "gwenview", command: ["gwenview"], desktopId: "org.kde.gwenview", wmClass: "gwenview", categories: ["Multimedia"] },
+  { name: "Haruna", genericName: "Reproductor de video", icon: "haruna", command: ["haruna"], desktopId: "org.kde.haruna", wmClass: "haruna", categories: ["Multimedia"] },
+  { name: "Ark", genericName: "Archivador", icon: "ark", command: ["ark"], desktopId: "org.kde.ark", wmClass: "ark", categories: ["Utilidades"] },
+  { name: "KCalc", genericName: "Calculadora", icon: "kcalc", command: ["kcalc"], desktopId: "org.kde.kcalc", wmClass: "kcalc", categories: ["Utilidades"] },
+  { name: "KWrite", genericName: "Editor de texto simple", icon: "kwrite", command: ["kwrite"], desktopId: "org.kde.kwrite", wmClass: "kwrite", categories: ["Utilidades"] },
+  { name: "Okular", genericName: "Visor de documentos", icon: "okular", command: ["okular"], desktopId: "org.kde.okular", wmClass: "okular", categories: ["Oficina"] },
+  { name: "Spectacle", genericName: "Capturas de pantalla", icon: "spectacle", command: ["spectacle"], desktopId: "org.kde.spectacle", wmClass: "spectacle", categories: ["Utilidades"] },
+  { name: "KDE Connect", genericName: "Integración con el teléfono", icon: "kdeconnect", command: ["kdeconnect-app"], desktopId: "org.kde.kdeconnect.app", wmClass: "kdeconnect-app", categories: ["Internet"] },
+  { name: "Monitor del sistema", genericName: "Procesos y recursos", icon: "plasma-systemmonitor", command: ["plasma-systemmonitor"], desktopId: "org.kde.plasma-systemmonitor", wmClass: "plasma-systemmonitor", categories: ["Sistema"] },
+  { name: "KRunner", genericName: "Lanzador rápido", icon: "krunner", command: ["krunner"], desktopId: "org.kde.krunner", wmClass: "krunner", categories: ["Sistema"] },
+];
+
+export const INITIAL_PINNED_APPS: DockAppItem[] = EXAMPLE_PINNED_APPS.map((item, idx) =>
   normalizeApp(item, idx)
 );
 
-export const APP_CATALOG: DockAppItem[] = catalogSource.map((item, idx) =>
+export const APP_CATALOG: DockAppItem[] = EXAMPLE_CATALOG_APPS.map((item, idx) =>
   normalizeApp(item, idx)
 );
 
@@ -211,7 +235,7 @@ export const INITIAL_WIFI_NETWORKS: WifiNetwork[] = [
     signal: 92,
     security: "WPA3",
     saved: true,
-    password: "nobol-5ghz-clave",
+    password: "clave-ejemplo-5ghz",
     dnsPreset: "auto",
   },
   {
@@ -290,16 +314,17 @@ export const INITIAL_BT_DEVICES: BluetoothDevice[] = [
   },
 ];
 
-export const FALLBACK_WEATHER_NOBOL: NobolWeatherState = {
-  tempC: 28,
+// Clima de ejemplo local de la demo (sin fetch a ninguna ubicación real).
+export const FALLBACK_WEATHER: WeatherState = {
+  tempC: 22,
   description: "Parcialmente nublado",
   condition: "partly-cloudy",
   forecast: [
-    { day: "Hoy", condition: "partly-cloudy", tempLabel: "30°" },
-    { day: "Mañ", condition: "rain", tempLabel: "27°" },
-    { day: "Pas", condition: "clear", tempLabel: "31°" },
+    { day: "Hoy", condition: "partly-cloudy", tempLabel: "24°" },
+    { day: "Mañ", condition: "rain", tempLabel: "21°" },
+    { day: "Pas", condition: "clear", tempLabel: "23°" },
   ],
-  sourceLabel: "Última lectura",
+  sourceLabel: "Ejemplo local",
   loading: false,
 };
 

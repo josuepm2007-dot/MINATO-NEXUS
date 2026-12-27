@@ -60,8 +60,8 @@ export function BrightnessTab({
           <div className="grid grid-cols-3 gap-1 rounded-[16px] border border-[#2E9BFF]/38 bg-[#0F1424]/35 backdrop-blur-xl p-1">
             {(
               [
-                { id: "edp", label: "Integrada eDP-1" },
-                { id: "hdmi", label: "Externa HDMI-1" },
+                { id: "edp", label: "Panel integrado" },
+                { id: "hdmi", label: "Monitor externo" },
                 { id: "sync", label: "Sincronizar" },
               ] as const
             ).map((opt) => (
@@ -129,10 +129,10 @@ export function BrightnessTab({
                   </div>
                   <div className="text-[11px] text-[#C3CCDC]">
                     {display.target === "hdmi"
-                      ? "Monitor externo HDMI-1"
+                      ? "Monitor externo"
                       : display.target === "sync"
-                        ? "Sincronizando eDP-1 y HDMI-1"
-                        : "Panel integrado eDP-1"}
+                        ? "Sincronizando panel integrado y monitor externo"
+                        : "Panel integrado"}
                   </div>
                   <div className="font-mono-tabular text-[11px] font-bold text-[#00E5FF]">
                     Consumo estimado: ~{estWatts} W
@@ -390,10 +390,10 @@ export function BrightnessTab({
             <Monitor className="h-4 w-4 shrink-0 text-[#2E9BFF]" />
             <div className="min-w-0">
               <div className="font-mono-tabular truncate text-xs font-bold text-white">
-                eDP-1 ({display.brightness}%) · HDMI-1 ({display.extBrightness}%)
+                Panel integrado ({display.brightness}%) · Monitor externo ({display.extBrightness}%)
               </div>
               <div className="truncate text-[11px] text-[#C3CCDC]">
-                1920×1080 · {refreshRateHz} Hz · {display.nightOn ? `${display.kelvin}K activo` : "Tono estándar"}
+                Frecuencia de pantalla · {refreshRateHz} Hz · {display.nightOn ? `${display.kelvin}K activo` : "Tono estándar"}
               </div>
             </div>
           </div>

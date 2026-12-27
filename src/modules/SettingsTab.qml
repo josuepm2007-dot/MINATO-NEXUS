@@ -9,10 +9,16 @@ import "../components"
 Item {
     id: root
 
-    // Tailored for XTRATECH XT-N15I312-GR (i3-1215U · BOE 3550 60/48Hz · Kubuntu Plasma 6 Wayland)
+    // Panel interno detectado con kscreen-doctor; MINATO_DISPLAY_RESOLUTION
+    // y MINATO_REFRESH_RATES (csv, def. 60,48) actúan como respaldo.
     property string energyProfile: "balanced"
-    property int refreshRateHz: 60
-    property string edpOutput: "eDP-1"
+    property int refreshRateHz: 0
+    property string edpOutput: ""
+    readonly property string displayResolutionEnv: String(Quickshell.env("MINATO_DISPLAY_RESOLUTION") || "").trim()
+    readonly property string configuredResolution: /^[0-9]{3,5}x[0-9]{3,5}$/.test(displayResolutionEnv) ? displayResolutionEnv : ""
+    readonly property string refreshRatesEnv: String(Quickshell.env("MINATO_REFRESH_RATES") || "").trim()
+    property string displayResolution: configuredResolution
+    property var refreshRates: parseRefreshRates(refreshRatesEnv)
     property string freeDiskLabel: "32 GB libres"
     property int kbdLevel: 1 // 0 = Off, 1 = 50%, 2 = 100%
     property bool hasKbdBacklight: false
@@ -59,8 +65,8 @@ Item {
             "sh", "-c",
             "PWR=$(powerprofilesctl get 2>/dev/null || echo balanced); " +
             "KS=$(kscreen-doctor -o 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g'); " +
-            "EDP=$(echo \"$KS\" | grep -oE 'eDP-[0-9]+' | head -n1); [ -z \"$EDP\" ] && EDP='eDP-1'; " +
-            "HZ=60; echo \"$KS\" | grep -qE '1920x1080@48[^*]*\\*' && HZ=48; " +
+            "EDP=$(printf '%s\\n' \"$KS\" | awk '/^Output:/{if($3 ~ /^(eDP|LVDS|DSI)/){print $3; exit}}'); " +
+            "MODES=$(printf '%s\\n' \"$KS\" | awk '/^Output:/{cur=($3 ~ /^(eDP|LVDS|DSI)/)} cur && /Modes:/{sub(/^[^:]*:/,\"\"); print; exit}'); " +
             "FREE=$(df -BG --output=avail / 2>/dev/null | tail -n1 | tr -dc '0-9'); [ -z \"$FREE\" ] && FREE='32'; " +
             "KBD=$(brightnessctl -d '*kbd_backlight*' -m 2>/dev/null | head -n1 | cut -d, -f4 | tr -d '%'); " +
             "if [ -n \"$KBD\" ]; then KBDSUP=1; else KBD=0; KBDSUP=0; fi; " +
@@ -74,29 +80,29 @@ Item {
             "else TPEN=true; TPTAP=true; fi; " +
             "SCHEME=$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null); " +
             "DARK=1; echo \"$SCHEME\" | grep -qi 'light' && DARK=0; " +
-            "DOCKHIDE=0; [ -f \"$HOME/.config/minato-dock-autohide\" ] && DOCKHIDE=1; " +
-            "PINNED=0; [ -f \"$HOME/.config/minato-panel-pinned\" ] && PINNED=1; " +
-            "echo \"$PWR|$EDP|$HZ|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED\""
+            "DOCKHIDE=0; { [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && DOCKHIDE=1; " +
+            "PINNED=0; { [ -f \"$HOME/.config/minato-nexus/panel-pinned\" ] || [ -f \"$HOME/.config/minato-panel-pinned\" ]; } && PINNED=1; " +
+            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES\""
         ]
         running: false
         stdout: SplitParser {
             onRead: (line) => {
                 var p = line.trim().split("|")
-                if (p.length < 10) return
+                if (p.length < 9) return
                 if (p[0]) root.energyProfile = p[0]
-                if (p[1]) root.edpOutput = p[1]
-                root.refreshRateHz = (parseInt(p[2]) === 48) ? 48 : 60
-                root.freeDiskLabel = (p[3] || "32") + " GB libres"
-                root.hasKbdBacklight = (p[4] === "1")
-                var kbdPct = parseInt(p[5]) || 0
+                root.edpOutput = p[1] || ""
+                root.applyDisplayModes(p.length >= 12 ? p[11] : "")
+                root.freeDiskLabel = (p[2] || "32") + " GB libres"
+                root.hasKbdBacklight = (p[3] === "1")
+                var kbdPct = parseInt(p[4]) || 0
                 root.kbdLevel = kbdPct === 0 ? 0 : (kbdPct <= 60 ? 1 : 2)
-                root.touchpadPath = p[6] || ""
-                root.touchpadEnabled = (p[7] !== "false")
-                root.touchpadTap = (p[8] !== "false")
-                root.darkMode = (p[9] !== "0")
-                if (p.length >= 12) {
-                    var nextHide = (p[10] === "1")
-                    var nextPin = (p[11] === "1")
+                root.touchpadPath = p[5] || ""
+                root.touchpadEnabled = (p[6] !== "false")
+                root.touchpadTap = (p[7] !== "false")
+                root.darkMode = (p[8] !== "0")
+                if (p.length >= 11) {
+                    var nextHide = (p[9] === "1")
+                    var nextPin = (p[10] === "1")
                     if (root.dockAutoHide !== nextHide) {
                         root.dockAutoHide = nextHide
                         root.dockAutoHideToggled(nextHide)
@@ -124,21 +130,73 @@ Item {
         actionRunner.running = true
     }
 
+    function parseRefreshRates(csv) {
+        var out = []
+        var parts = String(csv || "").split(",")
+        for (var i = 0; i < parts.length && out.length < 3; i++) {
+            var n = parseInt(String(parts[i]).trim(), 10)
+            if (!isNaN(n) && n > 0 && n <= 1000 && out.indexOf(n) < 0)
+                out.push(n)
+        }
+        return out.length > 0 ? out : [60, 48]
+    }
+
+    // Modos de la salida interna según kscreen-doctor, p. ej.
+    // "1:2560x1600@165.00*! 2:2560x1600@60.00" (* = modo actual).
+    function applyDisplayModes(modesLine) {
+        var tokens = String(modesLine || "").trim().split(/\s+/)
+        var ratesByRes = {}
+        var currentRes = ""
+        var currentHz = 0
+        for (var i = 0; i < tokens.length; i++) {
+            var m = tokens[i].match(/([0-9]+x[0-9]+)@([0-9]+(?:\.[0-9]+)?)(.*)$/)
+            if (!m) continue
+            var hz = Math.round(parseFloat(m[2]))
+            if (hz <= 0) continue
+            if (!ratesByRes[m[1]]) ratesByRes[m[1]] = []
+            if (ratesByRes[m[1]].indexOf(hz) < 0) ratesByRes[m[1]].push(hz)
+            if (m[3].indexOf("*") >= 0) {
+                currentRes = m[1]
+                currentHz = hz
+            }
+        }
+        if (currentRes.length > 0) {
+            root.displayResolution = currentRes
+            root.refreshRateHz = currentHz
+        } else if (root.configuredResolution.length > 0) {
+            root.displayResolution = root.configuredResolution
+        }
+        var rates = root.displayResolution.length > 0 ? (ratesByRes[root.displayResolution] || []) : []
+        if (rates.length > 0) {
+            rates = rates.slice().sort(function(a, b) { return b - a })
+            if (currentHz > 0 && rates.slice(0, 3).indexOf(currentHz) < 0)
+                rates = rates.slice(0, 2).concat([currentHz]).sort(function(a, b) { return b - a })
+            root.refreshRates = rates.slice(0, 3)
+        } else {
+            root.refreshRates = root.parseRefreshRates(root.refreshRatesEnv)
+        }
+    }
+
     function setRefreshRate(hz) {
+        var outName = root.edpOutput
+        var res = root.displayResolution || root.configuredResolution
+        if (!outName || !/^[0-9]+x[0-9]+$/.test(res)) {
+            root.statusHint = "Panel interno no detectado; revisa MINATO_DISPLAY_RESOLUTION"
+            return
+        }
         root.refreshRateHz = hz
-        var outName = root.edpOutput || "eDP-1"
         actionRunner.command = [
             "sh", "-c",
-            "kscreen-doctor \"output.$1.mode.1920x1080@$2\" 2>/dev/null || true",
-            "_", String(outName), String(hz)
+            "kscreen-doctor \"output.$1.mode.$2@$3\" 2>/dev/null || true",
+            "_", String(outName), String(res), String(hz)
         ]
         actionRunner.running = true
-        root.statusHint = "Panel BOE ajustado a " + hz + " Hz"
+        root.statusHint = "Panel ajustado a " + hz + " Hz"
     }
 
     function setKbdBacklight(level) {
         if (!root.hasKbdBacklight) {
-            root.statusHint = "Tu XTRATECH controla la luz con tecla Fn"
+            root.statusHint = "Sin retroiluminación detectada; prueba la tecla Fn"
             return
         }
         root.kbdLevel = level
@@ -195,9 +253,7 @@ Item {
         var wallDir = Qt.resolvedUrl("../../resources/wallpapers").toString().replace(/^file:\/\//, "").replace(/\/$/, "")
         actionRunner.command = [
             "sh", "-c",
-            "for D in \"$1\" \"$HOME/Desktop/MINATO/resources/wallpapers\" \"$HOME/.config/quickshell/MINATO/resources/wallpapers\"; do " +
-            "  if [ -f \"$D/$2\" ]; then plasma-apply-wallpaperimage \"$D/$2\" 2>/dev/null || true; break; fi; " +
-            "done",
+            "if [ -f \"$1/$2\" ]; then plasma-apply-wallpaperimage \"$1/$2\" 2>/dev/null || true; fi",
             "_", wallDir, String(fileName || "")
         ]
         actionRunner.running = true
@@ -209,8 +265,8 @@ Item {
         Quickshell.execDetached([
             "sh", "-c",
             enabled
-                ? "mkdir -p \"$HOME/.config\" && touch \"$HOME/.config/minato-dock-autohide\""
-                : "rm -f \"$HOME/.config/minato-dock-autohide\""
+                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/dock-autohide\""
+                : "rm -f \"$HOME/.config/minato-nexus/dock-autohide\" \"$HOME/.config/minato-dock-autohide\""
         ])
         root.dockAutoHideToggled(enabled)
         root.statusHint = enabled ? "Auto-ocultar Dock activado" : "Auto-ocultar Dock desactivado"
@@ -221,8 +277,8 @@ Item {
         Quickshell.execDetached([
             "sh", "-c",
             pinned
-                ? "mkdir -p \"$HOME/.config\" && touch \"$HOME/.config/minato-panel-pinned\""
-                : "rm -f \"$HOME/.config/minato-panel-pinned\""
+                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/panel-pinned\""
+                : "rm -f \"$HOME/.config/minato-nexus/panel-pinned\" \"$HOME/.config/minato-panel-pinned\""
         ])
         root.dashboardPinnedToggled(pinned)
         root.statusHint = pinned ? "Panel fijado en pantalla" : "Panel con cierre automático"
@@ -284,14 +340,14 @@ Item {
             anchors.margins: 11
             spacing: 10
 
-            // Left Column: Energía + Hardware XTRATECH
+            // Left Column: Energía y pantalla + Hardware
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
                 spacing: 8
 
-                // Card 1: Energía y Panel BOE
+                // Card 1: Energía y pantalla
                 GlassPanel {
                     Layout.fillWidth: true
                     Layout.fillHeight: false
@@ -311,9 +367,9 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             IconImage { source: Quickshell.iconPath("preferences-system-power-management"); implicitSize: 16 }
-                            Text { text: "Energía y Panel BOE"; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
+                            Text { text: "Energía y pantalla"; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: "i3-1215U · 57 Wh"; color: Theme.textMuted; font.pixelSize: 10 }
+                            Text { text: root.displayResolution.length > 0 ? (root.displayResolution.replace("x", "×") + (root.edpOutput.length > 0 ? " · " + root.edpOutput : "")) : "Panel interno"; color: Theme.textMuted; font.pixelSize: 10 }
                         }
 
                         RowLayout {
@@ -321,7 +377,7 @@ Item {
                             spacing: 6
                             Repeater {
                                 model: [
-                                    { key: "performance", label: "Rendimiento", hint: "Máximo i3" },
+                                    { key: "performance", label: "Rendimiento", hint: "Máximo" },
                                     { key: "balanced", label: "Equilibrado", hint: "Diario" },
                                     { key: "power-saver", label: "Ahorro", hint: "Batería" }
                                 ]
@@ -353,12 +409,12 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Frecuencia 1080p (" + root.edpOutput + ")"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.refreshRateHz === 60 ? "60 Hz · Fluidez estándar" : "48 Hz · Ahorro batería"; color: Theme.textMuted; font.pixelSize: 10 }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Frecuencia de pantalla" + (root.edpOutput.length > 0 ? " (" + root.edpOutput + ")" : ""); color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.refreshRateHz > 0 ? (root.refreshRateHz + " Hz · " + (root.refreshRateHz >= 60 ? "Fluidez estándar" : "Ahorro batería")) : "Frecuencia no detectada"; color: Theme.textMuted; font.pixelSize: 10 }
                             }
                             Item { Layout.fillWidth: true }
                             Repeater {
-                                model: [60, 48]
+                                model: root.refreshRates
                                 delegate: Rectangle {
                                     required property int modelData
                                     Layout.preferredWidth: 50
@@ -378,7 +434,7 @@ Item {
                     }
                 }
 
-                // Card 2: Hardware XTRATECH
+                // Card 2: Hardware
                 GlassPanel {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -395,9 +451,9 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             IconImage { source: Quickshell.iconPath("input-keyboard"); implicitSize: 16 }
-                            Text { text: "Hardware XTRATECH"; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
+                            Text { text: "Hardware"; color: Theme.textPrimary; font.pixelSize: 13; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.hasKbdBacklight ? "LED detectado" : "Tecla Fn"; color: Theme.accentBlue; font.pixelSize: 10 }
+                            Text { text: root.hasKbdBacklight ? "LED detectado" : "Sin LED detectado"; color: Theme.accentBlue; font.pixelSize: 10 }
                         }
 
                         RowLayout {

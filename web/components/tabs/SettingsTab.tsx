@@ -55,24 +55,24 @@ export function SettingsTab({
       />
 
       <div className="relative z-10 grid h-full grid-cols-1 gap-2.5 overflow-y-auto p-1.5 lg:grid-cols-2 lg:overflow-hidden">
-        {/* LEFT COLUMN: Energía y Panel BOE + Hardware XTRATECH */}
+        {/* LEFT COLUMN: Energía y pantalla + Hardware */}
         <div className="flex flex-col gap-2">
-          {/* Card 1: Energía y Panel BOE */}
+          {/* Card 1: Energía y pantalla */}
           <section className="flex flex-col gap-2.5 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <BatteryCharging className="h-4 w-4 text-[#2E9BFF]" />
                 <span className="text-[13px] font-bold text-[#F4F7FB]">
-                  Energía y Panel BOE
+                  Energía y pantalla
                 </span>
               </div>
-              <span className="text-[11px] text-[#9AA7BE]">i3-1215U · 57 Wh</span>
+              <span className="text-[11px] text-[#9AA7BE]">Panel integrado</span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  { key: "performance", label: "Rendimiento", hint: "Máximo i3" },
+                  { key: "performance", label: "Rendimiento", hint: "Máximo" },
                   { key: "balanced", label: "Equilibrado", hint: "Diario" },
                   { key: "power-saver", label: "Ahorro", hint: "Batería" },
                 ] as const
@@ -109,12 +109,14 @@ export function SettingsTab({
               <Monitor className="h-4 w-4 shrink-0 text-[#2E9BFF]" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[12px] font-bold text-[#F4F7FB]">
-                  Frecuencia 1080p (eDP-1)
+                  Frecuencia de pantalla (panel integrado)
                 </div>
                 <div className="truncate text-[11px] text-[#9AA7BE]">
-                  {settings.refreshRateHz === 60
-                    ? "60 Hz · Fluidez estándar"
-                    : "48 Hz · Ahorro batería"}
+                  {`${settings.refreshRateHz} Hz · ${
+                    settings.refreshRateHz >= 60
+                      ? "Fluidez estándar"
+                      : "Ahorro batería"
+                  }`}
                 </div>
               </div>
               <div className="flex gap-1.5">
@@ -124,7 +126,7 @@ export function SettingsTab({
                     type="button"
                     onClick={() => {
                       onUpdate({ refreshRateHz: hz });
-                      showHint(`Panel ajustado a ${hz} Hz`);
+                      showHint(`Frecuencia de pantalla: ${hz} Hz`);
                     }}
                     className={`h-[26px] w-[50px] rounded-[10px] border text-[11px] font-bold transition ${
                       settings.refreshRateHz === hz
@@ -139,13 +141,13 @@ export function SettingsTab({
             </div>
           </section>
 
-          {/* Card 2: Hardware XTRATECH */}
+          {/* Card 2: Hardware */}
           <section className="flex flex-1 flex-col justify-between gap-2 rounded-[16px] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Keyboard className="h-4 w-4 text-[#2E9BFF]" />
                 <span className="text-[13px] font-bold text-[#F4F7FB]">
-                  Hardware XTRATECH
+                  Hardware
                 </span>
               </div>
               <span className="text-[11px] text-[#9AA7BE]">Teclado · Touchpad · Energía</span>
@@ -462,7 +464,7 @@ export function SettingsTab({
               <button
                 type="button"
                 onClick={() =>
-                  showHint("XTRATECH · Intel i3-1215U · MINATO Shell")
+                  showHint("Equipo genérico · MINATO Shell (demo)")
                 }
                 className="flex h-[38px] flex-col items-center justify-center rounded-[10px] border border-[#2E9BFF]/38 bg-[#161C30]/34 hover:border-white/25"
               >

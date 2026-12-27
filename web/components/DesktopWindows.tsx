@@ -54,7 +54,7 @@ const DOLPHIN_FOLDERS = [
   },
   {
     name: "config",
-    files: ["apps.json (7 fijadas)", "apps-catalog.json (57 apps)"],
+    files: ["apps.json", "apps-catalog.json", "config.example.json"],
   },
   {
     name: "docs",
@@ -88,7 +88,7 @@ export function DesktopWindows({
     try {
       return (
         localStorage.getItem("minato-web-kate") ??
-        "# Notas de sesión MINATO\n\n- Entorno: MINATO Shell\n- Catálogo: 57 aplicaciones + 7 favoritas en Dock\n- Atajos: Escape cierra panel/cajón · Rueda en escritorios 1-5 cambia workspace\n"
+        "# Notas de sesión MINATO\n\n- Entorno: MINATO Shell\n- Catálogo de aplicaciones de ejemplo + favoritas en Dock\n- Atajos: Escape cierra panel/cajón · Rueda en escritorios 1-5 cambia workspace\n"
       );
     } catch {
       return "";
@@ -233,7 +233,7 @@ export function DesktopWindows({
 ├── src/dashboard/         # Bar, Dock, MainDashboard
 ├── src/components/        # GlassPanel, BtDeviceIcon
 ├── src/modules/           # Overview, Music, Brightness, Wi-Fi, BT, Settings
-├── config/                # apps.json (7) + apps-catalog.json (57)
+├── config/                # apps fijadas + catálogo de aplicaciones
 ├── scripts/system/        # monitor.sh, stop-minato.sh, autostart
 └── docs/                  # Documentación del proyecto`}
             </pre>
@@ -419,7 +419,7 @@ Proceso en ejecución · Escritorio {currentWorkspace} de 5
                 <button
                   type="button"
                   onClick={onResetPinned}
-                  title="Restaurar 7 favoritas por defecto"
+                  title="Restaurar favoritas por defecto"
                   className="flex items-center gap-1 rounded-[10px] border border-[#2E9BFF]/42 bg-[#161C30]/42 px-2.5 py-1.5 text-[11px] font-medium text-[#BF6BFF] transition-colors hover:border-[#BF6BFF]/55 hover:bg-[#BF6BFF]/15"
                 >
                   <RotateCcw className="h-3 w-3" />

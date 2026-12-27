@@ -88,8 +88,6 @@ if ! command -v quickshell >/dev/null 2>&1; then
   exit 1
 fi
 
-chmod +x "$TARGET_DIR/start-minato.sh" "$TARGET_DIR"/scripts/*/*.sh "$TARGET_DIR"/scripts/*/*.py 2>/dev/null || true
-
 UNIT_DIR="$HOME/.config/systemd/user"
 UNIT_FILE="$UNIT_DIR/minato-shell.service"
 mkdir -p "$UNIT_DIR"

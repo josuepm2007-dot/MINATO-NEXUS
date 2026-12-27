@@ -25,8 +25,8 @@ import {
   VolumeX,
   Wifi,
 } from "lucide-react";
-import { FALLBACK_WEATHER_NOBOL, TAB_BACKGROUNDS } from "../../data/minatoData";
-import { DisplayState, NobolWeatherState, TrackItem } from "../../types";
+import { FALLBACK_WEATHER, TAB_BACKGROUNDS } from "../../data/minatoData";
+import { DisplayState, TrackItem, WeatherState } from "../../types";
 
 interface OverviewTabProps {
   volume: number;
@@ -77,7 +77,7 @@ function WeatherGlyph({
   condition,
   className,
 }: {
-  condition: NobolWeatherState["condition"];
+  condition: WeatherState["condition"];
   className?: string;
 }) {
   switch (condition) {
@@ -92,18 +92,6 @@ function WeatherGlyph({
     default:
       return <Cloud className={className} />;
   }
-}
-
-function wmoToWeather(code: number): {
-  condition: NobolWeatherState["condition"];
-  description: string;
-} {
-  if (code === 0) return { condition: "clear", description: "Despejado" };
-  if (code === 1 || code === 2) return { condition: "partly-cloudy", description: "Parcialmente nublado" };
-  if (code === 3 || code === 45 || code === 48) return { condition: "cloudy", description: "Nublado" };
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { condition: "rain", description: "Lluvia ligera" };
-  if (code >= 95) return { condition: "storm", description: "Tormenta eléctrica" };
-  return { condition: "partly-cloudy", description: "Variable" };
 }
 
 function RadialGauge({
@@ -195,7 +183,7 @@ export function OverviewTab({
   const [now, setNow] = useState(() => new Date());
   const [calYear, setCalYear] = useState(() => new Date().getFullYear());
   const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
-  const [weather, setWeather] = useState<NobolWeatherState>(FALLBACK_WEATHER_NOBOL);
+  const [weather, setWeather] = useState<WeatherState>(FALLBACK_WEATHER);
   const [shotNotice, setShotNotice] = useState(false);
 
   useEffect(() => {
@@ -209,51 +197,13 @@ export function OverviewTab({
     return () => window.clearTimeout(t);
   }, [shotNotice]);
 
-  const fetchNobolWeather = async () => {
+  // Clima de ejemplo local: la demo no consulta ninguna ubicación real.
+  const refreshExampleWeather = () => {
     setWeather((prev) => ({ ...prev, loading: true }));
-    try {
-      const url =
-        "https://api.open-meteo.com/v1/forecast?latitude=-1.9094&longitude=-80.0044&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&timezone=America%2FGuayaquil&forecast_days=3";
-      const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 3500);
-      const res = await fetch(url, { signal: controller.signal });
-      window.clearTimeout(timeoutId);
-      if (!res.ok) throw new Error("weather_http");
-      const data = (await res.json()) as {
-        current?: { temperature_2m?: number; weather_code?: number };
-        daily?: { time?: string[]; weather_code?: number[]; temperature_2m_max?: number[] };
-      };
-      if (!data.current || typeof data.current.temperature_2m !== "number") {
-        throw new Error("weather_payload");
-      }
-      const cur = wmoToWeather(data.current.weather_code ?? 1);
-      const shortDays = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-      const forecast = (data.daily?.time ?? []).slice(0, 3).map((iso, idx) => {
-        const d = new Date(`${iso}T12:00:00`);
-        const wCode = data.daily?.weather_code?.[idx] ?? 1;
-        const maxT = Math.round(data.daily?.temperature_2m_max?.[idx] ?? 29);
-        return {
-          day: idx === 0 ? "Hoy" : shortDays[d.getDay()],
-          condition: wmoToWeather(wCode).condition,
-          tempLabel: `${maxT}°`,
-        };
-      });
-      setWeather({
-        tempC: Math.round(data.current.temperature_2m),
-        description: cur.description,
-        condition: cur.condition,
-        forecast: forecast.length === 3 ? forecast : FALLBACK_WEATHER_NOBOL.forecast,
-        sourceLabel: "Open-Meteo",
-        loading: false,
-      });
-    } catch {
-      setWeather({ ...FALLBACK_WEATHER_NOBOL, loading: false });
-    }
+    window.setTimeout(() => {
+      setWeather({ ...FALLBACK_WEATHER, loading: false });
+    }, 600);
   };
-
-  useEffect(() => {
-    void fetchNobolWeather();
-  }, []);
 
   const calendarCells = useMemo(() => {
     const firstDay = new Date(calYear, calMonth, 1).getDay();
@@ -451,16 +401,16 @@ export function OverviewTab({
           </div>
         </div>
 
-        {/* ================= COLUMNA 2: Clima Nobol, EC + Almacenamiento + Calendario ================= */}
+        {/* ================= COLUMNA 2: Clima de ejemplo + Almacenamiento + Calendario ================= */}
         <div className="flex flex-col gap-3 min-h-0">
-          {/* Card 5: Clima Nobol, EC + Pronóstico 3 días */}
+          {/* Card 5: Clima de ejemplo + Pronóstico 3 días */}
           <div className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/35 backdrop-blur-xl px-4 py-4">
             <span aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-0 h-px bg-white/[0.16]" />
 
             <button
               type="button"
-              onClick={() => void fetchNobolWeather()}
-              title="Actualizar clima de Nobol, EC"
+              onClick={refreshExampleWeather}
+              title="Actualizar clima de ejemplo"
               aria-label="Actualizar clima"
               className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-md text-[#C3CCDC] transition-colors hover:bg-[#BF6BFF]/20 hover:text-[#BF6BFF]"
             >
@@ -475,7 +425,7 @@ export function OverviewTab({
                 </div>
                 <div className="mt-1 text-[12px] leading-tight text-[#2E9BFF]">{weather.description}</div>
                 <div className="text-[11px] leading-tight text-[#9AA7BE]">
-                  Nobol, EC
+                  Ciudad de ejemplo · {weather.sourceLabel}
                 </div>
               </div>
 

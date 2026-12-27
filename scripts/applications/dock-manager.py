@@ -1,4 +1,21 @@
 #!/usr/bin/env python3
+"""Gestor del Dock de MINATO: aplicaciones fijadas, catálogo y activas.
+
+Rutas por defecto (Fase 4, fuera del repositorio; misma resolución que
+scripts/system/user-config.py):
+
+- Fijadas: ``$MINATO_CONFIG_HOME/apps.json`` o
+  ``${XDG_CONFIG_HOME:-~/.config}/minato-nexus/apps.json``.
+- Catálogo generado: ``$MINATO_CACHE_HOME/apps-catalog.json`` o
+  ``${XDG_CACHE_HOME:-~/.cache}/minato-nexus/apps-catalog.json``.
+- Copias de apps.json corrupto: ``$MINATO_STATE_HOME`` o
+  ``${XDG_STATE_HOME:-~/.local/state}/minato-nexus``.
+
+``--apps-file``/``--catalog-file`` siguen permitiendo rutas explícitas
+(pruebas). Sin esos argumentos, ``--ensure``/``--scan`` nunca escriben
+dentro del repo: ``config/apps.json`` del repo es solo la plantilla
+genérica que siembra la configuración del usuario la primera vez.
+"""
 import argparse
 import configparser
 import json
@@ -11,12 +28,64 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_APPS_FILE = REPO_ROOT / "config" / "apps.json"
-DEFAULT_CATALOG_FILE = REPO_ROOT / "config" / "apps-catalog.json"
+APP_DIR_NAME = "minato-nexus"
+
+
+def _env_path(name: str) -> Optional[Path]:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    return path
+
+
+def _home() -> Path:
+    try:
+        return Path.home()
+    except Exception:
+        return Path(os.environ.get("HOME") or "/tmp")
+
+
+def config_home() -> Path:
+    override = _env_path("MINATO_CONFIG_HOME")
+    if override is not None:
+        return override
+    return (_env_path("XDG_CONFIG_HOME") or (_home() / ".config")) / APP_DIR_NAME
+
+
+def cache_home() -> Path:
+    override = _env_path("MINATO_CACHE_HOME")
+    if override is not None:
+        return override
+    return (_env_path("XDG_CACHE_HOME") or (_home() / ".cache")) / APP_DIR_NAME
+
+
+def state_home() -> Path:
+    override = _env_path("MINATO_STATE_HOME")
+    if override is not None:
+        return override
+    return (_env_path("XDG_STATE_HOME") or (_home() / ".local/state")) / APP_DIR_NAME
+
+
+def default_apps_file() -> Path:
+    return config_home() / "apps.json"
+
+
+def default_catalog_file() -> Path:
+    return cache_home() / "apps-catalog.json"
+
+
+# Resueltos al importar, por compatibilidad; la CLI resuelve en main()
+# para respetar el entorno vigente en cada ejecución.
+DEFAULT_APPS_FILE = default_apps_file()
+DEFAULT_CATALOG_FILE = default_catalog_file()
 
 DEFAULT_PINNED_APPS: List[Dict[str, Any]] = [
     {
         "name": "Spotify",
+        "genericName": "Música",
         "icon": "spotify-client",
         "command": ["spotify"],
         "desktopId": "spotify",
@@ -24,6 +93,7 @@ DEFAULT_PINNED_APPS: List[Dict[str, Any]] = [
     },
     {
         "name": "Konsole",
+        "genericName": "Terminal",
         "icon": "utilities-terminal",
         "command": ["konsole"],
         "desktopId": "org.kde.konsole",
@@ -33,7 +103,7 @@ DEFAULT_PINNED_APPS: List[Dict[str, Any]] = [
         "name": "Visual Studio Code",
         "genericName": "Código",
         "icon": "vscode",
-        "command": ["/usr/share/code/code"],
+        "command": ["code"],
         "desktopId": "code",
         "wmClass": "code",
     },
@@ -47,6 +117,7 @@ DEFAULT_PINNED_APPS: List[Dict[str, Any]] = [
     },
     {
         "name": "Kate",
+        "genericName": "Editor de texto",
         "icon": "kate",
         "command": ["kate", "-b"],
         "desktopId": "org.kde.kate",
@@ -54,6 +125,7 @@ DEFAULT_PINNED_APPS: List[Dict[str, Any]] = [
     },
     {
         "name": "Configuración",
+        "genericName": "Ajustes del sistema",
         "icon": "preferences-system",
         "command": ["systemsettings"],
         "desktopId": "systemsettings",
@@ -61,9 +133,10 @@ DEFAULT_PINNED_APPS: List[Dict[str, Any]] = [
     },
     {
         "name": "Firefox",
-        "icon": "/snap/firefox/current/default256.png",
-        "command": ["/snap/bin/firefox"],
-        "desktopId": "firefox_firefox",
+        "genericName": "Navegador",
+        "icon": "firefox",
+        "command": ["firefox"],
+        "desktopId": "firefox",
         "wmClass": "firefox",
     },
 ]
@@ -138,14 +211,38 @@ def get_desktop_dirs(override: Optional[str] = None) -> List[Path]:
     if raw:
         return [Path(p).expanduser() for p in raw.split(":") if p.strip()]
 
-    return [
-        Path.home() / ".local/share/applications",
-        Path.home() / ".local/share/flatpak/exports/share/applications",
+    # XDG: primero lo del usuario, luego XDG_DATA_DIRS; Flatpak/Snap del
+    # sistema se añaden porque no siempre vienen en XDG_DATA_DIRS.
+    data_home = _env_path("XDG_DATA_HOME") or (_home() / ".local/share")
+    dirs = [
+        data_home / "applications",
+        data_home / "flatpak/exports/share/applications",
+    ]
+    data_dirs_raw = os.environ.get("XDG_DATA_DIRS", "").strip()
+    if data_dirs_raw:
+        dirs.extend(
+            Path(p).expanduser() / "applications"
+            for p in data_dirs_raw.split(":")
+            if p.strip()
+        )
+    else:
+        dirs.extend([
+            Path("/usr/local/share/applications"),
+            Path("/usr/share/applications"),
+        ])
+    dirs.extend([
         Path("/var/lib/flatpak/exports/share/applications"),
         Path("/var/lib/snapd/desktop/applications"),
-        Path("/usr/local/share/applications"),
-        Path("/usr/share/applications"),
-    ]
+    ])
+
+    seen = set()
+    unique: List[Path] = []
+    for directory in dirs:
+        key = str(directory)
+        if key not in seen:
+            seen.add(key)
+            unique.append(directory)
+    return unique
 
 
 def parse_exec_command(raw_exec: str, icon: str, app_name: str) -> List[str]:
@@ -337,7 +434,7 @@ def validate_and_repair_apps(apps_file: Path, catalog: Optional[List[Dict[str, A
         repaired = True
         if apps_file.exists():
             try:
-                state_dir = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "minato"
+                state_dir = state_home()
                 state_dir.mkdir(parents=True, exist_ok=True)
                 corrupt_copy = state_dir / f"apps.json.corrupt.{int(time.time())}"
                 corrupt_copy.write_text(apps_file.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
@@ -471,13 +568,23 @@ def main() -> int:
     parser.add_argument("--running", action="store_true", help="Lista aplicaciones activas coincidentes en JSON")
     parser.add_argument("--quiet", action="store_true", help="Reduce la salida en consola")
     parser.add_argument("--dirs", default=None, help="Lista de directorios .desktop separados por ':'")
-    parser.add_argument("--apps-file", default=str(DEFAULT_APPS_FILE), help="Ruta al archivo apps.json")
-    parser.add_argument("--catalog-file", default=str(DEFAULT_CATALOG_FILE), help="Ruta al archivo apps-catalog.json")
+    parser.add_argument(
+        "--apps-file", default=None,
+        help="Ruta al apps.json (por defecto: $MINATO_CONFIG_HOME/apps.json o "
+             "${XDG_CONFIG_HOME:-~/.config}/minato-nexus/apps.json)")
+    parser.add_argument(
+        "--catalog-file", default=None,
+        help="Ruta al apps-catalog.json (por defecto: "
+             "$MINATO_CACHE_HOME/apps-catalog.json o "
+             "${XDG_CACHE_HOME:-~/.cache}/minato-nexus/apps-catalog.json)")
     parser.add_argument("--proc-root", default="/proc", help="Ruta alternativa a /proc para pruebas")
     args = parser.parse_args()
 
-    apps_path = Path(args.apps_file)
-    catalog_path = Path(args.catalog_file)
+    apps_path = Path(args.apps_file).expanduser() if args.apps_file else default_apps_file()
+    catalog_path = (
+        Path(args.catalog_file).expanduser()
+        if args.catalog_file else default_catalog_file()
+    )
 
     if args.running:
         pinned, _ = validate_and_repair_apps(apps_path)

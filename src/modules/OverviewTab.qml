@@ -29,15 +29,19 @@ Item {
     property bool volumeMuted: false
     property int brightnessPct: -1
 
-    // ---------- Clima (Nobol, EC) ----------
+    // ---------- Clima (ciudad configurable vía MINATO_WEATHER_*) ----------
+    readonly property string weatherQuery: String(Quickshell.env("MINATO_WEATHER_QUERY") || "").trim()
+    readonly property string weatherLabelEnv: String(Quickshell.env("MINATO_WEATHER_LABEL") || "").trim()
+    readonly property bool weatherConfigured: weatherQuery.length > 0
+    property string weatherLabel: weatherLabelEnv.length > 0 ? weatherLabelEnv : (weatherQuery.length > 0 ? weatherQuery : "Clima")
     property string weatherTemp: "N/D"
-    property string weatherDesc: "Cargando clima…"
+    property string weatherDesc: weatherConfigured ? "Cargando clima…" : "Configura tu ciudad"
     property string weatherIconName: "weather-few-clouds"
     property var weatherForecast: []
     property bool weatherLoading: false
     property bool weatherError: false
     property bool weatherHasValidData: false
-    property string weatherStatusMsg: ""
+    property string weatherStatusMsg: weatherConfigured ? "" : "~/.config/minato-nexus/config.json"
     property double lastWeatherSuccessMs: 0
     property double lastWeatherAttemptMs: 0
 
@@ -145,6 +149,13 @@ Item {
     }
 
     function refreshWeather(manual) {
+        if (!root.weatherConfigured) {
+            root.weatherLoading = false
+            root.weatherError = false
+            root.weatherDesc = "Configura tu ciudad"
+            root.weatherStatusMsg = "~/.config/minato-nexus/config.json"
+            return
+        }
         if (weatherReader.running) return
         var nowMs = Date.now()
         if (!manual && root.weatherHasValidData && (nowMs - root.lastWeatherSuccessMs) < 1800000)
@@ -485,12 +496,12 @@ Item {
         miniCoverFetcher.running = true
     }
 
-    // ---------- Clima Nobol, EC (30 min auto + reintento offline + conservación de datos válidos) ----------
+    // ---------- Clima configurable (30 min auto + reintento offline + conservación de datos válidos) ----------
     Process {
         id: weatherReader
         command: [
             "python3", "-B", "-c",
-            "import datetime, json, urllib.error, urllib.request\n" +
+            "import datetime, json, os, urllib.error, urllib.parse, urllib.request\n" +
             "def pick_icon(code_str, is_day):\n" +
             "    try: c = int(str(code_str).strip())\n" +
             "    except Exception: c = 0\n" +
@@ -512,7 +523,12 @@ Item {
             "        return 'weather-snow'\n" +
             "    return 'weather-few-clouds' if is_day else 'weather-few-clouds-night'\n" +
             "try:\n" +
-            "    req = urllib.request.Request('https://wttr.in/Nobol?format=j1&lang=es', headers={'User-Agent': 'MINATO-Shell/1.0'})\n" +
+            "    query = os.environ.get('MINATO_WEATHER_QUERY', '').strip()\n" +
+            "    label = os.environ.get('MINATO_WEATHER_LABEL', '').strip() or query or 'Clima'\n" +
+            "    if not query:\n" +
+            "        print(json.dumps({'ok': False, 'unconfigured': True, 'err': 'Configura tu ciudad', 'label': label}))\n" +
+            "        raise SystemExit(0)\n" +
+            "    req = urllib.request.Request('https://wttr.in/' + urllib.parse.quote(query, safe='') + '?format=j1&lang=es', headers={'User-Agent': 'MINATO-Shell/1.0'})\n" +
             "    with urllib.request.urlopen(req, timeout=5) as r:\n" +
             "        d = json.loads(r.read().decode('utf-8'))\n" +
             "    cc = (d.get('current_condition') or [{}])[0]\n" +
@@ -538,7 +554,7 @@ Item {
             "        wcode = mid.get('weatherCode', 116)\n" +
             "        tmax = str(w.get('maxtempC', '--'))\n" +
             "        fc.append({'d': lbl, 'icon': pick_icon(wcode, True), 't': tmax + '°'})\n" +
-            "    print(json.dumps({'ok': True, 'temp': temp + '°C', 'desc': desc, 'icon': cur_icon, 'fc': fc}))\n" +
+            "    print(json.dumps({'ok': True, 'temp': temp + '°C', 'desc': desc, 'icon': cur_icon, 'fc': fc, 'label': label}))\n" +
             "except urllib.error.URLError:\n" +
             "    print(json.dumps({'ok': False, 'err': 'Sin conexión · Reintentando'}))\n" +
             "except TimeoutError:\n" +
@@ -560,7 +576,12 @@ Item {
                 }
                 try {
                     var parsed = JSON.parse(raw)
-                    if (parsed.ok) {
+                    if (parsed.label) root.weatherLabel = parsed.label
+                    if (parsed.unconfigured) {
+                        root.weatherError = false
+                        root.weatherDesc = "Configura tu ciudad"
+                        root.weatherStatusMsg = "~/.config/minato-nexus/config.json"
+                    } else if (parsed.ok) {
                         root.weatherTemp = parsed.temp || "N/D"
                         root.weatherDesc = parsed.desc || "Sin datos"
                         root.weatherIconName = parsed.icon || "weather-few-clouds"
@@ -631,7 +652,7 @@ Item {
 
     Timer {
         interval: 45000 // Reintento automático cada 45 s si no hay conexión o falló
-        running: root.visible && (root.weatherError || !root.weatherHasValidData)
+        running: root.visible && root.weatherConfigured && (root.weatherError || !root.weatherHasValidData)
         repeat: true
         onTriggered: root.refreshWeather(true)
     }
@@ -1294,14 +1315,14 @@ Item {
                 }
             }
 
-            // ================= COLUMNA 2: Clima Nobol, EC + Almacenamiento + Calendario =================
+            // ================= COLUMNA 2: Clima + Almacenamiento + Calendario =================
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: 1
                 spacing: Theme.spaceSm
 
-                // Tarjeta 1: Clima (Nobol, EC + actualización cada 30 min + botón manual + estado)
+                // Tarjeta 1: Clima (actualización cada 30 min + botón manual + estado)
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 96
@@ -1366,8 +1387,8 @@ Item {
                             }
                             Text {
                                 text: root.weatherLoading
-                                    ? "Nobol, EC · Actualizando…"
-                                    : (root.weatherStatusMsg.length > 0 ? ("Nobol, EC · " + root.weatherStatusMsg) : "Nobol, EC")
+                                    ? (root.weatherLabel + " · Actualizando…")
+                                    : (root.weatherStatusMsg.length > 0 ? (root.weatherLabel + " · " + root.weatherStatusMsg) : root.weatherLabel)
                                 color: "#C3CCDC"
                                 font.pixelSize: Theme.fontCaption
                                 elide: Text.ElideRight

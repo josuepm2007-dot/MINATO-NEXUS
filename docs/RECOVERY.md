@@ -37,13 +37,13 @@ bash start-minato.sh --status
 Cada ejecución de `start-minato.sh` registra eventos en:
 
 ```text
-${XDG_STATE_HOME:-$HOME/.local/state}/minato/minato-shell.log
+${XDG_STATE_HOME:-$HOME/.local/state}/minato-nexus/minato-shell.log
 ```
 
 Comandos útiles:
 
 ```bash
-tail -n 60 "${XDG_STATE_HOME:-$HOME/.local/state}/minato/minato-shell.log"
+tail -n 60 "${XDG_STATE_HOME:-$HOME/.local/state}/minato-nexus/minato-shell.log"
 ```
 
 Si configuraste el servicio de usuario opcional `minato-shell.service`:

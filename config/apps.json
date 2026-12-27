@@ -24,7 +24,7 @@
     "genericName": "Código",
     "icon": "vscode",
     "command": [
-      "/usr/share/code/code"
+      "code"
     ],
     "desktopId": "code",
     "wmClass": "code"
@@ -63,11 +63,11 @@
   {
     "name": "Firefox",
     "genericName": "Navegador",
-    "icon": "/snap/firefox/current/default256.png",
+    "icon": "firefox",
     "command": [
-      "/snap/bin/firefox"
+      "firefox"
     ],
-    "desktopId": "firefox_firefox",
+    "desktopId": "firefox",
     "wmClass": "firefox"
   }
 ]
