@@ -4,6 +4,8 @@ Shell de escritorio personal para **KDE Plasma 6 (Wayland)**, construido con **Q
 
 El producto real es el shell QML de `src/` + `scripts/`. La carpeta `web/` es la **demo web oficial** (React + Vite) del mismo diseño: sirve como vitrina y banco de pruebas visual, no se conecta al sistema y no sustituye al shell.
 
+**Versión en preparación: `v0.1.0-alpha`** (preparada, aún no publicada: falta la validación en Plasma 6 real). Registro de cambios en [`CHANGELOG.md`](CHANGELOG.md) y borrador de notas de release en [`docs/RELEASE-v0.1.0-alpha.md`](docs/RELEASE-v0.1.0-alpha.md). La demo web se publicará en GitHub Pages (`https://josuepm2007-dot.github.io/MINATO-NEXUS/`) en cuanto se suba el workflow `pages.yml` y se active Pages; hasta entonces ese enlace puede no responder.
+
 ![Escritorio de MINATO-NEXUS: barra superior, dock inferior y fondo](docs/assets/escritorio.png)
 
 > Las capturas de esta página son de la **demo web oficial**, que refleja el diseño aprobado del shell; no son capturas del shell QML corriendo en Plasma. Las capturas reales llegarán con la validación en un Kubuntu con Plasma 6 (Fase 1 del plan).
@@ -25,7 +27,7 @@ Desarrollo por fases, con plan y registro en [`docs/PLAN-MEJORAS.md`](docs/PLAN-
 - ✅ **Fase 4** — Portabilidad: configuración de usuario fuera del repo, chequeo de dependencias, Bóveda Wi-Fi con confirmación.
 - ✅ **Fase 5** — Capa de servicios QML: las vistas presentan, los servicios hablan con el sistema.
 - ✅ **Fase 6** — Calidad y presentación: CI en GitHub, capturas, créditos y privacidad declarada.
-- ⏳ **Fase 7** — Producto mostrable (versión etiquetada y demo publicada).
+- 🧪 **Fase 7** — Producto mostrable: preparación hecha en local (versión `v0.1.0-alpha`, changelog, demo lista para GitHub Pages); publicación pendiente de la Fase 1, de resolver el origen de los assets y de la subida manual de workflows/capturas.
 
 ---
 
@@ -41,8 +43,8 @@ Desarrollo por fases, con plan y registro en [`docs/PLAN-MEJORAS.md`](docs/PLAN-
 MINATO-NEXUS/
 ├── shell.qml                 # Punto de entrada principal (ShellRoot: Bar + Dock)
 ├── start-minato.sh           # Lanzador seguro con espera Wayland/D-Bus y limpieza de duplicados
-├── README.md / LICENSE / CONTRIBUTING.md
-├── .github/workflows/ci.yml  # CI: validación del proyecto + typecheck/build de la demo
+├── README.md / LICENSE / CONTRIBUTING.md / CHANGELOG.md
+├── .github/workflows/        # ci.yml (validación + demo) y pages.yml (demo en GitHub Pages)
 ├── design/
 │   └── tokens.json           # Fuente única del diseño (trío neón, cristal, tipografía, fondos)
 ├── src/
@@ -77,6 +79,8 @@ MINATO-NEXUS/
     ├── SYNC.md               # Sincronización shell QML ↔ demo web
     ├── PRIVACY.md            # Qué sale a internet y cómo desactivarlo
     ├── CREDITS.md            # Origen de wallpapers e imágenes
+    ├── RELEASE-v0.1.0-alpha.md # Borrador de notas de la primera release
+    ├── DECISION-PRODUCTO.md  # Shell personal / producto / ambos: decisión pendiente
     ├── assets/               # Capturas del README (de la demo web oficial)
     ├── AUDIT_REPORT.md       # Auditoría completa, clasificación A/B/C/D y registro de cambios
     └── RECOVERY.md           # Guía de recuperación segura del escritorio Plasma 6

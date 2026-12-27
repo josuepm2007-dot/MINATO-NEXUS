@@ -252,6 +252,8 @@ def check_required_files():
         "docs/CREDITS.md",
         "docs/PRIVACY.md",
         "CONTRIBUTING.md",
+        "CHANGELOG.md",
+        "docs/DECISION-PRODUCTO.md",
         ".github/workflows/ci.yml",
         "scripts/system/install-autostart.sh",
         "scripts/system/uninstall-autostart.sh",
@@ -888,6 +890,54 @@ def check_presentation_rules():
                 )
 
 
+def check_release_rules():
+    """Fase 7: versión coherente entre package.json, package-lock.json,
+    CHANGELOG, README y notas de release; demo lista para GitHub Pages
+    (base configurable y sin rutas absolutas que rompan bajo /<repo>/)."""
+    pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    version = pkg.get("version", "")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", version or ""):
+        errors.append(f"Release: versión no semántica en package.json: {version!r}")
+        return
+    lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
+    if lock.get("version") != version or lock.get("packages", {}).get("", {}).get("version") != version:
+        errors.append("Release: package-lock.json no coincide con la versión de package.json")
+    changelog = ROOT / "CHANGELOG.md"
+    if changelog.exists():
+        text = changelog.read_text(encoding="utf-8")
+        if "## [Sin publicar]" not in text:
+            errors.append("Release: CHANGELOG.md debe tener sección '## [Sin publicar]'")
+        if f"## [{version}]" not in text:
+            errors.append(f"Release: CHANGELOG.md no documenta la versión [{version}]")
+    release_doc = ROOT / "docs" / f"RELEASE-v{version}.md"
+    if not release_doc.exists():
+        errors.append(f"Release: faltan las notas docs/RELEASE-v{version}.md")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if f"v{version}" not in readme:
+        errors.append(f"Release: README.md no menciona la versión v{version}")
+
+    # Demo para GitHub Pages: base configurable en Vite y assets con
+    # BASE_URL (una ruta "/images/..." rompería bajo /MINATO-NEXUS/).
+    vite = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
+    if "VITE_BASE_PATH" not in vite:
+        errors.append("Release/Pages: vite.config.ts debe leer VITE_BASE_PATH como base")
+    for path in sorted((ROOT / "web").rglob("*.ts*")):
+        text = path.read_text(encoding="utf-8")
+        for bad in ('"/images/', '"/wallpapers/', "`/wallpapers/"):
+            if bad in text:
+                errors.append(
+                    f"Release/Pages: ruta absoluta {bad} en {path.relative_to(ROOT)}; usa import.meta.env.BASE_URL"
+                )
+    # pages.yml se comprueba solo si existe: su subida es manual (sin
+    # permiso de workflows) y el CI no debe fallar mientras tanto.
+    pages = ROOT / ".github" / "workflows" / "pages.yml"
+    if pages.exists():
+        text = pages.read_text(encoding="utf-8")
+        for token in ("VITE_BASE_PATH", "npm ci", "npm run build", "deploy-pages"):
+            if token not in text:
+                errors.append(f"Release/Pages: pages.yml debe contener '{token}'")
+
+
 def main():
     check_required_files()
     check_forbidden_artifacts()
@@ -903,6 +953,7 @@ def main():
     check_service_layer_rules()
     check_portability_rules()
     check_presentation_rules()
+    check_release_rules()
 
     if errors:
         print("FALLO EN VALIDACIÓN MINATO:")

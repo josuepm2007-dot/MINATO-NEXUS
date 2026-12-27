@@ -328,7 +328,7 @@ export function SettingsTab({
                     }`}
                   >
                     <img
-                      src={`/wallpapers/${wp.file}`}
+                      src={`${import.meta.env.BASE_URL}wallpapers/${wp.file}`}
                       alt={wp.label}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />

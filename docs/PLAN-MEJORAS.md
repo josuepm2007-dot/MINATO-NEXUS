@@ -226,18 +226,45 @@ directamente (comprobado por validación); falta el arranque real en verde.
 README con capturas (pendiente subida manual de los PNG) y privacidad
 declarada.
 
-## Fase 7 — Producto mostrable
+## Fase 7 — Producto mostrable (preparada en local el 2026-12-27, pendiente aprobación de Josué, su decisión de producto y los bloqueos de abajo; sin tag ni release creados)
 
 **Objetivo:** cerrar como pieza de portafolio (y, si Josué quiere, para otros usuarios).
 
-- [ ] Versión etiquetada (p. ej. `v1.0.0`) con notas de cambios.
-- [ ] Guía de instalación de principio a fin probada en limpio.
-- [ ] Demo web publicada como vitrina enlazada desde el README.
-- [ ] Decisión explícita: ¿shell personal, producto para otros, o ambos?
-      El alcance futuro depende de esa respuesta.
+- [x] Versión preparada **`v0.1.0-alpha`** (no 1.0.0: falta la Fase 1),
+      con fuente única en `package.json` (+ espejo en `package-lock.json`),
+      `CHANGELOG.md` (Keep a Changelog, con sección «Sin publicar») y
+      borrador de notas en `docs/RELEASE-v0.1.0-alpha.md` con los pasos
+      exactos para crear tag/release en la web de GitHub. La validación
+      comprueba la coherencia de versión entre archivos.
+- [x] Guía de instalación probada en limpio simulado (2026-12-27, copia
+      sin `.git`/`node_modules`/`dist`, scripts sin `+x`, HOME temporal,
+      siguiendo el README al pie de la letra): chequeo de dependencias,
+      `start-minato.sh --check` sin crear configuración, dry-run de
+      autoarranque, `npm ci` + lint + build de la demo, y cero escrituras
+      en el proyecto. Único fallo esperado: `tests/validate.sh` marca los
+      4 enlaces a `docs/assets/*.png` porque las capturas aún no están en
+      GitHub (subida manual pendiente); el CI fallará igual hasta subirlas.
+- [x] Demo web lista para GitHub Pages: base configurable
+      (`VITE_BASE_PATH` en `vite.config.ts`), assets con
+      `import.meta.env.BASE_URL` (fondos generados desde tokens y
+      wallpapers) y `.github/workflows/pages.yml` preparado en local.
+      Build con base `/MINATO-NEXUS/` servido bajo esa subruta y
+      verificado (página, JS, fondos y wallpapers responden 200). Falta
+      la subida manual del workflow y activar Settings → Pages.
+- [x] Nota de decisión en `docs/DECISION-PRODUCTO.md`: shell personal /
+      producto para otros / ambos, con implicaciones de mantenimiento,
+      soporte y assets, y recomendación razonada (ambos, alpha honesta).
+      **Decisión de Josué pendiente.**
+- [ ] **Bloqueos para la release real:** (1) Fase 1 en su Kubuntu con
+      Plasma 6; (2) origen/licencia de wallpapers e imágenes confirmado
+      o assets reemplazados (`docs/CREDITS.md`); (3) subida manual de
+      `ci.yml`, `pages.yml` y las 4 capturas de `docs/assets/`;
+      (4) CI en verde en GitHub y demo de Pages desplegada;
+      (5) decisión de producto tomada.
 
 **Aceptación:** alguien que no conoce el proyecto entiende qué es, lo ve en capturas
-y puede instalarlo sin ayuda en menos de 15 minutos.
+y puede instalarlo sin ayuda en menos de 15 minutos. (Preparación hecha;
+aceptación completa al cerrar los bloqueos.)
 
 ---
 

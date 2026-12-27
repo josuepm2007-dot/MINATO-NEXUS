@@ -510,7 +510,7 @@ export function App() {
       }}
     >
       <img
-        src={`/wallpapers/${settings.wallpaper}`}
+        src={`${import.meta.env.BASE_URL}wallpapers/${settings.wallpaper}`}
         alt={`Fondo de pantalla ${settings.wallpaper}`}
         referrerPolicy="no-referrer"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300"

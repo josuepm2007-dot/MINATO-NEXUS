@@ -1,6 +1,6 @@
 {
   "name": "minato-nexus-demo",
-  "version": "1.0.0",
+  "version": "0.1.0-alpha",
   "private": true,
   "description": "Demo web (React + Vite) del shell MINATO NEXUS; el producto real es el shell QML/Quickshell de src/.",
   "type": "module",

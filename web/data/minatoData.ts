@@ -14,12 +14,12 @@ import {
 // sirve resources/ como publicDir. Intensidad: --module-bg-opacity.
 // Regenerar: python3 scripts/dev/generate-tokens.py (ver docs/SYNC.md).
 export const TAB_BACKGROUNDS = {
-  overview: "/images/fondo.jpg",
-  music: "/images/musica.png",
-  brightness: "/images/brillo.png",
-  wifi: "/images/wifi.png",
-  bluetooth: "/images/blutu.png",
-  settings: "/images/ajustes.png",
+  overview: `${import.meta.env.BASE_URL}images/fondo.jpg`,
+  music: `${import.meta.env.BASE_URL}images/musica.png`,
+  brightness: `${import.meta.env.BASE_URL}images/brillo.png`,
+  wifi: `${import.meta.env.BASE_URL}images/wifi.png`,
+  bluetooth: `${import.meta.env.BASE_URL}images/blutu.png`,
+  settings: `${import.meta.env.BASE_URL}images/ajustes.png`,
 } as const;
 // END GENERATED TOKENS
 
