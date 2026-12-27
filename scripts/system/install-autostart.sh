@@ -59,20 +59,33 @@ if [ ! -f "$TEMPLATE" ]; then
   exit 1
 fi
 
-# Renderiza la plantilla sustituyendo __MINATO_DIR__ por la ruta real con el
-# escape de systemd (comillas, barra invertida y % como especificador).
+# Renderiza la plantilla sustituyendo los marcadores por la ruta real con
+# el escape de systemd. Ojo: cada directiva escapa distinto.
+#   - ExecStart/ExecStop: la ruta va entre comillas; se escapan barra
+#     invertida, comilla y % (especificador).
+#   - WorkingDirectory: systemd toma todo el valor como ruta, SIN comillas
+#     (con comillas rechaza la unidad: "path is not absolute" / "bad unit
+#     file setting"). Los espacios y controles van como escapes \xXX y el
+#     % como %%.
 render_unit() {
   python3 - "$TEMPLATE" "$TARGET_DIR" <<'PYEOF'
 import sys
 
 template_path, target_dir = sys.argv[1], sys.argv[2]
-escaped = (
+exec_escaped = (
     target_dir.replace("\\", "\\\\")
     .replace('"', '\\"')
     .replace("%", "%%")
 )
+wd_escaped = "".join(
+    "%%" if ch == "%"
+    else "\\x%02x" % ord(ch) if ch in "\\ \t\n\r"
+    else ch
+    for ch in target_dir
+)
 with open(template_path, encoding="utf-8") as fh:
-    sys.stdout.write(fh.read().replace("__MINATO_DIR__", escaped))
+    rendered = fh.read().replace("__MINATO_DIR_WD__", wd_escaped)
+sys.stdout.write(rendered.replace("__MINATO_DIR__", exec_escaped))
 PYEOF
 }
 

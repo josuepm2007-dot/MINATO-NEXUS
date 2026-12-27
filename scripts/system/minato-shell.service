@@ -9,7 +9,10 @@ PartOf=plasma-workspace.target
 
 [Service]
 Type=simple
-WorkingDirectory="__MINATO_DIR__"
+# Sin comillas: systemd toma todo el valor como ruta y rechaza la unidad
+# si empieza por comilla ("path is not absolute"). Los espacios y demás
+# caracteres especiales los escapa install-autostart.sh como \x20, etc.
+WorkingDirectory=__MINATO_DIR_WD__
 ExecStart=/bin/bash "__MINATO_DIR__/start-minato.sh" --replace
 ExecStop=/bin/bash "__MINATO_DIR__/scripts/system/stop-minato.sh" --quiet
 Restart=on-failure

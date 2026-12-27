@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -713,6 +714,14 @@ def check_architecture_rules():
     template = (ROOT / "scripts" / "system" / "minato-shell.service").read_text(encoding="utf-8")
     if "__MINATO_DIR__" not in template or "Desktop/MINATO" in template:
         errors.append("minato-shell.service debe ser plantilla con __MINATO_DIR__, sin ruta personal fija")
+    # systemd rechaza WorkingDirectory entre comillas ("path is not absolute",
+    # "bad unit file setting"): la ruta va sin comillas, con su propio marcador.
+    if 'WorkingDirectory="' in template or "WorkingDirectory=__MINATO_DIR_WD__" not in template:
+        errors.append(
+            "minato-shell.service: WorkingDirectory debe ir sin comillas "
+            "(WorkingDirectory=__MINATO_DIR_WD__); con comillas systemd "
+            "rechaza la unidad"
+        )
 
     env = os.environ.copy()
     env["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -737,6 +746,37 @@ def check_architecture_rules():
     )
     if dry.returncode != 0 or "__MINATO_DIR__" in dry.stdout or 'ExecStart=/bin/bash "' not in dry.stdout:
         errors.append(f"install-autostart.sh --dry-run no renderizó una unidad válida: rc={dry.returncode}")
+    wd_lines = [line for line in dry.stdout.splitlines() if line.startswith("WorkingDirectory=")]
+    if len(wd_lines) != 1 or not wd_lines[0].startswith("WorkingDirectory=/"):
+        errors.append(
+            "install-autostart.sh --dry-run: WorkingDirectory debe ser una ruta "
+            f"absoluta sin comillas, no: {wd_lines!r}"
+        )
+
+    # Ruta con espacios: WorkingDirectory escapa el espacio como \x20 y
+    # ExecStart lo lleva entre comillas; ninguna de las dos rompe la unidad.
+    with tempfile.TemporaryDirectory(prefix="minato con espacios ") as tmp:
+        fake = Path(tmp)
+        (fake / "shell.qml").write_text("// prueba\n", encoding="utf-8")
+        (fake / "start-minato.sh").write_text("# prueba\n", encoding="utf-8")
+        dry_space = subprocess.run(
+            ["bash", str(ROOT / "scripts" / "system" / "install-autostart.sh"), str(fake), "--dry-run"],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+    wd_space = [line for line in dry_space.stdout.splitlines() if line.startswith("WorkingDirectory=")]
+    if (
+        dry_space.returncode != 0
+        or len(wd_space) != 1
+        or 'WorkingDirectory="' in dry_space.stdout
+        or "\\x20" not in wd_space[0]
+        or f'ExecStart=/bin/bash "{fake}/start-minato.sh"' not in dry_space.stdout
+    ):
+        errors.append(
+            "install-autostart.sh --dry-run con espacios en la ruta no escapó "
+            f"bien la unidad: rc={dry_space.returncode}, WorkingDirectory={wd_space!r}"
+        )
 
     undry = subprocess.run(
         ["bash", str(ROOT / "scripts" / "system" / "uninstall-autostart.sh"), "--dry-run"],
