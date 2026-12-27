@@ -1,6 +1,6 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
+import "../services"
 import "../../resources/themes"
 
 PanelWindow {
@@ -35,28 +35,27 @@ PanelWindow {
 
     property string clockText: formatSpanishClock(new Date())
     property string clockTimeOnly: formatSpanishTimeOnly(new Date())
-    property string cpu: "--"
-    property string ram: "--"
-    property string temp: "--"
-    property string battery: "--"
-    property string wifi: "Conectando"
-    property string signal: "0"
-    property string charging: "Unknown"
-    property string volume: "--"
+    // Telemetría y escritorios virtuales en BarService; reloj y formato
+    // quedan aquí. active: true fijo: la barra siempre está visible y el
+    // sondeo original no dependía de visibilidad.
+    BarService {
+        id: svc
+        active: true
+    }
 
     property double lastHoverOpenMs: 0
 
     readonly property bool hasBattery: {
-        let level = Number(bar.battery)
-        return bar.battery !== "--" && bar.battery !== "N/D" && bar.battery !== "" && !isNaN(level) && level >= 0
+        let level = Number(svc.battery)
+        return svc.battery !== "--" && svc.battery !== "N/D" && svc.battery !== "" && !isNaN(level) && level >= 0
     }
 
-    readonly property bool wifiConnected: bar.wifi !== "" && bar.wifi !== "Desconectado" && bar.wifi !== "N/D" && bar.wifi !== "Conectando"
-    readonly property bool wifiConnecting: bar.wifi === "Conectando"
+    readonly property bool wifiConnected: svc.wifi !== "" && svc.wifi !== "Desconectado" && svc.wifi !== "N/D" && svc.wifi !== "Conectando"
+    readonly property bool wifiConnecting: svc.wifi === "Conectando"
 
     readonly property string volumeLabel: {
-        let level = Number(bar.volume)
-        if (bar.volume === "--" || bar.volume === "N/D" || bar.volume === "" || isNaN(level))
+        let level = Number(svc.volume)
+        if (svc.volume === "--" || svc.volume === "N/D" || svc.volume === "" || isNaN(level))
             return "N/D"
         return Math.max(0, Math.min(150, Math.round(level))) + "%"
     }
@@ -64,7 +63,7 @@ PanelWindow {
     readonly property string batteryLabel: {
         if (!bar.hasBattery)
             return ""
-        return Math.max(0, Math.min(100, Math.round(Number(bar.battery)))) + "%"
+        return Math.max(0, Math.min(100, Math.round(Number(svc.battery)))) + "%"
     }
 
     // Breakpoints responsivos calculados contra el ancho disponible real
@@ -79,141 +78,6 @@ PanelWindow {
     readonly property int maxSsidWidth: bar.sideBudget >= 460 ? 136 : (bar.sideBudget >= 410 ? 96 : 64)
     readonly property int rightSpacing: bar.ultraCompact ? 6 : (bar.tightWidth ? 8 : 10)
 
-    property var desktopIds: []
-    property string currentDesktopId: ""
-    property int currentDesktopNumber: 0
-
-    function findDesktopIndex(id) {
-        if (!id || desktopIds.length === 0)
-            return -1
-        let target = id.toLowerCase()
-        for (let i = 0; i < desktopIds.length; i++) {
-            if (desktopIds[i].toLowerCase() === target)
-                return i
-        }
-        return -1
-    }
-
-    function switchDesktop(index) {
-        if (index < 0 || index >= desktopIds.length)
-            return
-
-        let id = desktopIds[index]
-        if (!id)
-            return
-
-        currentDesktopId = id
-        currentDesktopNumber = index + 1
-        Quickshell.execDetached([
-            "gdbus", "call", "--session",
-            "--dest", "org.kde.KWin",
-            "--object-path", "/VirtualDesktopManager",
-            "--method", "org.freedesktop.DBus.Properties.Set",
-            "org.kde.KWin.VirtualDesktopManager",
-            "current", "<'" + id + "'>"
-        ])
-    }
-
-    Process {
-        id: desktopReader
-        command: [
-            "gdbus", "call", "--session",
-            "--dest", "org.kde.KWin",
-            "--object-path", "/VirtualDesktopManager",
-            "--method", "org.freedesktop.DBus.Properties.Get",
-            "org.kde.KWin.VirtualDesktopManager", "current"
-        ]
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let match = this.text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
-                if (match) {
-                    bar.currentDesktopId = match[0]
-                    let index = bar.findDesktopIndex(match[0])
-                    if (index >= 0)
-                        bar.currentDesktopNumber = index + 1
-                }
-            }
-        }
-    }
-
-    Process {
-        id: desktopListReader
-        command: [
-            "gdbus", "call", "--session",
-            "--dest", "org.kde.KWin",
-            "--object-path", "/VirtualDesktopManager",
-            "--method", "org.freedesktop.DBus.Properties.Get",
-            "org.kde.KWin.VirtualDesktopManager", "desktops"
-        ]
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let matches = this.text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig) || []
-                if (matches.length > 0) {
-                    bar.desktopIds = matches.slice(0, 5)
-                    let idx = bar.findDesktopIndex(bar.currentDesktopId)
-                    if (idx >= 0)
-                        bar.currentDesktopNumber = idx + 1
-                    else if (bar.currentDesktopNumber < 1 || bar.currentDesktopNumber > bar.desktopIds.length)
-                        bar.currentDesktopNumber = 1
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: {
-            if (!desktopReader.running)
-                desktopReader.running = true
-            if (!desktopListReader.running)
-                desktopListReader.running = true
-        }
-    }
-
-    Process {
-        id: monitor
-
-        command: [
-            "bash",
-            Qt.resolvedUrl("../../scripts/system/monitor.sh").toString().replace(/^file:\/\//, "")
-        ]
-
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let v = this.text.trim().split("|")
-
-                if (v.length === 8) {
-                    bar.cpu = v[0]
-                    bar.ram = v[1]
-                    bar.temp = v[2]
-                    bar.battery = v[3]
-                    bar.wifi = v[4]
-                    bar.signal = v[5]
-                    bar.charging = v[6]
-                    bar.volume = v[7]
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 3000
-        running: true
-        repeat: true
-
-        onTriggered: {
-            if (!monitor.running)
-                monitor.running = true
-        }
-    }
 
     Timer {
         interval: 1000
@@ -284,7 +148,7 @@ PanelWindow {
                 leftMargin: bar.innerPadding
                 verticalCenter: parent.verticalCenter
             }
-            width: bar.desktopIds.length > 0 ? Math.min(workspaceRow.implicitWidth + 8, bar.sideBudget) : 34
+            width: svc.desktopIds.length > 0 ? Math.min(workspaceRow.implicitWidth + 8, bar.sideBudget) : 34
             height: 30
             radius: Theme.radiusSm
             color: "#440F1424"
@@ -294,7 +158,7 @@ PanelWindow {
 
             Text {
                 anchors.centerIn: parent
-                visible: bar.desktopIds.length === 0
+                visible: svc.desktopIds.length === 0
                 text: "···"
                 color: "#8B96AC"
                 font.pixelSize: Theme.fontCaption
@@ -303,17 +167,17 @@ PanelWindow {
 
             Row {
                 id: workspaceRow
-                visible: bar.desktopIds.length > 0
+                visible: svc.desktopIds.length > 0
                 anchors.centerIn: parent
                 spacing: bar.ultraCompact ? 2 : 4
 
                 Repeater {
-                    model: bar.desktopIds.length
+                    model: svc.desktopIds.length
 
                     delegate: Rectangle {
                         id: wsTile
                         required property int index
-                        readonly property bool isActive: bar.currentDesktopNumber === index + 1
+                        readonly property bool isActive: svc.currentDesktopNumber === index + 1
 
                         width: bar.ultraCompact ? 22 : 24
                         height: 22
@@ -361,15 +225,15 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
 
-                            onClicked: bar.switchDesktop(index)
+                            onClicked: svc.switchDesktop(index)
 
                             onWheel: (wheel) => {
-                                if (bar.desktopIds.length === 0)
+                                if (svc.desktopIds.length === 0)
                                     return
                                 if (wheel.angleDelta.y > 0)
-                                    bar.switchDesktop(bar.currentDesktopNumber - 2)
+                                    svc.switchDesktop(svc.currentDesktopNumber - 2)
                                 else if (wheel.angleDelta.y < 0)
-                                    bar.switchDesktop(bar.currentDesktopNumber)
+                                    svc.switchDesktop(svc.currentDesktopNumber)
                                 wheel.accepted = true
                             }
                         }
@@ -482,7 +346,7 @@ PanelWindow {
                         Component.onCompleted: requestPaint()
 
                         Connections {
-                            target: bar
+                            target: svc
                             function onWifiChanged() { wifiCanvas.requestPaint() }
                             function onSignalChanged() { wifiCanvas.requestPaint() }
                         }
@@ -496,7 +360,7 @@ PanelWindow {
                             ctx.lineCap = "round"
                             ctx.lineJoin = "round"
 
-                            var sig = Number(bar.signal)
+                            var sig = Number(svc.signal)
                             if (isNaN(sig)) sig = 0
 
                             if (!bar.wifiConnected && !bar.wifiConnecting) {
@@ -550,7 +414,7 @@ PanelWindow {
                         id: wifiSsidText
                         visible: bar.showWifiSsid
                         anchors.verticalCenter: parent.verticalCenter
-                        text: bar.wifiConnected ? bar.wifi : (bar.wifiConnecting ? "Conectando" : "Sin red")
+                        text: bar.wifiConnected ? svc.wifi : (bar.wifiConnecting ? "Conectando" : "Sin red")
                         color: bar.wifiConnected ? "#F4F7FB" : "#8B96AC"
                         font.pixelSize: Theme.fontBodySm
                         font.weight: Font.Medium
@@ -581,7 +445,7 @@ PanelWindow {
                         Component.onCompleted: requestPaint()
 
                         Connections {
-                            target: bar
+                            target: svc
                             function onVolumeChanged() { volumeCanvas.requestPaint() }
                         }
 
@@ -594,8 +458,8 @@ PanelWindow {
                             ctx.lineCap = "round"
                             ctx.lineJoin = "round"
 
-                            var lvl = Number(bar.volume)
-                            var isMutedOrMissing = (bar.volume === "--" || bar.volume === "N/D" || bar.volume === "" || isNaN(lvl) || lvl <= 0)
+                            var lvl = Number(svc.volume)
+                            var isMutedOrMissing = (svc.volume === "--" || svc.volume === "N/D" || svc.volume === "" || isNaN(lvl) || lvl <= 0)
                             var iconCol = isMutedOrMissing ? "#8B96AC" : "#2E9BFF"
 
                             ctx.strokeStyle = iconCol
@@ -671,7 +535,7 @@ PanelWindow {
                         Component.onCompleted: requestPaint()
 
                         Connections {
-                            target: bar
+                            target: svc
                             function onBatteryChanged() { batteryCanvas.requestPaint() }
                             function onChargingChanged() { batteryCanvas.requestPaint() }
                         }
@@ -685,10 +549,10 @@ PanelWindow {
                             ctx.lineCap = "round"
                             ctx.lineJoin = "round"
 
-                            var pct = Number(bar.battery)
+                            var pct = Number(svc.battery)
                             if (isNaN(pct)) pct = 0
                             pct = Math.max(0, Math.min(100, pct))
-                            var isCharging = (bar.charging === "Charging")
+                            var isCharging = (svc.charging === "Charging")
 
                             var strokeCol = isCharging ? "#00E5FF" : (pct <= 15 ? "#FF4D7E" : (pct <= 30 ? "#FFCE3A" : "#C3CCDC"))
                             var fillCol = isCharging ? "#2EE6A8" : (pct <= 15 ? "#FF4D7E" : (pct <= 30 ? "#FFCE3A" : "#00E5FF"))
@@ -736,7 +600,7 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: bar.batteryLabel
-                        color: bar.charging === "Charging" ? "#2EE6A8" : "#F4F7FB"
+                        color: svc.charging === "Charging" ? "#2EE6A8" : "#F4F7FB"
                         font.pixelSize: Theme.fontBodySm
                         font.weight: Font.Medium
                     }

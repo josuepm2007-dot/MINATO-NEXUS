@@ -1,0 +1,466 @@
+// DockService — capa de servicios QML (Fase 5), extraído de Dock.
+//
+// Instancia por consumidor, NO singleton: el Dock crea la suya con
+// active: true fijo (el Dock está siempre presente y su sondeo original
+// corría con running: true sin depender de visibilidad ni de dockVisible;
+// ligar active a la visibilidad podría pausarlo con el Dock auto-oculto,
+// así que no se hace). Sondeo preservado tal cual: runningPoller
+// (dock-manager.py --running) y prefsPoller (bandera autohide) nacen con
+// running: true literal, como antes, y el temporizador de 2500 ms los
+// relanza; `active` solo gobierna ese temporizador. El relanzamiento de
+// runningPoller sigue condicionado a que no haya arrastre en curso:
+// dragActive entra por binding desde el Dock (solo lectura aquí), igual
+// que el parseo de --running solo resincroniza el modelo sin arrastre.
+//
+// Sin UI: solo estado de datos (apps, catalog, runningApps,
+// unpinnedRunningApps, appsRevision, autoHideEnabled), procesos
+// (appLauncher, repairRunner --ensure, catalogRescanRunner --scan,
+// runningPoller, prefsPoller), FileView de apps/catálogo con las rutas
+// de usuario de la Fase 4 intactas, parseo y acciones (launchAppEntry
+// con minato-action.sh, toggleKickoff, rescanCatalog, add/remove/move/
+// previewMoveApp y saveApps, que escribe vía appsFile.setText). El
+// ListModel del Dock vive aquí (dockModel) porque syncDockModel lo
+// reconstruye desde los datos; el Dock solo lo pinta. Los avisos que
+// antes pintaba showToast salen por toastRequested y el Dock los pinta
+// con su toast visual, mismos textos.
+//
+// Queda en Dock lo visual/interacción: hover/zoom, arrastre
+// (dragActive/dragX...), menú contextual, gestor (managerOpen/
+// searchText), toast visual y su temporizador, hideDockTimer,
+// dockVisible (la bandera leída es de aquí; la visibilidad de la
+// ventana, del Dock), iconSource (presentación con Quickshell.iconPath)
+// y la geometría de slots. Mismos comandos, intervalos y textos que
+// tenía el Dock; solo cambian showToast -> toastRequested y el id del
+// ListModel (dockModelInternal, expuesto como dockModel).
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Item {
+    id: root
+    visible: false
+
+    // true fijo desde Dock (siempre presente); gobierna el temporizador
+    // de sondeo de 2500 ms. Los procesos conservan su running: true
+    // literal de arranque.
+    property bool active: false
+
+    // Entrada desde el Dock (binding); no escribir desde el servicio.
+    property bool dragActive: false
+
+    // El Dock lo pinta con su toast visual (showToast).
+    signal toastRequested(string message, bool isError)
+
+    property var apps: []
+    property var catalog: []
+    property var runningApps: []
+    property var unpinnedRunningApps: []
+    property int appsRevision: 0
+
+    // Bandera leída por prefsPoller; dockVisible queda en el Dock.
+    property bool autoHideEnabled: false
+
+    // Modelo de slots que pinta el Dock; lo reconstruye syncDockModel.
+    property alias dockModel: dockModelInternal
+    ListModel { id: dockModelInternal }
+
+    readonly property string dockManagerScript: Qt.resolvedUrl("../../scripts/applications/dock-manager.py").toString().replace(/^file:\/\//, "")
+    readonly property string minatoActionScript: Qt.resolvedUrl("../../scripts/applications/minato-action.sh").toString().replace(/^file:\/\//, "")
+    readonly property string kickoffScript: Qt.resolvedUrl("../../scripts/applications/minato-kickoff-toggle.sh").toString().replace(/^file:\/\//, "")
+
+    // Configuración de usuario fuera del repo (Fase 4): el lanzador exporta
+    // MINATO_CONFIG_HOME/MINATO_CACHE_HOME; sin ellos se deriva de XDG/HOME
+    // con la misma regla que user-config.py y dock-manager.py. El repo solo
+    // guarda la plantilla genérica de aplicaciones fijadas.
+    function envPath(name) {
+        let value = Quickshell.env(name)
+        if (!value)
+            return ""
+        value = String(value).trim()
+        while (value.length > 1 && value.endsWith("/"))
+            value = value.substring(0, value.length - 1)
+        return value
+    }
+
+    readonly property string userConfigHome: {
+        let override = root.envPath("MINATO_CONFIG_HOME")
+        if (override)
+            return override
+        let xdg = root.envPath("XDG_CONFIG_HOME")
+        return (xdg ? xdg : root.envPath("HOME") + "/.config") + "/minato-nexus"
+    }
+    readonly property string userCacheHome: {
+        let override = root.envPath("MINATO_CACHE_HOME")
+        if (override)
+            return override
+        let xdg = root.envPath("XDG_CACHE_HOME")
+        return (xdg ? xdg : root.envPath("HOME") + "/.cache") + "/minato-nexus"
+    }
+    readonly property string userAppsPath: root.userConfigHome + "/apps.json"
+    readonly property string userCatalogPath: root.userCacheHome + "/apps-catalog.json"
+
+    function appKey(app) {
+        if (!app) return ""
+        let name = String(app.name || "").trim().toLowerCase()
+        let cmd = Array.isArray(app.command) ? app.command.join(" ") : ""
+        return name + "|" + cmd
+    }
+
+    function sanitizeAppEntry(raw) {
+        if (!raw || typeof raw !== "object") return null
+        let name = String(raw.name || "").trim()
+        if (!name || !Array.isArray(raw.command)) return null
+        let cmd = []
+        for (let i = 0; i < raw.command.length; i++) {
+            let part = String(raw.command[i] || "").trim()
+            if (part.length > 0) cmd.push(part)
+        }
+        if (cmd.length === 0) return null
+        let binBase = cmd[0].split("/").pop() || name.toLowerCase()
+        return {
+            name: name,
+            icon: String(raw.icon || "").trim() || "application-x-executable",
+            command: cmd,
+            desktopId: String(raw.desktopId || "").trim() || binBase,
+            wmClass: String(raw.wmClass || "").trim() || binBase,
+            genericName: String(raw.genericName || "").trim()
+        }
+    }
+
+    function isAppRunning(app) {
+        if (!app || !Array.isArray(root.runningApps)) return false
+        let targetName = String(app.name || "").toLowerCase()
+        let targetDesktop = String(app.desktopId || "").toLowerCase()
+        let targetCmd = Array.isArray(app.command) ? app.command.join(" ") : ""
+        for (let i = 0; i < root.runningApps.length; i++) {
+            let r = root.runningApps[i]
+            if (targetDesktop && String(r.desktopId || "").toLowerCase() === targetDesktop)
+                return true
+            if (String(r.name || "").toLowerCase() === targetName)
+                return true
+            if (targetCmd && Array.isArray(r.command) && r.command.join(" ") === targetCmd)
+                return true
+        }
+        return false
+    }
+
+    function saveApps() {
+        // Solo escribe el apps.json del usuario (userAppsPath), nunca el repo.
+        appsFile.setText(JSON.stringify(root.apps, null, 2) + "\n")
+    }
+
+    function syncDockModel() {
+        dockModelInternal.clear()
+
+        // Acceso rápido 1: Inicio (Lanzador universal / Menú KDE) + separador sutil
+        dockModelInternal.append({
+            slotType: "inicio",
+            appName: "Inicio",
+            pinned: false,
+            appKeyStr: "__inicio__"
+        })
+        dockModelInternal.append({
+            slotType: "divider",
+            appName: "",
+            pinned: false,
+            appKeyStr: "__inicio_divider__"
+        })
+
+        // Aplicaciones fijadas (incluyendo Música, Terminal, Código, Archivos, Configuración, Navegador + personalizadas)
+        for (let i = 0; i < root.apps.length; i++) {
+            dockModelInternal.append({
+                slotType: "app",
+                appName: String(root.apps[i].name),
+                pinned: true,
+                appKeyStr: root.appKey(root.apps[i])
+            })
+        }
+
+        // Aplicaciones abiertas no fijadas tras separador discreto
+        if (root.unpinnedRunningApps.length > 0) {
+            dockModelInternal.append({
+                slotType: "divider",
+                appName: "",
+                pinned: false,
+                appKeyStr: "__running_divider__"
+            })
+            for (let j = 0; j < root.unpinnedRunningApps.length; j++) {
+                let uApp = root.unpinnedRunningApps[j]
+                dockModelInternal.append({
+                    slotType: "app",
+                    appName: String(uApp.name),
+                    pinned: false,
+                    appKeyStr: root.appKey(uApp)
+                })
+            }
+        }
+    }
+
+    function resolveAppForRow(row) {
+        if (!row || row.slotType !== "app") return null
+        if (row.pinned) {
+            let idx = root.apps.findIndex(item => root.appKey(item) === row.appKeyStr)
+            return idx >= 0 ? root.apps[idx] : null
+        }
+        let uIdx = root.unpinnedRunningApps.findIndex(item => root.appKey(item) === row.appKeyStr)
+        return uIdx >= 0 ? root.unpinnedRunningApps[uIdx] : null
+    }
+
+    function previewMoveApp(from, to) {
+        if (from < 0 || to < 0 ||
+            from >= root.apps.length || to >= root.apps.length ||
+            from === to)
+            return
+
+        let list = root.apps.slice()
+        let moved = list.splice(from, 1)[0]
+        list.splice(to, 0, moved)
+
+        root.apps = list
+        root.appsRevision++
+        root.syncDockModel()
+    }
+
+    function moveApp(from, to) {
+        let list = root.apps.slice()
+        if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to)
+            return
+        let item = list.splice(from, 1)[0]
+        list.splice(to, 0, item)
+        root.apps = list
+        root.appsRevision++
+        root.syncDockModel()
+        root.saveApps()
+    }
+
+    function removeApp(index) {
+        if (index < 0 || index >= root.apps.length) return
+        let list = root.apps.slice()
+        let removed = list.splice(index, 1)[0]
+        root.apps = list
+        root.appsRevision++
+        root.syncDockModel()
+        root.saveApps()
+        if (removed)
+            root.toastRequested("Quitada del Dock: " + removed.name, false)
+    }
+
+    function addApp(app) {
+        let norm = root.sanitizeAppEntry(app)
+        if (!norm) {
+            root.toastRequested("Entrada de aplicación inválida", true)
+            return
+        }
+        if (root.apps.some(item => root.appKey(item) === root.appKey(norm) || item.name === norm.name))
+            return
+
+        let list = root.apps.slice()
+        list.push(norm)
+        root.apps = list
+        root.appsRevision++
+        root.syncDockModel()
+        root.saveApps()
+        root.toastRequested("Fijada en el Dock: " + norm.name, false)
+    }
+
+    function launchAppEntry(app) {
+        let norm = root.sanitizeAppEntry(app)
+        if (!norm) {
+            root.toastRequested("No se pudo abrir: comando inválido", true)
+            return
+        }
+        let appId = norm.desktopId || norm.wmClass || norm.command[0].split("/").pop()
+        let args = ["/bin/bash", root.minatoActionScript, appId, "toggle", ...norm.command]
+
+        if (!appLauncher.running) {
+            appLauncher.pendingAppName = norm.name
+            appLauncher.command = args
+            appLauncher.running = true
+        } else {
+            Quickshell.execDetached(args)
+        }
+    }
+
+    // Antes era el execDetached literal en los dos onClicked del Dock
+    // (botón Inicio con clic derecho y botón «Menú KDE» del gestor).
+    function toggleKickoff() {
+        Quickshell.execDetached(["/bin/bash", root.kickoffScript])
+    }
+
+    // Antes era la guarda literal del botón «Recargar» del gestor.
+    function rescanCatalog() {
+        if (!catalogRescanRunner.running)
+            catalogRescanRunner.running = true
+    }
+
+    Process {
+        id: appLauncher
+        property string pendingAppName: ""
+        property string lastErr: ""
+        running: false
+        stderr: StdioCollector {
+            onStreamFinished: {
+                appLauncher.lastErr = this.text.trim()
+            }
+        }
+        onExited: (exitCode) => {
+            if (exitCode !== 0) {
+                let detail = appLauncher.lastErr
+                if (detail.indexOf("ERR:not_found:") === 0)
+                    root.toastRequested("No se encontró el ejecutable para " + appLauncher.pendingAppName, true)
+                else
+                    root.toastRequested("Error al abrir " + appLauncher.pendingAppName + " (código " + exitCode + ")", true)
+            }
+            appLauncher.lastErr = ""
+        }
+    }
+
+    // repair/scan/running delegan en dock-manager.py sin rutas explícitas:
+    // él resuelve apps/catálogo del usuario (MINATO_*/XDG) y nunca el repo.
+    Process {
+        id: repairRunner
+        command: ["python3", "-B", root.dockManagerScript, "--ensure", "--quiet"]
+        running: false
+        onExited: (code) => {
+            if (code === 0) {
+                appsFile.reload()
+                catalogFile.reload()
+            }
+        }
+    }
+
+    Process {
+        id: catalogRescanRunner
+        command: ["python3", "-B", root.dockManagerScript, "--scan", "--quiet"]
+        running: false
+        onExited: (code) => {
+            if (code === 0) {
+                catalogFile.reload()
+                root.toastRequested("Catálogo universal actualizado", false)
+            } else {
+                root.toastRequested("No se pudo actualizar el catálogo", true)
+            }
+        }
+    }
+
+    Process {
+        id: runningPoller
+        command: ["python3", "-B", root.dockManagerScript, "--running"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    let parsed = JSON.parse(this.text)
+                    if (parsed && Array.isArray(parsed.running)) {
+                        root.runningApps = parsed.running
+                        let unpinned = []
+                        for (let i = 0; i < parsed.running.length; i++) {
+                            let r = parsed.running[i]
+                            let isPinned = root.apps.some(p =>
+                                root.appKey(p) === root.appKey(r) ||
+                                (p.desktopId && r.desktopId && String(p.desktopId).toLowerCase() === String(r.desktopId).toLowerCase()) ||
+                                String(p.name || "").toLowerCase() === String(r.name || "").toLowerCase()
+                            )
+                            if (!isPinned)
+                                unpinned.push(r)
+                        }
+                        root.unpinnedRunningApps = unpinned
+                        if (!root.dragActive)
+                            root.syncDockModel()
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: prefsPoller
+        command: ["sh", "-c", "{ [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && echo 1 || echo 0"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.autoHideEnabled = (this.text.trim() === "1")
+            }
+        }
+    }
+
+    Timer {
+        interval: 2500
+        running: root.active
+        repeat: true
+        onTriggered: {
+            if (!runningPoller.running && !root.dragActive)
+                runningPoller.running = true
+            if (!prefsPoller.running)
+                prefsPoller.running = true
+        }
+    }
+
+    FileView {
+        id: catalogFile
+        // Catálogo generado en la caché del usuario, no en el repo.
+        path: root.userCatalogPath
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                let parsed = JSON.parse(text())
+                if (Array.isArray(parsed)) {
+                    let cleanCat = []
+                    for (let i = 0; i < parsed.length; i++) {
+                        let norm = root.sanitizeAppEntry(parsed[i])
+                        if (norm) cleanCat.push(norm)
+                    }
+                    root.catalog = cleanCat
+                }
+            } catch (e) {
+                if (!repairRunner.running)
+                    repairRunner.running = true
+            }
+        }
+    }
+
+    function loadApps() {
+        try {
+            let loadedApps = JSON.parse(appsFile.text())
+            if (!Array.isArray(loadedApps)) {
+                if (!repairRunner.running) repairRunner.running = true
+                return
+            }
+            let sanitized = []
+            let seen = {}
+            for (let i = 0; i < loadedApps.length; i++) {
+                let norm = root.sanitizeAppEntry(loadedApps[i])
+                if (!norm) continue
+                let key = root.appKey(norm)
+                if (seen[key]) continue
+                seen[key] = true
+                sanitized.push(norm)
+            }
+            if (sanitized.length === 0) {
+                if (!repairRunner.running) repairRunner.running = true
+                return
+            }
+            root.apps = sanitized
+            root.appsRevision++
+            root.syncDockModel()
+        } catch (e) {
+            root.toastRequested("apps.json corrupto; restaurando configuración segura...", true)
+            if (!repairRunner.running)
+                repairRunner.running = true
+        }
+    }
+
+    FileView {
+        id: appsFile
+        // Aplicaciones fijadas del usuario, no la plantilla del repo.
+        path: root.userAppsPath
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.loadApps()
+    }
+
+    Component.onCompleted: root.syncDockModel()
+}

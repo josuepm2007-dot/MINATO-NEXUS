@@ -1,7 +1,7 @@
 import Quickshell
 import Quickshell.Widgets
-import Quickshell.Io
 import QtQuick
+import "../services"
 import "../../resources/themes"
 
 PanelWindow {
@@ -22,15 +22,8 @@ PanelWindow {
     property real maxZoom: 1.40
     property real zoomRadius: 198
 
-    property var apps: []
-    property var catalog: []
-    property var runningApps: []
-    property var unpinnedRunningApps: []
-    property int appsRevision: 0
-
     property bool managerOpen: false
     property string searchText: ""
-    property bool autoHideEnabled: false
     property bool dockVisible: true
 
     property bool dragActive: false
@@ -49,42 +42,29 @@ PanelWindow {
     property string toastMessage: ""
     property bool toastIsError: false
 
-    ListModel { id: dockModel }
-
-    readonly property string dockManagerScript: Qt.resolvedUrl("../../scripts/applications/dock-manager.py").toString().replace(/^file:\/\//, "")
-    readonly property string minatoActionScript: Qt.resolvedUrl("../../scripts/applications/minato-action.sh").toString().replace(/^file:\/\//, "")
-    readonly property string kickoffScript: Qt.resolvedUrl("../../scripts/applications/minato-kickoff-toggle.sh").toString().replace(/^file:\/\//, "")
-
-    // Configuración de usuario fuera del repo (Fase 4): el lanzador exporta
-    // MINATO_CONFIG_HOME/MINATO_CACHE_HOME; sin ellos se deriva de XDG/HOME
-    // con la misma regla que user-config.py y dock-manager.py. El repo solo
-    // guarda la plantilla genérica de aplicaciones fijadas.
-    function envPath(name) {
-        let value = Quickshell.env(name)
-        if (!value)
-            return ""
-        value = String(value).trim()
-        while (value.length > 1 && value.endsWith("/"))
-            value = value.substring(0, value.length - 1)
-        return value
+    // Datos, procesos y acciones en DockService; aquí solo lo visual.
+    // active: true fijo: el Dock siempre está presente y el sondeo
+    // original no dependía de visibilidad ni de dockVisible.
+    DockService {
+        id: svc
+        active: true
+        dragActive: root.dragActive
     }
 
-    readonly property string userConfigHome: {
-        let override = root.envPath("MINATO_CONFIG_HOME")
-        if (override)
-            return override
-        let xdg = root.envPath("XDG_CONFIG_HOME")
-        return (xdg ? xdg : root.envPath("HOME") + "/.config") + "/minato-nexus"
+    Connections {
+        target: svc
+        function onToastRequested(message, isError) {
+            root.showToast(message, isError)
+        }
+        function onAutoHideEnabledChanged() {
+            if (!svc.autoHideEnabled) {
+                hideDockTimer.stop()
+                root.dockVisible = true
+            } else if (!root.managerOpen && !dockHover.hovered) {
+                hideDockTimer.restart()
+            }
+        }
     }
-    readonly property string userCacheHome: {
-        let override = root.envPath("MINATO_CACHE_HOME")
-        if (override)
-            return override
-        let xdg = root.envPath("XDG_CACHE_HOME")
-        return (xdg ? xdg : root.envPath("HOME") + "/.cache") + "/minato-nexus"
-    }
-    readonly property string userAppsPath: root.userConfigHome + "/apps.json"
-    readonly property string userCatalogPath: root.userCacheHome + "/apps-catalog.json"
 
     function showToast(msg, isErr) {
         root.toastMessage = msg
@@ -105,7 +85,7 @@ PanelWindow {
         repeat: false
         running: false
         onTriggered: {
-            if (root.autoHideEnabled && !root.managerOpen && !root.contextMenuOpen && !dockHover.hovered)
+            if (svc.autoHideEnabled && !root.managerOpen && !root.contextMenuOpen && !dockHover.hovered)
                 root.dockVisible = false
         }
     }
@@ -115,16 +95,7 @@ PanelWindow {
             root.contextMenuOpen = false
             hideDockTimer.stop()
             root.dockVisible = true
-        } else if (root.autoHideEnabled) {
-            hideDockTimer.restart()
-        }
-    }
-
-    onAutoHideEnabledChanged: {
-        if (!root.autoHideEnabled) {
-            hideDockTimer.stop()
-            root.dockVisible = true
-        } else if (!root.managerOpen && !dockHover.hovered) {
+        } else if (svc.autoHideEnabled) {
             hideDockTimer.restart()
         }
     }
@@ -136,113 +107,6 @@ PanelWindow {
         return str.startsWith("/") ? "file://" + str : Quickshell.iconPath(str)
     }
 
-    function appKey(app) {
-        if (!app) return ""
-        let name = String(app.name || "").trim().toLowerCase()
-        let cmd = Array.isArray(app.command) ? app.command.join(" ") : ""
-        return name + "|" + cmd
-    }
-
-    function sanitizeAppEntry(raw) {
-        if (!raw || typeof raw !== "object") return null
-        let name = String(raw.name || "").trim()
-        if (!name || !Array.isArray(raw.command)) return null
-        let cmd = []
-        for (let i = 0; i < raw.command.length; i++) {
-            let part = String(raw.command[i] || "").trim()
-            if (part.length > 0) cmd.push(part)
-        }
-        if (cmd.length === 0) return null
-        let binBase = cmd[0].split("/").pop() || name.toLowerCase()
-        return {
-            name: name,
-            icon: String(raw.icon || "").trim() || "application-x-executable",
-            command: cmd,
-            desktopId: String(raw.desktopId || "").trim() || binBase,
-            wmClass: String(raw.wmClass || "").trim() || binBase,
-            genericName: String(raw.genericName || "").trim()
-        }
-    }
-
-    function isAppRunning(app) {
-        if (!app || !Array.isArray(root.runningApps)) return false
-        let targetName = String(app.name || "").toLowerCase()
-        let targetDesktop = String(app.desktopId || "").toLowerCase()
-        let targetCmd = Array.isArray(app.command) ? app.command.join(" ") : ""
-        for (let i = 0; i < root.runningApps.length; i++) {
-            let r = root.runningApps[i]
-            if (targetDesktop && String(r.desktopId || "").toLowerCase() === targetDesktop)
-                return true
-            if (String(r.name || "").toLowerCase() === targetName)
-                return true
-            if (targetCmd && Array.isArray(r.command) && r.command.join(" ") === targetCmd)
-                return true
-        }
-        return false
-    }
-
-    function saveApps() {
-        // Solo escribe el apps.json del usuario (userAppsPath), nunca el repo.
-        appsFile.setText(JSON.stringify(root.apps, null, 2) + "\n")
-    }
-
-    function syncDockModel() {
-        dockModel.clear()
-
-        // Acceso rápido 1: Inicio (Lanzador universal / Menú KDE) + separador sutil
-        dockModel.append({
-            slotType: "inicio",
-            appName: "Inicio",
-            pinned: false,
-            appKeyStr: "__inicio__"
-        })
-        dockModel.append({
-            slotType: "divider",
-            appName: "",
-            pinned: false,
-            appKeyStr: "__inicio_divider__"
-        })
-
-        // Aplicaciones fijadas (incluyendo Música, Terminal, Código, Archivos, Configuración, Navegador + personalizadas)
-        for (let i = 0; i < root.apps.length; i++) {
-            dockModel.append({
-                slotType: "app",
-                appName: String(root.apps[i].name),
-                pinned: true,
-                appKeyStr: root.appKey(root.apps[i])
-            })
-        }
-
-        // Aplicaciones abiertas no fijadas tras separador discreto
-        if (root.unpinnedRunningApps.length > 0) {
-            dockModel.append({
-                slotType: "divider",
-                appName: "",
-                pinned: false,
-                appKeyStr: "__running_divider__"
-            })
-            for (let j = 0; j < root.unpinnedRunningApps.length; j++) {
-                let uApp = root.unpinnedRunningApps[j]
-                dockModel.append({
-                    slotType: "app",
-                    appName: String(uApp.name),
-                    pinned: false,
-                    appKeyStr: root.appKey(uApp)
-                })
-            }
-        }
-    }
-
-    function resolveAppForRow(row) {
-        if (!row || row.slotType !== "app") return null
-        if (row.pinned) {
-            let idx = root.apps.findIndex(item => root.appKey(item) === row.appKeyStr)
-            return idx >= 0 ? root.apps[idx] : null
-        }
-        let uIdx = root.unpinnedRunningApps.findIndex(item => root.appKey(item) === row.appKeyStr)
-        return uIdx >= 0 ? root.unpinnedRunningApps[uIdx] : null
-    }
-
     function slotWidthForType(slotType) {
         if (slotType === "inicio") return 56
         if (slotType === "divider") return 14
@@ -251,33 +115,18 @@ PanelWindow {
 
     function slotXAt(modelIndex) {
         let pos = 0
-        for (let i = 0; i < modelIndex && i < dockModel.count; i++) {
-            pos += slotWidthForType(dockModel.get(i).slotType)
+        for (let i = 0; i < modelIndex && i < svc.dockModel.count; i++) {
+            pos += slotWidthForType(svc.dockModel.get(i).slotType)
         }
         return pos
     }
 
     function totalDockRowWidth() {
         let total = 0
-        for (let i = 0; i < dockModel.count; i++) {
-            total += slotWidthForType(dockModel.get(i).slotType)
+        for (let i = 0; i < svc.dockModel.count; i++) {
+            total += slotWidthForType(svc.dockModel.get(i).slotType)
         }
         return Math.max(120, total)
-    }
-
-    function previewMoveApp(from, to) {
-        if (from < 0 || to < 0 ||
-            from >= root.apps.length || to >= root.apps.length ||
-            from === to)
-            return
-
-        let list = root.apps.slice()
-        let moved = list.splice(from, 1)[0]
-        list.splice(to, 0, moved)
-
-        root.apps = list
-        root.appsRevision++
-        root.syncDockModel()
     }
 
     function updateDragTarget(pointerX) {
@@ -300,241 +149,10 @@ PanelWindow {
             }
         }
 
-        let currentIndex = root.apps.findIndex(item => item.name === root.draggedAppName)
+        let currentIndex = svc.apps.findIndex(item => item.name === root.draggedAppName)
         if (currentIndex >= 0 && bestIndex >= 0 && currentIndex !== bestIndex)
-            root.previewMoveApp(currentIndex, bestIndex)
+            svc.previewMoveApp(currentIndex, bestIndex)
     }
-
-    function moveApp(from, to) {
-        let list = root.apps.slice()
-        if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to)
-            return
-        let item = list.splice(from, 1)[0]
-        list.splice(to, 0, item)
-        root.apps = list
-        root.appsRevision++
-        root.syncDockModel()
-        root.saveApps()
-    }
-
-    function removeApp(index) {
-        if (index < 0 || index >= root.apps.length) return
-        let list = root.apps.slice()
-        let removed = list.splice(index, 1)[0]
-        root.apps = list
-        root.appsRevision++
-        root.syncDockModel()
-        root.saveApps()
-        if (removed)
-            root.showToast("Quitada del Dock: " + removed.name, false)
-    }
-
-    function addApp(app) {
-        let norm = root.sanitizeAppEntry(app)
-        if (!norm) {
-            root.showToast("Entrada de aplicación inválida", true)
-            return
-        }
-        if (root.apps.some(item => root.appKey(item) === root.appKey(norm) || item.name === norm.name))
-            return
-
-        let list = root.apps.slice()
-        list.push(norm)
-        root.apps = list
-        root.appsRevision++
-        root.syncDockModel()
-        root.saveApps()
-        root.showToast("Fijada en el Dock: " + norm.name, false)
-    }
-
-    function launchAppEntry(app) {
-        let norm = root.sanitizeAppEntry(app)
-        if (!norm) {
-            root.showToast("No se pudo abrir: comando inválido", true)
-            return
-        }
-        let appId = norm.desktopId || norm.wmClass || norm.command[0].split("/").pop()
-        let args = ["/bin/bash", root.minatoActionScript, appId, "toggle", ...norm.command]
-
-        if (!appLauncher.running) {
-            appLauncher.pendingAppName = norm.name
-            appLauncher.command = args
-            appLauncher.running = true
-        } else {
-            Quickshell.execDetached(args)
-        }
-    }
-
-    Process {
-        id: appLauncher
-        property string pendingAppName: ""
-        property string lastErr: ""
-        running: false
-        stderr: StdioCollector {
-            onStreamFinished: {
-                appLauncher.lastErr = this.text.trim()
-            }
-        }
-        onExited: (exitCode) => {
-            if (exitCode !== 0) {
-                let detail = appLauncher.lastErr
-                if (detail.indexOf("ERR:not_found:") === 0)
-                    root.showToast("No se encontró el ejecutable para " + appLauncher.pendingAppName, true)
-                else
-                    root.showToast("Error al abrir " + appLauncher.pendingAppName + " (código " + exitCode + ")", true)
-            }
-            appLauncher.lastErr = ""
-        }
-    }
-
-    // repair/scan/running delegan en dock-manager.py sin rutas explícitas:
-    // él resuelve apps/catálogo del usuario (MINATO_*/XDG) y nunca el repo.
-    Process {
-        id: repairRunner
-        command: ["python3", "-B", root.dockManagerScript, "--ensure", "--quiet"]
-        running: false
-        onExited: (code) => {
-            if (code === 0) {
-                appsFile.reload()
-                catalogFile.reload()
-            }
-        }
-    }
-
-    Process {
-        id: catalogRescanRunner
-        command: ["python3", "-B", root.dockManagerScript, "--scan", "--quiet"]
-        running: false
-        onExited: (code) => {
-            if (code === 0) {
-                catalogFile.reload()
-                root.showToast("Catálogo universal actualizado", false)
-            } else {
-                root.showToast("No se pudo actualizar el catálogo", true)
-            }
-        }
-    }
-
-    Process {
-        id: runningPoller
-        command: ["python3", "-B", root.dockManagerScript, "--running"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    let parsed = JSON.parse(this.text)
-                    if (parsed && Array.isArray(parsed.running)) {
-                        root.runningApps = parsed.running
-                        let unpinned = []
-                        for (let i = 0; i < parsed.running.length; i++) {
-                            let r = parsed.running[i]
-                            let isPinned = root.apps.some(p =>
-                                root.appKey(p) === root.appKey(r) ||
-                                (p.desktopId && r.desktopId && String(p.desktopId).toLowerCase() === String(r.desktopId).toLowerCase()) ||
-                                String(p.name || "").toLowerCase() === String(r.name || "").toLowerCase()
-                            )
-                            if (!isPinned)
-                                unpinned.push(r)
-                        }
-                        root.unpinnedRunningApps = unpinned
-                        if (!root.dragActive)
-                            root.syncDockModel()
-                    }
-                } catch (e) {}
-            }
-        }
-    }
-
-    Process {
-        id: prefsPoller
-        command: ["sh", "-c", "{ [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && echo 1 || echo 0"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.autoHideEnabled = (this.text.trim() === "1")
-            }
-        }
-    }
-
-    Timer {
-        interval: 2500
-        running: true
-        repeat: true
-        onTriggered: {
-            if (!runningPoller.running && !root.dragActive)
-                runningPoller.running = true
-            if (!prefsPoller.running)
-                prefsPoller.running = true
-        }
-    }
-
-    FileView {
-        id: catalogFile
-        // Catálogo generado en la caché del usuario, no en el repo.
-        path: root.userCatalogPath
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                let parsed = JSON.parse(text())
-                if (Array.isArray(parsed)) {
-                    let cleanCat = []
-                    for (let i = 0; i < parsed.length; i++) {
-                        let norm = root.sanitizeAppEntry(parsed[i])
-                        if (norm) cleanCat.push(norm)
-                    }
-                    root.catalog = cleanCat
-                }
-            } catch (e) {
-                if (!repairRunner.running)
-                    repairRunner.running = true
-            }
-        }
-    }
-
-    function loadApps() {
-        try {
-            let loadedApps = JSON.parse(appsFile.text())
-            if (!Array.isArray(loadedApps)) {
-                if (!repairRunner.running) repairRunner.running = true
-                return
-            }
-            let sanitized = []
-            let seen = {}
-            for (let i = 0; i < loadedApps.length; i++) {
-                let norm = root.sanitizeAppEntry(loadedApps[i])
-                if (!norm) continue
-                let key = root.appKey(norm)
-                if (seen[key]) continue
-                seen[key] = true
-                sanitized.push(norm)
-            }
-            if (sanitized.length === 0) {
-                if (!repairRunner.running) repairRunner.running = true
-                return
-            }
-            root.apps = sanitized
-            root.appsRevision++
-            root.syncDockModel()
-        } catch (e) {
-            root.showToast("apps.json corrupto; restaurando configuración segura...", true)
-            if (!repairRunner.running)
-                repairRunner.running = true
-        }
-    }
-
-    FileView {
-        id: appsFile
-        // Aplicaciones fijadas del usuario, no la plantilla del repo.
-        path: root.userAppsPath
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: root.loadApps()
-    }
-
-    Component.onCompleted: root.syncDockModel()
 
     Rectangle {
         id: fullWindowMask
@@ -662,7 +280,7 @@ PanelWindow {
 
             Repeater {
                 id: dockRepeater
-                model: dockModel
+                model: svc.dockModel
                 delegate: Item {
                     id: dockItem
                     required property int index
@@ -674,10 +292,10 @@ PanelWindow {
                     property bool isInicioSlot: slotType === "inicio"
                     property bool isDivider: slotType === "divider"
                     property bool isAppSlot: slotType === "app"
-                    property var appObj: isAppSlot ? root.resolveAppForRow({ slotType: slotType, pinned: pinned, appKeyStr: appKeyStr }) : null
-                    property int pinnedIndex: pinned ? root.apps.findIndex(item => root.appKey(item) === appKeyStr) : -1
+                    property var appObj: isAppSlot ? svc.resolveAppForRow({ slotType: slotType, pinned: pinned, appKeyStr: appKeyStr }) : null
+                    property int pinnedIndex: pinned ? svc.apps.findIndex(item => svc.appKey(item) === appKeyStr) : -1
                     property bool isPinnedSlot: isAppSlot && pinned && pinnedIndex >= 0
-                    property bool runningNow: appObj ? (!pinned || root.isAppRunning(appObj)) : false
+                    property bool runningNow: appObj ? (!pinned || svc.isAppRunning(appObj)) : false
 
                     width: root.slotWidthForType(slotType)
                     height: 98
@@ -757,7 +375,7 @@ PanelWindow {
                             onClicked: function(mouse) {
                                 root.contextMenuOpen = false
                                 if (mouse.button === Qt.RightButton)
-                                    Quickshell.execDetached(["/bin/bash", root.kickoffScript])
+                                    svc.toggleKickoff()
                                 else
                                     root.managerOpen = !root.managerOpen
                             }
@@ -950,7 +568,7 @@ PanelWindow {
                             if (mouse.button === Qt.RightButton)
                                 return
                             if (root.dragActive)
-                                root.saveApps()
+                                svc.saveApps()
                             root.dragActive = false
                             root.draggedAppName = ""
                             root.draggedIcon = ""
@@ -958,7 +576,7 @@ PanelWindow {
 
                         onCanceled: {
                             if (root.dragActive)
-                                root.saveApps()
+                                svc.saveApps()
                             root.dragActive = false
                             root.dragMoved = false
                             root.draggedAppName = ""
@@ -974,7 +592,7 @@ PanelWindow {
                             }
                             root.contextMenuOpen = false
                             if (dockItem.appObj)
-                                root.launchAppEntry(dockItem.appObj)
+                                svc.launchAppEntry(dockItem.appObj)
                         }
                     }
                 }
@@ -1024,7 +642,7 @@ PanelWindow {
                 if (hovered) {
                     hideDockTimer.stop()
                 } else {
-                    if (root.autoHideEnabled && !root.managerOpen && !root.contextMenuOpen)
+                    if (svc.autoHideEnabled && !root.managerOpen && !root.contextMenuOpen)
                         hideDockTimer.restart()
                     root.hoverX = -1
                 }
@@ -1089,7 +707,7 @@ PanelWindow {
                     onClicked: {
                         let target = root.contextApp
                         root.contextMenuOpen = false
-                        root.launchAppEntry(target)
+                        svc.launchAppEntry(target)
                     }
                 }
             }
@@ -1104,14 +722,14 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        root.moveApp(root.contextAppIndex, root.contextAppIndex - 1)
+                        svc.moveApp(root.contextAppIndex, root.contextAppIndex - 1)
                         root.contextMenuOpen = false
                     }
                 }
             }
 
             Rectangle {
-                visible: root.contextIsPinned && root.contextAppIndex >= 0 && root.contextAppIndex < root.apps.length - 1
+                visible: root.contextIsPinned && root.contextAppIndex >= 0 && root.contextAppIndex < svc.apps.length - 1
                 width: parent.width; height: 29; radius: 8
                 color: rightItemMa.containsMouse ? "#28BF6BFF" : "transparent"
                 Text { anchors.verticalCenter: parent.verticalCenter; leftPadding: 8; text: "Mover a la derecha"; color: "#F4F7FB"; font.pixelSize: Theme.fontCaption }
@@ -1120,7 +738,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        root.moveApp(root.contextAppIndex, root.contextAppIndex + 1)
+                        svc.moveApp(root.contextAppIndex, root.contextAppIndex + 1)
                         root.contextMenuOpen = false
                     }
                 }
@@ -1136,7 +754,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        root.addApp(root.contextApp)
+                        svc.addApp(root.contextApp)
                         root.contextMenuOpen = false
                     }
                 }
@@ -1152,7 +770,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: {
-                        root.removeApp(root.contextAppIndex)
+                        svc.removeApp(root.contextAppIndex)
                         root.contextMenuOpen = false
                     }
                 }
@@ -1183,7 +801,7 @@ PanelWindow {
         Text { x: 22; y: 18; text: "Inicio · Aplicaciones"; color: "#F4F7FB"; font.pixelSize: Theme.fontTitle; font.weight: Font.DemiBold }
         Text {
             x: 22; y: 42
-            text: root.catalog.length + " aplicaciones disponibles (.desktop)"
+            text: svc.catalog.length + " aplicaciones disponibles (.desktop)"
             color: "#8B96AC"; font.pixelSize: Theme.fontCaption
         }
 
@@ -1203,7 +821,7 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     root.managerOpen = false
-                    Quickshell.execDetached(["/bin/bash", root.kickoffScript])
+                    svc.toggleKickoff()
                 }
             }
         }
@@ -1224,8 +842,7 @@ PanelWindow {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    if (!catalogRescanRunner.running)
-                        catalogRescanRunner.running = true
+                    svc.rescanCatalog()
                 }
             }
         }
@@ -1271,7 +888,7 @@ PanelWindow {
             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
             anchors.leftMargin: 18; anchors.rightMargin: 18; anchors.topMargin: 114; anchors.bottomMargin: 16
             clip: true; spacing: 5
-            model: root.catalog.filter(function(app) {
+            model: svc.catalog.filter(function(app) {
                 let q = root.searchText.trim().toLowerCase()
                 if (!q) return true
                 let haystack = (
@@ -1291,10 +908,10 @@ PanelWindow {
                 border.color: "#302E9BFF"
 
                 property bool alreadyAdded: {
-                    const rev = root.appsRevision
-                    return root.apps.some(item => item.name === modelData.name || root.appKey(item) === root.appKey(modelData))
+                    const rev = svc.appsRevision
+                    return svc.apps.some(item => item.name === modelData.name || svc.appKey(item) === svc.appKey(modelData))
                 }
-                property int dockIndex: root.apps.findIndex(item => item.name === modelData.name || root.appKey(item) === root.appKey(modelData))
+                property int dockIndex: svc.apps.findIndex(item => item.name === modelData.name || svc.appKey(item) === svc.appKey(modelData))
                 property string catIconSrc: root.iconSource(modelData.icon)
                 property bool catIconBroken: catIconSrc.length === 0 || catIconImg.status === Image.Error
 
@@ -1354,7 +971,7 @@ PanelWindow {
                         color: "#22BF6BFF"
                         border.width: 1; border.color: "#55BF6BFF"
                         Text { anchors.centerIn: parent; text: "Abrir"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.launchAppEntry(modelData) }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: svc.launchAppEntry(modelData) }
                     }
 
                     Rectangle {
@@ -1363,7 +980,7 @@ PanelWindow {
                         border.width: 1
                         border.color: alreadyAdded ? "#4D2E9BFF" : "#55BF6BFF"
                         Text { anchors.centerIn: parent; text: alreadyAdded ? "Fijada" : "Fijar"; color: alreadyAdded ? "#8B96AC" : "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
-                        MouseArea { anchors.fill: parent; enabled: !alreadyAdded; cursorShape: Qt.PointingHandCursor; onClicked: root.addApp(modelData) }
+                        MouseArea { anchors.fill: parent; enabled: !alreadyAdded; cursorShape: Qt.PointingHandCursor; onClicked: svc.addApp(modelData) }
                     }
 
                     Rectangle {
@@ -1388,7 +1005,7 @@ PanelWindow {
                             anchors.fill: parent
                             enabled: alreadyAdded
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.removeApp(dockIndex)
+                            onClicked: svc.removeApp(dockIndex)
                         }
                     }
                 }

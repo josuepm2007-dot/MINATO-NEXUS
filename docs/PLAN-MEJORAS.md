@@ -161,19 +161,32 @@ sin archivos huérfanos sin decidir (inventario listo, decisión pendiente).
 o falla diciendo exactamente qué dependencia falta. (Simulado en `/tmp`;
 falta la prueba real de la Fase 1.)
 
-## Fase 5 — Capa de servicios QML
+## Fase 5 — Capa de servicios QML (hecha en local el 2026-12-27; pendiente aprobación de Josué y validación real con la Fase 1)
 
 **Objetivo:** adelgazar las pestañas monolito (800–2.000 líneas) sin romper nada.
-Detalle y criterio por subfase en `docs/ARCHITECTURE.md` §7.
+Detalle en `docs/ARCHITECTURE.md` §7.
 
-- [ ] Servicio de sistema (CPU/RAM/temperatura/batería) fuera de la pestaña Inicio.
-- [ ] Servicio de red (Wi-Fi/Bluetooth) compartido por barra y pestañas.
-- [ ] Servicio de medios (reproductor, volumen, brillo).
-- [ ] Pestañas solo presentan; los `Process` viven en los servicios.
-- [ ] Validar en Plasma real tras cada extracción (Fase 1 como red de seguridad).
+- [x] Servicio de sistema (`SystemService`: telemetría, clima, mini-MPRIS,
+      toggles) fuera de la pestaña Inicio; `BarService` para la barra
+      (su `monitor.sh` difiere del de Inicio, no se unificó a ciegas).
+- [x] Servicios de red (`NetworkService` Wi-Fi/Bóveda con secreto por stdin,
+      `BluetoothService`) dejando `WifiTab`/`BluetoothTab` como vista.
+- [x] Servicios de medios y pantalla (`MediaService` MPRIS/volumen/EQ/letras,
+      `DisplayService` brillo/Kelvin/Hz) y de ajustes/sesión/dock
+      (`SettingsService`, `SessionService`, `DockService`).
+- [x] Pestañas y dashboard activos solo presentan; los `Process` viven en
+      `src/services/` (instancia por consumidor, no singleton, para preservar
+      el ciclo de sondeo ligado a visibilidad sin runtime para validar).
+      Regla en la validación: vistas activas sin `Process`/`execDetached`/
+      comandos directos y servicios sin UI, probada con violación deliberada.
+- [ ] Validar en Plasma real tras la extracción (Fase 1 como red de
+      seguridad): arranque sin errores de consola, cada servicio contra el
+      sistema real y `qmllint`. Excepciones inactivas documentadas:
+      `HomeTab`, `IndependentPanel` y `src/widgets/` conservan sus
+      `Process` hasta que Josué decida su destino (inventario Fase 3).
 
-**Aceptación:** ninguna pestaña invoca comandos del sistema directamente;
-validación y arranque real en verde tras cada paso.
+**Aceptación:** ninguna vista activa invoca comandos del sistema
+directamente (comprobado por validación); falta el arranque real en verde.
 
 ## Fase 6 — Calidad invisible y presentación
 

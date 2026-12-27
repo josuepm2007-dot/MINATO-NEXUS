@@ -75,6 +75,15 @@ trío desde `tokens.json`, ya no hay hex duplicados en la validación.
       como publicDir: la demo usa el mismo archivo, **no** copies a `public/`).
 - [ ] Capturas de la demo si el cambio se ve; validación en verde.
 
+## Capa de servicios QML (Fase 5)
+
+La Fase 5 movió procesos/comandos/parseo de las vistas activas a
+`src/services/` (ver `docs/ARCHITECTURE.md` §7). Es un cambio interno del
+shell QML: la demo web no se toca y no hay nada que espejar, porque el
+comportamiento visible no cambia. Si un servicio cambia un comportamiento
+visible (textos, estados, intervalos que se notan), ese cambio sí se espeja
+en la demo o se anota aquí como excepción.
+
 ## Inventario de huérfanos (decisión de Josué, Fase 3)
 
 Los huérfanos claros (`public/assets/aistudio/` y `metadata.json`) se

@@ -1,269 +1,44 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import "../../resources/themes"
 import "../components"
+import "../services"
 
 Item {
     id: root
 
-    property int brightness: 80
-    property int extBrightness: 75
+    // Selección visual de la pestaña; el estado/acciones de sistema viven en disp.
     property string displayTarget: "edp" // "edp" | "hdmi" | "sync"
-    property bool restMode: false
-    property bool nightOn: false
-    property bool nightSchedule: false
-    property int kelvin: 4200
-    property int extraDim: 0
-    property int contrastPct: 100
     property string activePreset: "custom"
-    property string refreshHzLabel: ""
-    property bool extConnected: false
-    property string extOutputName: "HDMI-1"
-    property string internalOutputName: ""
-    readonly property string displayResolutionEnv: String(Quickshell.env("MINATO_DISPLAY_RESOLUTION") || "").trim()
-    readonly property string configuredResolution: /^[0-9]{3,5}x[0-9]{3,5}$/.test(displayResolutionEnv) ? displayResolutionEnv : ""
-    property string displayResolution: configuredResolution
-    readonly property string internalLabel: internalOutputName.length > 0 ? internalOutputName : "Panel integrado"
-
-    property int savedBrightness: 80
-    property int savedKelvin: 4200
-    property bool savedNightOn: false
-    property int savedExtraDim: 0
     property double lastInputMs: 0
-
-    readonly property int shownBrightness: root.displayTarget === "hdmi" ? root.extBrightness : root.brightness
-    readonly property int blueFilterPct: root.nightOn ? Math.max(0, Math.round(((6500 - root.kelvin) / 3800.0) * 78)) : 0
+    readonly property string internalLabel: disp.internalOutputName.length > 0 ? disp.internalOutputName : "Panel integrado"
+    readonly property int shownBrightness: root.displayTarget === "hdmi" ? disp.extBrightness : disp.brightness
+    readonly property int blueFilterPct: disp.nightOn ? Math.max(0, Math.round(((6500 - disp.kelvin) / 3800.0) * 78)) : 0
 
     function markInput() {
         root.lastInputMs = Date.now()
     }
 
-    Process {
-        id: brightReader
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "BRI=''; " +
-            "if command -v qdbus6 >/dev/null 2>&1; then " +
-            "  BC=$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightness 2>/dev/null || true); " +
-            "  BM=$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightnessMax 2>/dev/null || true); " +
-            "  if [ -n \"$BC\" ] && [ -n \"$BM\" ] && [ \"$BM\" -gt 0 ] 2>/dev/null; then BRI=$(( BC * 100 / BM )); fi; " +
-            "fi; " +
-            "[ -z \"$BRI\" ] && BRI=$(brightnessctl -c backlight -m 2>/dev/null | head -n1 | cut -d, -f4 | tr -d '%'); " +
-            "[ -z \"$BRI\" ] && BRI=$(brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4 | tr -d '%'); " +
-            "NL=$(kreadconfig6 --file kwinrc --group NightColor --key Active 2>/dev/null || echo false); " +
-            "NM=$(kreadconfig6 --file kwinrc --group NightColor --key Mode 2>/dev/null || echo Constant); " +
-            "NT=$(kreadconfig6 --file kwinrc --group NightColor --key NightTemperature 2>/dev/null || echo 4200); " +
-            "KS=$(kscreen-doctor -o 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g'); " +
-            "INT_NAME=$(printf '%s\\n' \"$KS\" | awk '/^Output:/{if($3 ~ /^(eDP|LVDS|DSI)/){print $3; exit}}'); " +
-            "MODES=$(printf '%s\\n' \"$KS\" | awk '/^Output:/{cur=($3 ~ /^(eDP|LVDS|DSI)/)} cur && /Modes:/{sub(/^[^:]*:/,\"\"); print; exit}'); " +
-            "EXT_LINE=$(printf '%s\\n' \"$KS\" | awk '/Output:/{out=$3} /connected/{if(out ~ /HDMI|DP-/ && out !~ /eDP/) {print out; exit}}'); " +
-            "EXT_CONN=0; EXT_NAME='HDMI-1'; " +
-            "if [ -n \"$EXT_LINE\" ]; then EXT_CONN=1; EXT_NAME=\"$EXT_LINE\"; " +
-            "elif grep -q '^connected' /sys/class/drm/card*-HDMI*/status 2>/dev/null; then EXT_CONN=1; EXT_NAME='HDMI-1'; fi; " +
-            "echo \"${BRI:-80}|$NL|$NT|$NM|$EXT_CONN|$EXT_NAME|$INT_NAME|$MODES\""
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: (data) => {
-                if ((Date.now() - root.lastInputMs) <= 1800) return
-                var parts = data.trim().split("|")
-                var val = parseInt(parts[0])
-                if (!isNaN(val) && val > 0) {
-                    root.brightness = val
-                    root.savedBrightness = val
-                }
-                if (parts.length >= 3) {
-                    root.nightOn = (parts[1] === "true")
-                    var k = parseInt(parts[2])
-                    if (!isNaN(k) && k >= 2500) root.kelvin = k
-                }
-                if (parts.length >= 4) {
-                    root.nightSchedule = (parts[3] === "Times" || parts[3] === "Automatic")
-                }
-                if (parts.length >= 6) {
-                    root.extConnected = (parts[4] === "1")
-                    if (parts[5] && parts[5].length > 0) root.extOutputName = parts[5]
-                }
-                if (parts.length >= 8)
-                    root.applyInternalModes(parts[6], parts[7])
-            }
-        }
+    DisplayService {
+        id: disp
+        active: root.visible
+        displayTarget: root.displayTarget
+        lastInputMs: root.lastInputMs
+        onInputMarked: root.markInput()
+        onPresetRequested: (name) => { root.activePreset = name }
     }
 
-    Timer {
-        interval: 2500
-        running: root.visible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!brightReader.running)
-                brightReader.running = true
-        }
+    // Repintado del arco: antes onBrightnessChanged/onExtBrightnessChanged en
+    // la raíz y requestPaint() dentro de applyHardwareBrightness; el cambio de
+    // valor en el servicio dispara el mismo repintado desde aquí.
+    Connections {
+        target: disp
+        function onBrightnessChanged() { brightArc.requestPaint() }
+        function onExtBrightnessChanged() { brightArc.requestPaint() }
     }
 
-    // Resolución y Hz actuales de la salida interna según kscreen-doctor
-    // (modo marcado con *); sin detección se conserva el respaldo de
-    // MINATO_DISPLAY_RESOLUTION y no se inventa ninguna cifra.
-    function applyInternalModes(outputName, modesLine) {
-        if (outputName && outputName.length > 0)
-            root.internalOutputName = outputName
-        var tokens = String(modesLine || "").trim().split(/\s+/)
-        for (var i = 0; i < tokens.length; i++) {
-            var m = tokens[i].match(/([0-9]+x[0-9]+)@([0-9]+(?:\.[0-9]+)?)(.*)$/)
-            if (m && m[3].indexOf("*") >= 0) {
-                root.displayResolution = m[1]
-                var hz = Math.round(parseFloat(m[2]))
-                root.refreshHzLabel = hz > 0 ? (hz + "Hz") : ""
-                return
-            }
-        }
-        if (root.configuredResolution.length > 0)
-            root.displayResolution = root.configuredResolution
-    }
-
-    function applyExternalBrightness(clamped) {
-        var effectiveExt = Math.max(2, Math.round(clamped * (1 - root.extraDim * 0.008)))
-        var safeOut = root.extOutputName.replace(/[^A-Za-z0-9._-]/g, "")
-        Quickshell.execDetached([
-            "sh", "-c",
-            "export LC_ALL=C; PCT=\"$1\"; OUT=\"$2\"; " +
-            "if command -v kscreen-doctor >/dev/null 2>&1; then " +
-            "  kscreen-doctor \"output.$OUT.brightness.$PCT\" >/dev/null 2>&1 || kscreen-doctor \"output.HDMI-1.brightness.$PCT\" >/dev/null 2>&1 || kscreen-doctor \"output.HDMI-A-1.brightness.$PCT\" >/dev/null 2>&1 || true; " +
-            "fi; " +
-            "if command -v qdbus6 >/dev/null 2>&1; then " +
-            "  for D in $(qdbus6 org.kde.ScreenBrightness 2>/dev/null | grep -E '/display[0-9]+' || true); do " +
-            "    LBL=$(qdbus6 org.kde.ScreenBrightness \"$D\" org.kde.ScreenBrightness.Display.Label 2>/dev/null || true); " +
-            "    IS_INT=$(qdbus6 org.kde.ScreenBrightness \"$D\" org.kde.ScreenBrightness.Display.IsInternal 2>/dev/null || echo true); " +
-            "    if [ \"$IS_INT\" = \"false\" ] || printf '%s' \"$LBL\" | grep -qiE 'HDMI|DP'; then " +
-            "      MAXD=$(qdbus6 org.kde.ScreenBrightness \"$D\" org.kde.ScreenBrightness.Display.MaxBrightness 2>/dev/null || echo 100); " +
-            "      VALD=$(( MAXD * PCT / 100 )); " +
-            "      qdbus6 org.kde.ScreenBrightness \"$D\" org.kde.ScreenBrightness.Display.SetBrightness \"$VALD\" 0 >/dev/null 2>&1 || true; " +
-            "    fi; " +
-            "  done; " +
-            "fi; " +
-            "if command -v ddcutil >/dev/null 2>&1; then ddcutil setvcp 10 \"$PCT\" --noverify >/dev/null 2>&1 || true; fi",
-            "_", String(effectiveExt), safeOut
-        ])
-    }
-
-    function applyContrast(pct) {
-        root.markInput()
-        var c = Math.max(85, Math.min(115, Math.round(pct)))
-        root.contrastPct = c
-        var vcpContrast = Math.max(20, Math.min(100, Math.round(50 + (c - 100) * 2)))
-        Quickshell.execDetached([
-            "sh", "-c",
-            "if command -v ddcutil >/dev/null 2>&1; then ddcutil setvcp 12 \"$1\" --noverify >/dev/null 2>&1 || true; fi",
-            "_", String(vcpContrast)
-        ])
-    }
-
-    function applyHardwareBrightness(pct) {
-        root.markInput()
-        var clamped = Math.max(2, Math.min(100, Math.round(pct)))
-        if (root.displayTarget === "hdmi") {
-            root.extBrightness = clamped
-            brightArc.requestPaint()
-            root.applyExternalBrightness(clamped)
-            return
-        }
-        if (root.displayTarget === "sync") {
-            root.brightness = clamped
-            root.extBrightness = clamped
-            root.applyExternalBrightness(clamped)
-        } else {
-            root.brightness = clamped
-        }
-        brightArc.requestPaint()
-        var effective = Math.max(2, Math.round(clamped * (1 - root.extraDim * 0.008)))
-        Quickshell.execDetached([
-            "sh", "-c",
-            "export LC_ALL=C; PCT=\"$1\"; " +
-            "if command -v qdbus6 >/dev/null 2>&1 && MAX=$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightnessMax 2>/dev/null) && [ -n \"$MAX\" ] && [ \"$MAX\" -gt 0 ] 2>/dev/null; then " +
-            "  VAL=$(( MAX * PCT / 100 )); " +
-            "  qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl.setBrightness \"$VAL\" >/dev/null 2>&1 || true; " +
-            "fi; " +
-            "brightnessctl -c backlight set \"${PCT}%\" >/dev/null 2>&1 || brightnessctl set \"${PCT}%\" >/dev/null 2>&1 || true",
-            "_", String(effective)
-        ])
-    }
-
-    function applyNightLight(enabled, tempK, useSchedule) {
-        root.markInput()
-        root.nightOn = enabled
-        root.kelvin = Math.max(2700, Math.min(6500, Math.round(tempK)))
-        if (useSchedule !== undefined) root.nightSchedule = useSchedule
-        var modeStr = root.nightSchedule ? "Times" : "Constant"
-        Quickshell.execDetached([
-            "sh", "-c",
-            "kwriteconfig6 --file kwinrc --group NightColor --key Active \"$1\" && " +
-            "kwriteconfig6 --file kwinrc --group NightColor --key Mode \"$2\" && " +
-            "kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature \"$3\" && " +
-            "qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true",
-            "_", (enabled ? "true" : "false"), modeStr, String(root.kelvin)
-        ])
-    }
-
-    function toggleRestMode() {
-        root.restMode = !root.restMode
-        if (root.restMode) {
-            root.savedBrightness = root.brightness
-            root.savedKelvin = root.kelvin
-            root.savedNightOn = root.nightOn
-            root.savedExtraDim = root.extraDim
-            root.activePreset = "night"
-            root.extraDim = 15
-            root.applyHardwareBrightness(20)
-            root.applyNightLight(true, 3500)
-        } else {
-            root.activePreset = "custom"
-            root.extraDim = root.savedExtraDim
-            root.applyHardwareBrightness(root.savedBrightness)
-            root.applyNightLight(root.savedNightOn, root.savedKelvin)
-        }
-    }
-
-    function applyPreset(name) {
-        root.activePreset = name
-        if (name === "study") {
-            root.restMode = false
-            root.extraDim = 0
-            root.applyHardwareBrightness(88)
-            root.applyNightLight(false, 6000)
-        } else if (name === "reading") {
-            root.restMode = false
-            root.extraDim = 0
-            root.applyHardwareBrightness(56)
-            root.applyNightLight(true, 4100)
-        } else if (name === "cinema") {
-            root.restMode = false
-            root.extraDim = 10
-            root.applyHardwareBrightness(42)
-            root.applyNightLight(false, 5200)
-        } else if (name === "night") {
-            root.restMode = true
-            root.extraDim = 18
-            root.applyHardwareBrightness(20)
-            root.applyNightLight(true, 3200)
-        }
-    }
-
-    function resetDisplay() {
-        root.restMode = false
-        root.activePreset = "custom"
-        root.extraDim = 0
-        root.contrastPct = 100
-        root.nightSchedule = false
-        root.applyHardwareBrightness(80)
-        root.applyNightLight(false, 4200, false)
-    }
-
-    onBrightnessChanged: brightArc.requestPaint()
-    onExtBrightnessChanged: brightArc.requestPaint()
     onDisplayTargetChanged: brightArc.requestPaint()
 
     Rectangle {
@@ -414,7 +189,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.applyPreset(modelData.id)
+                                    onClicked: disp.applyPreset(modelData.id)
                                 }
                             }
                         }
@@ -449,7 +224,7 @@ Item {
                             onWheel: (event) => {
                                 var step = event.angleDelta.y > 0 ? 5 : -5
                                 root.activePreset = "custom"
-                                root.applyHardwareBrightness(root.shownBrightness + step)
+                                disp.applyHardwareBrightness(root.shownBrightness + step)
                             }
                         }
 
@@ -475,11 +250,11 @@ Item {
                                     }
                                     Text {
                                         text: root.displayTarget === "hdmi"
-                                            ? ("Monitor externo " + root.extOutputName + (root.extConnected ? " · Conectado" : " · Sin monitor conectado"))
+                                            ? ("Monitor externo " + disp.extOutputName + (disp.extConnected ? " · Conectado" : " · Sin monitor conectado"))
                                             : (root.displayTarget === "sync"
-                                                ? ("Sincronizando " + root.internalLabel + " y " + root.extOutputName)
-                                                : ("Panel integrado" + (root.internalOutputName.length > 0 ? " " + root.internalOutputName : "")))
-                                        color: (root.displayTarget === "hdmi" && !root.extConnected) ? "#FFCE3A" : "#C3CCDC"
+                                                ? ("Sincronizando " + root.internalLabel + " y " + disp.extOutputName)
+                                                : ("Panel integrado" + (disp.internalOutputName.length > 0 ? " " + disp.internalOutputName : "")))
+                                        color: (root.displayTarget === "hdmi" && !disp.extConnected) ? "#FFCE3A" : "#C3CCDC"
                                         font.pixelSize: 11
                                     }
                                     Text {
@@ -505,7 +280,7 @@ Item {
                                         if (ang < 0) ang += Math.PI * 2
                                         var pct = Math.max(2, Math.min(100, Math.round((ang / (Math.PI * 2)) * 100)))
                                         root.activePreset = "custom"
-                                        root.applyHardwareBrightness(pct)
+                                        disp.applyHardwareBrightness(pct)
                                     }
 
                                     Canvas {
@@ -572,7 +347,7 @@ Item {
                                     Layout.fillWidth: true; Layout.preferredHeight: 28; implicitHeight: 28; radius: 8
                                     color: "#660F1424"; border.width: 1; border.color: "#402E9BFF"
                                     Text { anchors.centerIn: parent; text: "-10%"; color: "#2E9BFF"; font.pixelSize: 11; font.bold: true }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; root.applyHardwareBrightness(root.shownBrightness - 10) } }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; disp.applyHardwareBrightness(root.shownBrightness - 10) } }
                                 }
                                 Repeater {
                                     model: [25, 50, 75]
@@ -582,14 +357,14 @@ Item {
                                         color: root.shownBrightness === modelData ? "#30BF6BFF" : "#550F1424"
                                         border.width: 1; border.color: root.shownBrightness === modelData ? "#88BF6BFF" : "#382E9BFF"
                                         Text { anchors.centerIn: parent; text: modelData + "%"; color: root.shownBrightness === modelData ? "#FFFFFF" : "#C3CCDC"; font.pixelSize: 11; font.bold: true }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; root.applyHardwareBrightness(modelData) } }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; disp.applyHardwareBrightness(modelData) } }
                                     }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 28; implicitHeight: 28; radius: 8
                                     color: "#660F1424"; border.width: 1; border.color: "#402E9BFF"
                                     Text { anchors.centerIn: parent; text: "+10%"; color: "#2E9BFF"; font.pixelSize: 11; font.bold: true }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; root.applyHardwareBrightness(root.shownBrightness + 10) } }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.activePreset = "custom"; disp.applyHardwareBrightness(root.shownBrightness + 10) } }
                                 }
                             }
                         }
@@ -619,7 +394,7 @@ Item {
                                     Layout.fillWidth: true
                                     Text { text: "Atenuación"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     Item { Layout.fillWidth: true }
-                                    Text { text: root.extraDim + "%"; color: Theme.accentElectric; font.pixelSize: 11; font.bold: true }
+                                    Text { text: disp.extraDim + "%"; color: Theme.accentElectric; font.pixelSize: 11; font.bold: true }
                                 }
                                 Item {
                                     Layout.fillWidth: true; Layout.preferredHeight: 14; implicitHeight: 14
@@ -627,25 +402,25 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width; height: 5; radius: 3; color: "#161C30"
                                         Rectangle {
-                                            width: Math.max(4, parent.width * (root.extraDim / 50.0))
+                                            width: Math.max(4, parent.width * (disp.extraDim / 50.0))
                                             height: parent.height; radius: 3; color: "#00E5FF"
                                         }
                                     }
                                     Rectangle {
                                         width: 12; height: 12; radius: 6; anchors.verticalCenter: parent.verticalCenter
-                                        x: Math.max(0, Math.min(parent.width - 12, parent.width * (root.extraDim / 50.0) - 6))
+                                        x: Math.max(0, Math.min(parent.width - 12, parent.width * (disp.extraDim / 50.0) - 6))
                                         color: "#FFFFFF"; border.width: 2; border.color: "#00E5FF"
                                     }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onPressed: (m) => {
-                                            root.extraDim = Math.max(0, Math.min(50, Math.round((m.x / width) * 50)))
-                                            root.applyHardwareBrightness(root.brightness)
+                                            disp.extraDim = Math.max(0, Math.min(50, Math.round((m.x / width) * 50)))
+                                            disp.applyHardwareBrightness(disp.brightness)
                                         }
                                         onPositionChanged: (m) => {
                                             if (pressed) {
-                                                root.extraDim = Math.max(0, Math.min(50, Math.round((m.x / width) * 50)))
-                                                root.applyHardwareBrightness(root.brightness)
+                                                disp.extraDim = Math.max(0, Math.min(50, Math.round((m.x / width) * 50)))
+                                                disp.applyHardwareBrightness(disp.brightness)
                                             }
                                         }
                                     }
@@ -660,7 +435,7 @@ Item {
                                     Layout.fillWidth: true
                                     Text { text: "Contraste"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
                                     Item { Layout.fillWidth: true }
-                                    Text { text: root.contrastPct + "%"; color: Theme.accentElectric; font.pixelSize: 11; font.bold: true }
+                                    Text { text: disp.contrastPct + "%"; color: Theme.accentElectric; font.pixelSize: 11; font.bold: true }
                                 }
                                 Item {
                                     Layout.fillWidth: true; Layout.preferredHeight: 14; implicitHeight: 14
@@ -668,19 +443,19 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width; height: 5; radius: 3; color: "#161C30"
                                         Rectangle {
-                                            width: Math.max(4, parent.width * ((root.contrastPct - 85) / 30.0))
+                                            width: Math.max(4, parent.width * ((disp.contrastPct - 85) / 30.0))
                                             height: parent.height; radius: 3; color: Theme.accentElectric
                                         }
                                     }
                                     Rectangle {
                                         width: 12; height: 12; radius: 6; anchors.verticalCenter: parent.verticalCenter
-                                        x: Math.max(0, Math.min(parent.width - 12, parent.width * ((root.contrastPct - 85) / 30.0) - 6))
+                                        x: Math.max(0, Math.min(parent.width - 12, parent.width * ((disp.contrastPct - 85) / 30.0) - 6))
                                         color: "#FFFFFF"; border.width: 2; border.color: Theme.accentElectric
                                     }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                        onPressed: (m) => root.applyContrast(85 + (m.x / width) * 30)
-                                        onPositionChanged: (m) => { if (pressed) root.applyContrast(85 + (m.x / width) * 30) }
+                                        onPressed: (m) => disp.applyContrast(85 + (m.x / width) * 30)
+                                        onPositionChanged: (m) => { if (pressed) disp.applyContrast(85 + (m.x / width) * 30) }
                                     }
                                 }
                             }
@@ -718,16 +493,16 @@ Item {
                             }
                             Rectangle {
                                 width: 44; height: 23; radius: 12
-                                color: root.restMode ? "#BF6BFF" : "#161C30"
-                                border.width: 1; border.color: root.restMode ? "#BF6BFF" : "#26FFFFFF"
+                                color: disp.restMode ? "#BF6BFF" : "#161C30"
+                                border.width: 1; border.color: disp.restMode ? "#BF6BFF" : "#26FFFFFF"
                                 Rectangle {
                                     width: 17; height: 17; radius: 9
                                     anchors.verticalCenter: parent.verticalCenter
-                                    x: root.restMode ? 23 : 3
+                                    x: disp.restMode ? 23 : 3
                                     color: "#FFFFFF"
                                     Behavior on x { NumberAnimation { duration: 140 } }
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleRestMode() }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: disp.toggleRestMode() }
                             }
                         }
                     }
@@ -757,23 +532,23 @@ Item {
                                     Text { text: "Luz nocturna"; color: "#FFFFFF"; font.pixelSize: 13; font.bold: true }
                                     Text {
                                         Layout.fillWidth: true; elide: Text.ElideRight
-                                        text: root.nightOn ? ("Filtro de luz azul al " + root.blueFilterPct + "%") : "Reduce la fatiga visual de noche"
-                                        color: root.nightOn ? "#BF6BFF" : "#C3CCDC"
+                                        text: disp.nightOn ? ("Filtro de luz azul al " + root.blueFilterPct + "%") : "Reduce la fatiga visual de noche"
+                                        color: disp.nightOn ? "#BF6BFF" : "#C3CCDC"
                                         font.pixelSize: 10
                                     }
                                 }
                                 Rectangle {
                                     width: 44; height: 23; radius: 12
-                                    color: root.nightOn ? "#BF6BFF" : "#161C30"
-                                    border.width: 1; border.color: root.nightOn ? "#FFFFFF" : "#26FFFFFF"
+                                    color: disp.nightOn ? "#BF6BFF" : "#161C30"
+                                    border.width: 1; border.color: disp.nightOn ? "#FFFFFF" : "#26FFFFFF"
                                     Rectangle {
                                         width: 17; height: 17; radius: 9
                                         anchors.verticalCenter: parent.verticalCenter
-                                        x: root.nightOn ? 23 : 3
+                                        x: disp.nightOn ? 23 : 3
                                         color: "#FFFFFF"
                                         Behavior on x { NumberAnimation { duration: 140 } }
                                     }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.applyNightLight(!root.nightOn, root.kelvin) }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: disp.applyNightLight(!disp.nightOn, disp.kelvin) }
                                 }
                             }
 
@@ -787,20 +562,20 @@ Item {
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
                                     width: 78; height: 21; radius: 6
-                                    color: root.nightSchedule ? "#28BF6BFF" : "#440F1424"
+                                    color: disp.nightSchedule ? "#28BF6BFF" : "#440F1424"
                                     border.width: 1
-                                    border.color: root.nightSchedule ? "#77BF6BFF" : "#402E9BFF"
+                                    border.color: disp.nightSchedule ? "#77BF6BFF" : "#402E9BFF"
                                     Text {
                                         anchors.centerIn: parent
-                                        text: root.nightSchedule ? "Programado" : "Manual"
-                                        color: root.nightSchedule ? "#BF6BFF" : "#8B96AC"
+                                        text: disp.nightSchedule ? "Programado" : "Manual"
+                                        color: disp.nightSchedule ? "#BF6BFF" : "#8B96AC"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.applyNightLight(root.nightOn, root.kelvin, !root.nightSchedule)
+                                        onClicked: disp.applyNightLight(disp.nightOn, disp.kelvin, !disp.nightSchedule)
                                     }
                                 }
                             }
@@ -826,7 +601,7 @@ Item {
                                 IconImage { source: Quickshell.iconPath("preferences-desktop-theme"); implicitSize: 15 }
                                 Text { text: "Temperatura de color"; color: "#FFFFFF"; font.pixelSize: 13; font.bold: true }
                                 Item { Layout.fillWidth: true }
-                                Text { text: root.kelvin + "K"; color: Theme.accentElectric; font.pixelSize: 13; font.bold: true }
+                                Text { text: disp.kelvin + "K"; color: Theme.accentElectric; font.pixelSize: 13; font.bold: true }
                             }
 
                             Item { Layout.fillHeight: true }
@@ -850,7 +625,7 @@ Item {
                                 Rectangle {
                                     width: 17; height: 17; radius: 9
                                     anchors.verticalCenter: parent.verticalCenter
-                                    x: Math.max(0, Math.min(parent.width - 17, parent.width * ((root.kelvin - 2700) / 3800.0) - 8))
+                                    x: Math.max(0, Math.min(parent.width - 17, parent.width * ((disp.kelvin - 2700) / 3800.0) - 8))
                                     color: "#FFFFFF"
                                     border.width: 2; border.color: Theme.bgDeep
                                 }
@@ -859,12 +634,12 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onPressed: (m) => {
                                         var k = Math.round(2700 + Math.max(0, Math.min(1, m.x / width)) * 3800)
-                                        root.applyNightLight(true, k)
+                                        disp.applyNightLight(true, k)
                                     }
                                     onPositionChanged: (m) => {
                                         if (pressed) {
                                             var k = Math.round(2700 + Math.max(0, Math.min(1, m.x / width)) * 3800)
-                                            root.applyNightLight(true, k)
+                                            disp.applyNightLight(true, k)
                                         }
                                     }
                                 }
@@ -910,7 +685,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
-                            text: root.internalLabel + " (" + root.brightness + "%) · " + (root.extConnected ? root.extOutputName : "Monitor externo") + " (" + root.extBrightness + "%)" + (root.extConnected ? " · Conectado" : "")
+                            text: root.internalLabel + " (" + disp.brightness + "%) · " + (disp.extConnected ? disp.extOutputName : "Monitor externo") + " (" + disp.extBrightness + "%)" + (disp.extConnected ? " · Conectado" : "")
                             color: "#FFFFFF"
                             font.pixelSize: 12
                             font.bold: true
@@ -918,7 +693,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
-                            text: (root.displayResolution.length > 0 ? root.displayResolution.replace("x", "×") : "Panel integrado") + (root.refreshHzLabel.length > 0 ? " · " + root.refreshHzLabel : "") + " · " + (root.nightOn ? (root.kelvin + "K activo") : "Tono estándar")
+                            text: (disp.displayResolution.length > 0 ? disp.displayResolution.replace("x", "×") : "Panel integrado") + (disp.refreshHzLabel.length > 0 ? " · " + disp.refreshHzLabel : "") + " · " + (disp.nightOn ? (disp.kelvin + "K activo") : "Tono estándar")
                             color: "#C3CCDC"
                             font.pixelSize: 10
                         }
@@ -937,7 +712,7 @@ Item {
                             Text { text: "↺"; color: "#2E9BFF"; font.pixelSize: 12; font.bold: true }
                             Text { text: "Restablecer"; color: "#F4F7FB"; font.pixelSize: 11; font.bold: true }
                         }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.resetDisplay() }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: disp.resetDisplay() }
                     }
                 }
             }

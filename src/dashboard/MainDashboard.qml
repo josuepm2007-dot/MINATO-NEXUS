@@ -3,10 +3,10 @@ import "../../resources/themes"
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "../modules"
+import "../services"
 
 PanelWindow {
     id: root
@@ -40,23 +40,14 @@ PanelWindow {
         }
     }
 
-    Process {
-        id: prefsReader
-        command: [
-            "sh", "-c",
-            "D=0; { [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && D=1; " +
-            "P=0; { [ -f \"$HOME/.config/minato-nexus/panel-pinned\" ] || [ -f \"$HOME/.config/minato-panel-pinned\" ]; } && P=1; " +
-            "echo \"$D|$P\""
-        ]
-        running: true
-        stdout: SplitParser {
-            onRead: (line) => {
-                var parts = line.trim().split("|")
-                if (parts.length >= 2) {
-                    root.dockAutoHide = (parts[0] === "1")
-                    root.panelPinned = (parts[1] === "1")
-                }
-            }
+    // Lectura inicial de banderas y acciones de sesión en SessionService;
+    // panelVisible/animación/confirmaciones quedan aquí (visual).
+    SessionService {
+        id: session
+        readPrefsOnStart: true
+        onPrefsRead: (dockHide, pinned) => {
+            root.dockAutoHide = dockHide
+            root.panelPinned = pinned
         }
     }
 
@@ -105,12 +96,7 @@ PanelWindow {
     function togglePinned() {
         var next = !root.panelPinned
         root.panelPinned = next
-        Quickshell.execDetached([
-            "sh", "-c",
-            next
-                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/panel-pinned\""
-                : "rm -f \"$HOME/.config/minato-nexus/panel-pinned\" \"$HOME/.config/minato-panel-pinned\""
-        ])
+        session.writePanelPinned(next)
         root.panelPinnedToggled(next)
         if (!next && !root.hoveringPanel && !root.hoveringButton)
             root.scheduleHide()
@@ -645,7 +631,7 @@ PanelWindow {
                                 } else {
                                     root.confirmLogout = false
                                     confirmLogoutTimer.stop()
-                                    Quickshell.execDetached(["qdbus6", "org.kde.Shutdown", "/Shutdown", "logout"])
+                                    session.logoutDetached()
                                 }
                             }
                         }
@@ -699,7 +685,7 @@ PanelWindow {
                                 } else {
                                     root.confirmReboot = false
                                     confirmRebootTimer.stop()
-                                    Quickshell.execDetached(["systemctl", "reboot"])
+                                    session.rebootDetached()
                                 }
                             }
                         }
@@ -741,7 +727,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["loginctl", "lock-session"])
+                            onClicked: session.lockDetached()
                         }
                     }
 

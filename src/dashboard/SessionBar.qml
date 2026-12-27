@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import Quickshell
-import Quickshell.Io
+import "../services"
 
 Item {
     id: root
@@ -43,7 +42,7 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: suspendProcess.running = true
+                    onClicked: session.suspend()
                 }
             }
 
@@ -59,7 +58,7 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: rebootProcess.running = true
+                    onClicked: session.reboot()
                 }
             }
 
@@ -75,7 +74,7 @@ Item {
                 }
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: poweroffProcess.running = true
+                    onClicked: session.poweroff()
                 }
             }
 
@@ -126,7 +125,7 @@ Item {
                                 anchors.fill: parent
                                 onClicked: {
                                     root.menuOpen = false
-                                    lockProcess.running = true
+                                    session.lock()
                                 }
                             }
                         }
@@ -145,7 +144,7 @@ Item {
                                 anchors.fill: parent
                                 onClicked: {
                                     root.menuOpen = false
-                                    logoutProcess.running = true
+                                    session.logout()
                                 }
                             }
                         }
@@ -164,7 +163,7 @@ Item {
                                 anchors.fill: parent
                                 onClicked: {
                                     root.menuOpen = false
-                                    switchUserProcess.running = true
+                                    session.switchUser()
                                 }
                             }
                         }
@@ -174,11 +173,9 @@ Item {
         }
     }
 
-    // Procesos
-    Process { id: suspendProcess; command: ["bash", "-lc", "systemctl suspend"]; running: false }
-    Process { id: rebootProcess; command: ["bash", "-lc", "systemctl reboot"]; running: false }
-    Process { id: poweroffProcess; command: ["bash", "-lc", "systemctl poweroff"]; running: false }
-    Process { id: lockProcess; command: ["bash", "-lc", "loginctl lock-session"]; running: false }
-    Process { id: logoutProcess; command: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "logout"]; running: false }
-    Process { id: switchUserProcess; command: ["bash", "-lc", "dm-tool switch-to-greeter"]; running: false }
+    // Acciones de sesión en SessionService (mismos comandos literales
+    // que tenía esta barra; sin lectura de preferencias).
+    SessionService {
+        id: session
+    }
 }

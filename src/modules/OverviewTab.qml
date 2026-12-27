@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import "../../resources/themes"
 import "../components"
+import "../services"
 
 Item {
     id: root
@@ -13,60 +13,6 @@ Item {
     property string clockTime: ""
     property string clockAp: ""
     property string clockDate: ""
-
-    // ---------- Telemetría del sistema ----------
-    property int cpuPct: -1
-    property int ramPct: -1
-    property int tempC: -1
-    property int gpuPct: -1
-    property int batteryPct: -1
-    property string batteryStatus: "N/D"
-    property bool onAc: false
-    property bool hasAcInfo: false
-    property int storagePct: -1
-    property string storageLabel: "N/D"
-    property int volumePct: -1
-    property bool volumeMuted: false
-    property int brightnessPct: -1
-
-    // ---------- Clima (ciudad configurable vía MINATO_WEATHER_*) ----------
-    readonly property string weatherQuery: String(Quickshell.env("MINATO_WEATHER_QUERY") || "").trim()
-    readonly property string weatherLabelEnv: String(Quickshell.env("MINATO_WEATHER_LABEL") || "").trim()
-    readonly property bool weatherConfigured: weatherQuery.length > 0
-    property string weatherLabel: weatherLabelEnv.length > 0 ? weatherLabelEnv : (weatherQuery.length > 0 ? weatherQuery : "Clima")
-    property string weatherTemp: "N/D"
-    property string weatherDesc: weatherConfigured ? "Cargando clima…" : "Configura tu ciudad"
-    property string weatherIconName: "weather-few-clouds"
-    property var weatherForecast: []
-    property bool weatherLoading: false
-    property bool weatherError: false
-    property bool weatherHasValidData: false
-    property string weatherStatusMsg: weatherConfigured ? "" : "~/.config/minato-nexus/config.json"
-    property double lastWeatherSuccessMs: 0
-    property double lastWeatherAttemptMs: 0
-
-    // ---------- Conectividad y DND ----------
-    property bool wifiOn: false
-    property string wifiSsid: ""
-    property bool btOn: false
-    property string btDeviceName: ""
-    property bool airplaneOn: false
-    property bool dndOn: false
-    property bool dndAvailable: true
-    property string dndStatusMsg: ""
-
-    // ---------- Reproductor MPRIS ----------
-    property string mprisTitle: "Sin reproducción"
-    property string mprisArtist: "MINATO Audio"
-    property string mprisSource: ""
-    property string mprisSourceRaw: ""
-    property string mprisRawArtUrl: ""
-    property string mprisCoverUrl: ""
-    property string lastCoverKey: ""
-    property var failedCoverKeys: ({})
-    property bool mprisPlaying: false
-    property real mprisPosSec: 0
-    property real mprisLenSec: 0
 
     // ---------- Control de interacción y calendario ----------
     property double lastInputMs: 0
@@ -140,650 +86,39 @@ Item {
         return m + ":" + (s < 10 ? "0" : "") + s
     }
 
-    function parseOptInt(val) {
-        if (val === undefined || val === null) return -1
-        var s = String(val).trim()
-        if (s === "" || s === "N/D" || s === "--") return -1
-        var n = parseInt(s, 10)
-        return isNaN(n) ? -1 : n
-    }
-
-    function refreshWeather(manual) {
-        if (!root.weatherConfigured) {
-            root.weatherLoading = false
-            root.weatherError = false
-            root.weatherDesc = "Configura tu ciudad"
-            root.weatherStatusMsg = "~/.config/minato-nexus/config.json"
-            return
-        }
-        if (weatherReader.running) return
-        var nowMs = Date.now()
-        if (!manual && root.weatherHasValidData && (nowMs - root.lastWeatherSuccessMs) < 1800000)
-            return
-        if (!manual && !root.weatherHasValidData && (nowMs - root.lastWeatherAttemptMs) < 12000)
-            return
-        root.lastWeatherAttemptMs = nowMs
-        root.weatherLoading = true
-        if (!root.weatherHasValidData)
-            root.weatherDesc = "Consultando clima…"
-        weatherReader.running = true
-    }
-
-    function refreshAllVisible() {
-        if (!root.visible) return
-        if (!telemetryReader.running) telemetryReader.running = true
-        if (!mprisReader.running) mprisReader.running = true
-        if (!dndReader.running && !dndToggler.running) dndReader.running = true
-        if (!root.weatherHasValidData || (Date.now() - root.lastWeatherSuccessMs) >= 1800000)
-            root.refreshWeather(false)
-    }
-
     Component.onCompleted: {
         updateClock()
         rebuildCalendar()
         if (root.visible)
-            refreshAllVisible()
+            sys.refreshAllVisible()
     }
 
     onVisibleChanged: {
         if (root.visible) {
             updateClock()
-            refreshAllVisible()
+            sys.refreshAllVisible()
         }
     }
 
-    // ---------- Lector de telemetría real (scripts/system/monitor.sh --extended) ----------
-    Process {
-        id: telemetryReader
-        command: [
-            "bash",
-            Qt.resolvedUrl("../../scripts/system/monitor.sh").toString().replace(/^file:\/\//, ""),
-            "--extended"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var kv = {}
-                var lines = text.trim().split("\n")
-                for (var i = 0; i < lines.length; i++) {
-                    var idx = lines[i].indexOf("=")
-                    if (idx < 0) continue
-                    kv[lines[i].slice(0, idx).trim()] = lines[i].slice(idx + 1).trim()
-                }
-                if (kv["cpu"] !== undefined) root.cpuPct = root.parseOptInt(kv["cpu"])
-                if (kv["ram"] !== undefined) root.ramPct = root.parseOptInt(kv["ram"])
-                if (kv["temp"] !== undefined) root.tempC = root.parseOptInt(kv["temp"])
-                if (kv["gpu"] !== undefined) root.gpuPct = root.parseOptInt(kv["gpu"])
-                if (kv["battery"] !== undefined) root.batteryPct = root.parseOptInt(kv["battery"])
-                if (kv["charging"] !== undefined) root.batteryStatus = kv["charging"]
-                if (kv["on_ac"] !== undefined) {
-                    root.hasAcInfo = (kv["on_ac"] === "0" || kv["on_ac"] === "1")
-                    root.onAc = (kv["on_ac"] === "1")
-                }
-                var sp = root.parseOptInt(kv["storage_pct"])
-                root.storagePct = sp
-                if (sp >= 0 && kv["storage_used"] && kv["storage_avail"]) {
-                    root.storageLabel = kv["storage_used"] + " usados · " + kv["storage_avail"] + " libres"
-                } else {
-                    root.storageLabel = "N/D"
-                }
-
-                var freshControls = (Date.now() - root.lastInputMs) > 1800
-                if (freshControls) {
-                    root.volumePct = root.parseOptInt(kv["volume"])
-                    if (kv["muted"] !== undefined)
-                        root.volumeMuted = (kv["muted"] === "1")
-                    root.brightnessPct = root.parseOptInt(kv["brightness"])
-                    root.wifiOn = (kv["wifi_radio"] === "enabled" || kv["wifi_radio"] === "activado")
-                    root.btOn = (kv["bt_powered"] === "yes")
-                    root.airplaneOn = (kv["airplane"] === "1")
-                }
-                root.wifiSsid = kv["wifi_ssid"] || ""
-                root.btDeviceName = kv["bt_device"] || ""
-            }
-        }
+    // Estado/acciones de sistema en sys; la pestaña solo pinta (reloj,
+    // calendario y fmtSec quedan aquí). lastInputMs/lastDndInputMs son de
+    // la pestaña y entran al servicio por binding.
+    SystemService {
+        id: sys
+        active: root.visible
+        lastInputMs: root.lastInputMs
+        lastDndInputMs: root.lastDndInputMs
+        onInputMarked: root.markUserInput()
+        onDndInputMarked: root.lastDndInputMs = Date.now()
     }
 
-    // ---------- Lector y conmutador real de No molestar (KDE Plasma 6 Wayland) ----------
-    Process {
-        id: dndReader
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "if command -v gdbus >/dev/null 2>&1; then " +
-            "  OUT=$(gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications " +
-            "    --method org.freedesktop.DBus.Properties.Get org.freedesktop.Notifications Inhibited 2>/dev/null || true); " +
-            "  case \"$OUT\" in *true*) echo '1'; exit 0;; *false*) echo '0'; exit 0;; esac; " +
-            "fi; " +
-            "if command -v qdbus6 >/dev/null 2>&1; then " +
-            "  OUT=$(qdbus6 org.freedesktop.Notifications /org/freedesktop/Notifications " +
-            "    org.freedesktop.DBus.Properties.Get org.freedesktop.Notifications Inhibited 2>/dev/null | tr -d '[:space:]' || true); " +
-            "  if [ \"$OUT\" = 'true' ]; then echo '1'; exit 0; fi; " +
-            "  if [ \"$OUT\" = 'false' ]; then echo '0'; exit 0; fi; " +
-            "fi; " +
-            "echo 'N/D'"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var val = text.trim()
-                if (val === "1" || val === "0") {
-                    root.dndAvailable = true
-                    root.dndStatusMsg = ""
-                    if ((Date.now() - root.lastDndInputMs) > 1500)
-                        root.dndOn = (val === "1")
-                } else {
-                    root.dndAvailable = false
-                    root.dndOn = false
-                    root.dndStatusMsg = "No disponible"
-                }
-            }
-        }
-    }
-
-    Process {
-        id: dndToggler
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var res = text.trim()
-                if (res === "OK:1") {
-                    root.dndAvailable = true
-                    root.dndOn = true
-                    root.dndStatusMsg = ""
-                } else if (res === "OK:0") {
-                    root.dndAvailable = true
-                    root.dndOn = false
-                    root.dndStatusMsg = ""
-                } else if (res === "ERR:unavailable") {
-                    root.dndAvailable = false
-                    root.dndOn = false
-                    root.dndStatusMsg = "No disponible"
-                } else {
-                    root.dndStatusMsg = "Sin permiso DND"
-                    if (!dndReader.running) dndReader.running = true
-                }
-            }
-        }
-    }
-
-    // ---------- Lector MPRIS ----------
-    Process {
-        id: mprisReader
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "ACTIVE_P=''; " +
-            "for PL in $(playerctl -l 2>/dev/null); do " +
-            "  ST=$(playerctl -p \"$PL\" status 2>/dev/null); " +
-            "  if [ \"$ST\" = \"Playing\" ]; then ACTIVE_P=\"$PL\"; break; fi; " +
-            "  [ -z \"$ACTIVE_P\" ] && ACTIVE_P=\"$PL\"; " +
-            "done; " +
-            "if [ -n \"$ACTIVE_P\" ]; then " +
-            "  MSTAT=$(playerctl -p \"$ACTIVE_P\" status 2>/dev/null || echo Stopped); " +
-            "  MTITLE=$(playerctl -p \"$ACTIVE_P\" metadata title 2>/dev/null | tr '|\\n' '  '); " +
-            "  MARTIST=$(playerctl -p \"$ACTIVE_P\" metadata artist 2>/dev/null | tr '|\\n' '  '); " +
-            "  MART=$(playerctl -p \"$ACTIVE_P\" metadata mpris:artUrl 2>/dev/null | tr '|\\n' '  '); " +
-            "  MPOS=$(playerctl -p \"$ACTIVE_P\" position 2>/dev/null | awk '{printf \"%d\", $1}'); " +
-            "  MLEN=$(playerctl -p \"$ACTIVE_P\" metadata mpris:length 2>/dev/null | awk '{printf \"%d\", $1/1000000}'); " +
-            "else " +
-            "  MSTAT='Stopped'; MTITLE=''; MARTIST=''; MART=''; MPOS='0'; MLEN='0'; " +
-            "fi; " +
-            "echo \"$MSTAT|$MTITLE|$MARTIST|${MPOS:-0}|${MLEN:-0}|$ACTIVE_P|$MART\""
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                var p = line.split("|")
-                if (p.length < 7) return
-                root.mprisPlaying = (p[0] === "Playing")
-                var titleVal = (p[1] || "").trim()
-                var artistVal = (p[2] || "").trim()
-                root.mprisTitle = titleVal.length > 0 ? titleVal : "Sin reproducción"
-                root.mprisArtist = artistVal.length > 0 ? artistVal : "MINATO Audio"
-                var posN = parseInt(p[3], 10)
-                var lenN = parseInt(p[4], 10)
-                root.mprisPosSec = isNaN(posN) ? 0 : Math.max(0, posN)
-                root.mprisLenSec = isNaN(lenN) ? 0 : Math.max(0, lenN)
-                var rawSrc = (p[5] || "").trim()
-                root.mprisSourceRaw = rawSrc
-                var lowSrc = rawSrc.toLowerCase()
-                if (lowSrc.indexOf("spotify") >= 0) root.mprisSource = "Spotify"
-                else if (lowSrc.indexOf("firefox") >= 0) root.mprisSource = "Firefox"
-                else if (lowSrc.indexOf("chrom") >= 0 || lowSrc.indexOf("brave") >= 0) root.mprisSource = "Navegador"
-                else if (lowSrc.indexOf("elisa") >= 0) root.mprisSource = "Elisa"
-                else if (lowSrc.indexOf("vlc") >= 0) root.mprisSource = "VLC"
-                else if (rawSrc.length > 0) root.mprisSource = rawSrc.split(".")[0]
-                else root.mprisSource = ""
-                var artVal = (p.slice(6).join("|") || "").trim()
-                root.mprisRawArtUrl = artVal
-                var cKey = root.mprisArtist + "||" + root.mprisTitle + "||" + artVal
-                if (root.mprisTitle === "Sin reproducción") {
-                    root.lastCoverKey = ""
-                    root.mprisCoverUrl = ""
-                } else if (cKey !== root.lastCoverKey) {
-                    var failedTs = root.failedCoverKeys[cKey] || 0
-                    if (Date.now() - failedTs > 300000) {
-                        root.lastCoverKey = cKey
-                        root.fetchMiniCover(artVal, root.mprisArtist, root.mprisTitle, cKey)
-                    }
-                }
-            }
-        }
-    }
-
-    // ---------- Caché controlada de carátulas ($XDG_CACHE_HOME/minato/covers, máx 20 archivos) ----------
-    Process {
-        id: miniCoverFetcher
-        property string pendingKey: ""
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var path = text.trim()
-                if (path.indexOf("file://") === 0) {
-                    root.mprisCoverUrl = path
-                } else if (miniCoverFetcher.pendingKey.length > 0) {
-                    var map = Object.assign({}, root.failedCoverKeys)
-                    map[miniCoverFetcher.pendingKey] = Date.now()
-                    root.failedCoverKeys = map
-                }
-            }
-        }
-    }
-
-    function fetchMiniCover(artUrl, artist, title, cacheKey) {
-        if (miniCoverFetcher.running) return
-        miniCoverFetcher.pendingKey = cacheKey || ""
-        miniCoverFetcher.command = [
-            "python3", "-B", "-c",
-            "import hashlib, json, os, re, shutil, sys, urllib.parse, urllib.request\n" +
-            "art, artist, title = sys.argv[1].strip(), sys.argv[2].strip(), sys.argv[3].strip()\n" +
-            "xdg_cache = os.environ.get('XDG_CACHE_HOME', '').strip()\n" +
-            "base_cache = os.path.expanduser(xdg_cache) if xdg_cache else os.path.expanduser('~/.cache')\n" +
-            "if not os.path.isabs(base_cache):\n" +
-            "    base_cache = os.path.expanduser('~/.cache')\n" +
-            "cache_dir = os.path.join(base_cache, 'minato', 'covers')\n" +
-            "try:\n" +
-            "    os.makedirs(cache_dir, mode=0o700, exist_ok=True)\n" +
-            "    os.chmod(cache_dir, 0o700)\n" +
-            "except OSError:\n" +
-            "    sys.exit(0)\n" +
-            "key = hashlib.sha256(f'{art}|{artist}|{title}'.encode('utf-8')).hexdigest()[:32]\n" +
-            "dst = os.path.join(cache_dir, f'{key}.jpg')\n" +
-            "def prune_cache(keep_path):\n" +
-            "    try:\n" +
-            "        if keep_path and os.path.isfile(keep_path):\n" +
-            "            os.utime(keep_path, None)\n" +
-            "        files = []\n" +
-            "        for fn in os.listdir(cache_dir):\n" +
-            "            if not fn.endswith('.jpg'):\n" +
-            "                continue\n" +
-            "            fp = os.path.join(cache_dir, fn)\n" +
-            "            if fp != keep_path and os.path.isfile(fp) and not os.path.islink(fp):\n" +
-            "                files.append((os.path.getmtime(fp), fp))\n" +
-            "        files.sort(reverse=True)\n" +
-            "        for _, old_fp in files[19:]:\n" +
-            "            try:\n" +
-            "                os.remove(old_fp)\n" +
-            "            except OSError:\n" +
-            "                pass\n" +
-            "    except OSError:\n" +
-            "        pass\n" +
-            "def save_bytes(data):\n" +
-            "    if not data or len(data) <= 512:\n" +
-            "        return False\n" +
-            "    tmp_dst = os.path.join(cache_dir, f'.{key}.{os.getpid()}.tmp')\n" +
-            "    try:\n" +
-            "        with open(tmp_dst, 'wb') as f:\n" +
-            "            f.write(data)\n" +
-            "        os.chmod(tmp_dst, 0o600)\n" +
-            "        os.replace(tmp_dst, dst)\n" +
-            "        prune_cache(dst)\n" +
-            "        return True\n" +
-            "    except OSError:\n" +
-            "        try:\n" +
-            "            if os.path.exists(tmp_dst):\n" +
-            "                os.remove(tmp_dst)\n" +
-            "        except OSError:\n" +
-            "            pass\n" +
-            "        return False\n" +
-            "if os.path.isfile(dst) and not os.path.islink(dst) and os.path.getsize(dst) > 512:\n" +
-            "    prune_cache(dst)\n" +
-            "    print('file://' + dst); sys.exit(0)\n" +
-            "if art.startswith('file://'):\n" +
-            "    p = os.path.realpath(urllib.parse.unquote(art[7:]))\n" +
-            "    if os.path.isfile(p) and os.path.getsize(p) > 256:\n" +
-            "        tmp_dst = os.path.join(cache_dir, f'.{key}.{os.getpid()}.tmp')\n" +
-            "        try:\n" +
-            "            shutil.copyfile(p, tmp_dst)\n" +
-            "            os.chmod(tmp_dst, 0o600)\n" +
-            "            os.replace(tmp_dst, dst)\n" +
-            "            prune_cache(dst)\n" +
-            "            print('file://' + dst); sys.exit(0)\n" +
-            "        except OSError:\n" +
-            "            try:\n" +
-            "                if os.path.exists(tmp_dst):\n" +
-            "                    os.remove(tmp_dst)\n" +
-            "            except OSError:\n" +
-            "                pass\n" +
-            "if art.startswith('http://') or art.startswith('https://'):\n" +
-            "    try:\n" +
-            "        req = urllib.request.Request(art, headers={'User-Agent': 'Mozilla/5.0'})\n" +
-            "        with urllib.request.urlopen(req, timeout=5) as r:\n" +
-            "            if save_bytes(r.read(8 * 1024 * 1024)):\n" +
-            "                print('file://' + dst); sys.exit(0)\n" +
-            "    except Exception:\n" +
-            "        pass\n" +
-            "clean_t = re.sub(r'\\s*[\\(\\[].*?[\\)\\]]', '', title).strip()\n" +
-            "clean_a = re.split(r'[,·&/]|\\bfeat\\.?\\b|\\bft\\.?\\b', artist, flags=re.I)[0].strip()\n" +
-            "if clean_a == 'MINATO Audio': clean_a = ''\n" +
-            "try:\n" +
-            "    q = f'{clean_a} {clean_t}'.strip()\n" +
-            "    if q:\n" +
-            "        req = urllib.request.Request('https://api.deezer.com/search?limit=3&q=' + urllib.parse.quote(q), headers={'User-Agent': 'Mozilla/5.0'})\n" +
-            "        with urllib.request.urlopen(req, timeout=5) as r:\n" +
-            "            items = json.loads(r.read(512 * 1024).decode('utf-8')).get('data') or []\n" +
-            "            for it in items:\n" +
-            "                img_url = (it.get('album') or {}).get('cover_medium') or (it.get('album') or {}).get('cover_big')\n" +
-            "                if img_url and (img_url.startswith('https://') or img_url.startswith('http://')):\n" +
-            "                    with urllib.request.urlopen(urllib.request.Request(img_url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=5) as ir:\n" +
-            "                        if save_bytes(ir.read(8 * 1024 * 1024)):\n" +
-            "                            print('file://' + dst); sys.exit(0)\n" +
-            "except Exception:\n" +
-            "    pass\n",
-            artUrl, artist, title
-        ]
-        miniCoverFetcher.running = true
-    }
-
-    // ---------- Clima configurable (30 min auto + reintento offline + conservación de datos válidos) ----------
-    Process {
-        id: weatherReader
-        command: [
-            "python3", "-B", "-c",
-            "import datetime, json, os, urllib.error, urllib.parse, urllib.request\n" +
-            "def pick_icon(code_str, is_day):\n" +
-            "    try: c = int(str(code_str).strip())\n" +
-            "    except Exception: c = 0\n" +
-            "    if c == 113:\n" +
-            "        return 'weather-clear' if is_day else 'weather-clear-night'\n" +
-            "    if c == 116:\n" +
-            "        return 'weather-few-clouds' if is_day else 'weather-few-clouds-night'\n" +
-            "    if c in (119, 122):\n" +
-            "        return 'weather-overcast' if c == 122 else 'weather-clouds'\n" +
-            "    if c in (143, 248, 260):\n" +
-            "        return 'weather-fog'\n" +
-            "    if c in (200, 386, 389, 392, 395):\n" +
-            "        return 'weather-storm'\n" +
-            "    if c in (176, 263, 266, 293, 296, 353):\n" +
-            "        return 'weather-showers-scattered'\n" +
-            "    if c in (299, 302, 305, 308, 356, 359, 185, 281, 284, 311, 314, 317, 320):\n" +
-            "        return 'weather-showers'\n" +
-            "    if c in (179, 182, 227, 230, 323, 326, 329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377):\n" +
-            "        return 'weather-snow'\n" +
-            "    return 'weather-few-clouds' if is_day else 'weather-few-clouds-night'\n" +
-            "try:\n" +
-            "    query = os.environ.get('MINATO_WEATHER_QUERY', '').strip()\n" +
-            "    label = os.environ.get('MINATO_WEATHER_LABEL', '').strip() or query or 'Clima'\n" +
-            "    if not query:\n" +
-            "        print(json.dumps({'ok': False, 'unconfigured': True, 'err': 'Configura tu ciudad', 'label': label}))\n" +
-            "        raise SystemExit(0)\n" +
-            "    req = urllib.request.Request('https://wttr.in/' + urllib.parse.quote(query, safe='') + '?format=j1&lang=es', headers={'User-Agent': 'MINATO-Shell/1.0'})\n" +
-            "    with urllib.request.urlopen(req, timeout=5) as r:\n" +
-            "        d = json.loads(r.read().decode('utf-8'))\n" +
-            "    cc = (d.get('current_condition') or [{}])[0]\n" +
-            "    temp = str(cc.get('temp_C', '')).strip()\n" +
-            "    if not temp:\n" +
-            "        print(json.dumps({'ok': False, 'err': 'Respuesta climática incompleta'}))\n" +
-            "        raise SystemExit(0)\n" +
-            "    hr = datetime.datetime.now().hour\n" +
-            "    is_day = (6 <= hr < 19)\n" +
-            "    desc_arr = cc.get('lang_es') or cc.get('weatherDesc') or []\n" +
-            "    desc = str((desc_arr[0] if desc_arr else {}).get('value', '')).strip() or 'Sin descripción'\n" +
-            "    cur_icon = pick_icon(cc.get('weatherCode', 116), is_day)\n" +
-            "    days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']\n" +
-            "    fc = []\n" +
-            "    for w in (d.get('weather') or [])[:3]:\n" +
-            "        ds = w.get('date', '')\n" +
-            "        lbl = '--'\n" +
-            "        if ds:\n" +
-            "            dt = datetime.date.fromisoformat(ds)\n" +
-            "            lbl = days[(dt.weekday() + 1) % 7]\n" +
-            "        hourly = w.get('hourly') or []\n" +
-            "        mid = hourly[len(hourly) // 2] if hourly else {}\n" +
-            "        wcode = mid.get('weatherCode', 116)\n" +
-            "        tmax = str(w.get('maxtempC', '--'))\n" +
-            "        fc.append({'d': lbl, 'icon': pick_icon(wcode, True), 't': tmax + '°'})\n" +
-            "    print(json.dumps({'ok': True, 'temp': temp + '°C', 'desc': desc, 'icon': cur_icon, 'fc': fc, 'label': label}))\n" +
-            "except urllib.error.URLError:\n" +
-            "    print(json.dumps({'ok': False, 'err': 'Sin conexión · Reintentando'}))\n" +
-            "except TimeoutError:\n" +
-            "    print(json.dumps({'ok': False, 'err': 'Tiempo agotado · Reintentando'}))\n" +
-            "except Exception:\n" +
-            "    print(json.dumps({'ok': False, 'err': 'Servicio no disponible'}))\n"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.weatherLoading = false
-                var raw = text.trim()
-                if (!raw) {
-                    root.weatherError = true
-                    root.weatherStatusMsg = root.weatherHasValidData ? "Último dato válido" : "Sin conexión"
-                    if (!root.weatherHasValidData)
-                        root.weatherDesc = "Sin conexión"
-                    return
-                }
-                try {
-                    var parsed = JSON.parse(raw)
-                    if (parsed.label) root.weatherLabel = parsed.label
-                    if (parsed.unconfigured) {
-                        root.weatherError = false
-                        root.weatherDesc = "Configura tu ciudad"
-                        root.weatherStatusMsg = "~/.config/minato-nexus/config.json"
-                    } else if (parsed.ok) {
-                        root.weatherTemp = parsed.temp || "N/D"
-                        root.weatherDesc = parsed.desc || "Sin datos"
-                        root.weatherIconName = parsed.icon || "weather-few-clouds"
-                        if (parsed.fc && parsed.fc.length > 0)
-                            root.weatherForecast = parsed.fc
-                        root.weatherHasValidData = true
-                        root.weatherError = false
-                        root.weatherStatusMsg = ""
-                        root.lastWeatherSuccessMs = Date.now()
-                    } else {
-                        root.weatherError = true
-                        var msg = parsed.err || "Servicio no disponible"
-                        if (root.weatherHasValidData) {
-                            root.weatherStatusMsg = "Sin red · Dato previo"
-                        } else {
-                            root.weatherDesc = msg
-                            root.weatherStatusMsg = ""
-                            root.weatherIconName = "weather-none-available"
-                        }
-                    }
-                } catch (e) {
-                    root.weatherError = true
-                    if (!root.weatherHasValidData)
-                        root.weatherDesc = "Error al leer clima"
-                    else
-                        root.weatherStatusMsg = "Dato previo conservado"
-                }
-            }
-        }
-        onExited: {
-            if (root.weatherLoading) {
-                root.weatherLoading = false
-                root.weatherError = true
-            }
-        }
-    }
-
-    // ---------- Temporizadores (todos suspendidos cuando root.visible === false) ----------
+    // ---------- Temporizador del reloj (suspendido si root.visible === false) ----------
     Timer {
         interval: 1000
         running: root.visible
         repeat: true
         triggeredOnStart: true
         onTriggered: root.updateClock()
-    }
-
-    Timer {
-        interval: 2000
-        running: root.visible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!telemetryReader.running)
-                telemetryReader.running = true
-            if (!mprisReader.running)
-                mprisReader.running = true
-            if (!dndReader.running && !dndToggler.running)
-                dndReader.running = true
-        }
-    }
-
-    Timer {
-        interval: 1800000 // 30 minutos
-        running: root.visible
-        repeat: true
-        onTriggered: root.refreshWeather(true)
-    }
-
-    Timer {
-        interval: 45000 // Reintento automático cada 45 s si no hay conexión o falló
-        running: root.visible && root.weatherConfigured && (root.weatherError || !root.weatherHasValidData)
-        repeat: true
-        onTriggered: root.refreshWeather(true)
-    }
-
-    // ---------- Acciones de sistema ----------
-    function runPlayerctl(args) {
-        var cmd = ["playerctl"]
-        if (root.mprisSourceRaw.length > 0) {
-            cmd.push("-p")
-            cmd.push(root.mprisSourceRaw)
-        }
-        for (var i = 0; i < args.length; i++) cmd.push(args[i])
-        Quickshell.execDetached(cmd)
-    }
-
-    function launchDetached(cmd) {
-        Quickshell.execDetached([cmd])
-    }
-
-    function setVolume(pct) {
-        root.markUserInput()
-        var target = Math.max(0, Math.min(100, Math.round(pct)))
-        root.volumePct = target
-        var ratio = (target / 100).toFixed(2)
-        if (root.volumeMuted && target > 0) {
-            root.volumeMuted = false
-            Quickshell.execDetached([
-                "sh", "-c",
-                "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null || true; wpctl set-volume @DEFAULT_AUDIO_SINK@ \"$1\"",
-                "_", ratio
-            ])
-        } else {
-            Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", ratio])
-        }
-    }
-
-    function toggleMute() {
-        root.markUserInput()
-        root.volumeMuted = !root.volumeMuted
-        Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
-    }
-
-    function setBrightness(pct) {
-        root.markUserInput()
-        var p = Math.max(2, Math.min(100, Math.round(pct)))
-        root.brightnessPct = p
-        Quickshell.execDetached([
-            "sh", "-c",
-            "export LC_ALL=C; PCT=\"$1\"; " +
-            "if command -v qdbus6 >/dev/null 2>&1 && MAX=$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl.brightnessMax 2>/dev/null) && [ -n \"$MAX\" ] && [ \"$MAX\" -gt 0 ] 2>/dev/null; then " +
-            "  VAL=$(( MAX * PCT / 100 )); " +
-            "  qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/BrightnessControl org.kde.Solid.PowerManagement.Actions.BrightnessControl.setBrightness \"$VAL\" >/dev/null 2>&1 || true; " +
-            "fi; " +
-            "brightnessctl -c backlight set \"${PCT}%\" >/dev/null 2>&1 || brightnessctl set \"${PCT}%\" >/dev/null 2>&1 || true",
-            "_", String(p)
-        ])
-    }
-
-    function toggleWifi() {
-        root.markUserInput()
-        root.wifiOn = !root.wifiOn
-        if (root.wifiOn) root.airplaneOn = false
-        if (root.wifiOn) {
-            Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; rfkill unblock wifi 2>/dev/null || true; nmcli radio wifi on"])
-        } else {
-            Quickshell.execDetached(["nmcli", "radio", "wifi", "off"])
-        }
-    }
-
-    function toggleBluetooth() {
-        root.markUserInput()
-        root.btOn = !root.btOn
-        if (root.btOn) root.airplaneOn = false
-        if (root.btOn) {
-            Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; rfkill unblock bluetooth 2>/dev/null || true; bluetoothctl power on"])
-        } else {
-            Quickshell.execDetached(["bluetoothctl", "power", "off"])
-        }
-    }
-
-    function toggleAirplane() {
-        root.markUserInput()
-        root.airplaneOn = !root.airplaneOn
-        if (root.airplaneOn) {
-            root.wifiOn = false
-            root.btOn = false
-            Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; rfkill block all 2>/dev/null || true; nmcli radio all off 2>/dev/null || true; bluetoothctl power off 2>/dev/null || true"])
-        } else {
-            root.wifiOn = true
-            root.btOn = true
-            Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; rfkill unblock all 2>/dev/null || true; nmcli radio all on 2>/dev/null || true; bluetoothctl power on 2>/dev/null || true"])
-        }
-    }
-
-    function toggleDnd() {
-        if (dndToggler.running) return
-        root.lastDndInputMs = Date.now()
-        var desired = root.dndOn ? "0" : "1"
-        dndToggler.command = [
-            "sh", "-c",
-            "export LC_ALL=C; DESIRED=\"$1\"; " +
-            "read_dnd() { " +
-            "  if command -v gdbus >/dev/null 2>&1; then " +
-            "    O=$(gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications " +
-            "      --method org.freedesktop.DBus.Properties.Get org.freedesktop.Notifications Inhibited 2>/dev/null || true); " +
-            "    case \"$O\" in *true*) echo 1; return;; *false*) echo 0; return;; esac; " +
-            "  fi; " +
-            "  if command -v qdbus6 >/dev/null 2>&1; then " +
-            "    O=$(qdbus6 org.freedesktop.Notifications /org/freedesktop/Notifications " +
-            "      org.freedesktop.DBus.Properties.Get org.freedesktop.Notifications Inhibited 2>/dev/null | tr -d '[:space:]' || true); " +
-            "    [ \"$O\" = 'true' ] && { echo 1; return; }; " +
-            "    [ \"$O\" = 'false' ] && { echo 0; return; }; " +
-            "  fi; " +
-            "  echo N/D; " +
-            "}; " +
-            "CUR=$(read_dnd); " +
-            "[ \"$CUR\" = 'N/D' ] && { echo 'ERR:unavailable'; exit 0; }; " +
-            "if [ \"$CUR\" != \"$DESIRED\" ]; then " +
-            "  if command -v qdbus6 >/dev/null 2>&1; then " +
-            "    qdbus6 org.kde.kglobalaccel /component/plasmashell invokeShortcut 'toggle do not disturb' >/dev/null 2>&1 || true; " +
-            "  elif command -v gdbus >/dev/null 2>&1; then " +
-            "    gdbus call --session --dest org.kde.kglobalaccel --object-path /component/plasmashell " +
-            "      --method org.kde.kglobalaccel.Component.invokeShortcut 'toggle do not disturb' >/dev/null 2>&1 || true; " +
-            "  fi; " +
-            "  sleep 0.12; " +
-            "fi; " +
-            "AFTER=$(read_dnd); " +
-            "if [ \"$AFTER\" = '1' ] || [ \"$AFTER\" = '0' ]; then echo \"OK:$AFTER\"; else echo 'ERR:toggle_failed'; fi",
-            "_", desired
-        ]
-        dndToggler.running = true
     }
 
     // ---------- Superficie base integrada con MainDashboard (sin doble marco de acento) ----------
@@ -921,7 +256,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.launchDetached("spectacle")
+                            onClicked: sys.launchDetached("spectacle")
                         }
                     }
                 }
@@ -963,7 +298,7 @@ Item {
                                         Component.onCompleted: requestPaint()
 
                                         Connections {
-                                            target: root
+                                            target: sys
                                             function onVolumeMutedChanged() { volIconCanvas.requestPaint() }
                                             function onVolumePctChanged() { volIconCanvas.requestPaint() }
                                         }
@@ -977,7 +312,7 @@ Item {
                                             ctx.lineCap = "round"
                                             ctx.lineJoin = "round"
 
-                                            var isMute = root.volumeMuted || root.volumePct === 0
+                                            var isMute = sys.volumeMuted || sys.volumePct === 0
                                             var col = isMute ? Theme.danger : Theme.accentElectric
                                             ctx.strokeStyle = col
                                             ctx.lineWidth = 2.1
@@ -1001,7 +336,7 @@ Item {
                                                 ctx.beginPath()
                                                 ctx.arc(13.5, 12, 3.6, -Math.PI * 0.34, Math.PI * 0.34, false)
                                                 ctx.stroke()
-                                                if (root.volumePct > 40 || root.volumePct < 0) {
+                                                if (sys.volumePct > 40 || sys.volumePct < 0) {
                                                     ctx.beginPath()
                                                     ctx.arc(13.5, 12, 6.8, -Math.PI * 0.38, Math.PI * 0.38, false)
                                                     ctx.stroke()
@@ -1016,7 +351,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.toggleMute()
+                                        onClicked: sys.toggleMute()
                                     }
                                 }
 
@@ -1028,10 +363,10 @@ Item {
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
-                                    text: root.volumeMuted
-                                        ? (root.volumePct >= 0 ? ("Mudo (" + root.volumePct + "%)") : "Silenciado")
-                                        : (root.volumePct >= 0 ? (root.volumePct + "%") : "N/D")
-                                    color: root.volumeMuted ? Theme.danger : Theme.accentElectric
+                                    text: sys.volumeMuted
+                                        ? (sys.volumePct >= 0 ? ("Mudo (" + sys.volumePct + "%)") : "Silenciado")
+                                        : (sys.volumePct >= 0 ? (sys.volumePct + "%") : "N/D")
+                                    color: sys.volumeMuted ? Theme.danger : Theme.accentElectric
                                     font.pixelSize: Theme.fontCaption
                                     font.bold: true
                                 }
@@ -1042,7 +377,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 14
                                 implicitHeight: 14
-                                readonly property real volRatio: root.volumePct > 0 ? (root.volumePct / 100.0) : 0
+                                readonly property real volRatio: sys.volumePct > 0 ? (sys.volumePct / 100.0) : 0
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 5; radius: 2.5
@@ -1050,7 +385,7 @@ Item {
                                     Rectangle {
                                         width: volSliderItem.volRatio > 0 ? Math.max(6, parent.width * volSliderItem.volRatio) : 0
                                         height: parent.height; radius: 2.5
-                                        opacity: root.volumeMuted ? 0.45 : 1.0
+                                        opacity: sys.volumeMuted ? 0.45 : 1.0
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
                                             GradientStop { position: 0.0; color: "#BF6BFF" }
@@ -1065,13 +400,13 @@ Item {
                                     x: Math.max(0, Math.min(parent.width - 12, parent.width * volSliderItem.volRatio - 6))
                                     color: "#FFFFFF"
                                     border.width: 2
-                                    border.color: root.volumeMuted ? "#FF4D7E" : "#00E5FF"
+                                    border.color: sys.volumeMuted ? "#FF4D7E" : "#00E5FF"
                                 }
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onPressed: (m) => root.setVolume((m.x / width) * 100)
-                                    onPositionChanged: (m) => { if (pressed) root.setVolume((m.x / width) * 100) }
+                                    onPressed: (m) => sys.setVolume((m.x / width) * 100)
+                                    onPositionChanged: (m) => { if (pressed) sys.setVolume((m.x / width) * 100) }
                                 }
                             }
                         }
@@ -1110,7 +445,7 @@ Item {
                                 }
                                 Text { text: "Brillo"; color: "#F4F7FB"; font.pixelSize: Theme.fontBodySm; font.bold: true }
                                 Item { Layout.fillWidth: true }
-                                Text { text: root.brightnessPct >= 0 ? (root.brightnessPct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontCaption; font.bold: true }
+                                Text { text: sys.brightnessPct >= 0 ? (sys.brightnessPct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontCaption; font.bold: true }
                             }
 
                             Item {
@@ -1118,7 +453,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 14
                                 implicitHeight: 14
-                                readonly property real briRatio: root.brightnessPct > 0 ? (root.brightnessPct / 100.0) : 0
+                                readonly property real briRatio: sys.brightnessPct > 0 ? (sys.brightnessPct / 100.0) : 0
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 5; radius: 2.5
@@ -1143,8 +478,8 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onPressed: (m) => root.setBrightness((m.x / width) * 100)
-                                    onPositionChanged: (m) => { if (pressed) root.setBrightness((m.x / width) * 100) }
+                                    onPressed: (m) => sys.setBrightness((m.x / width) * 100)
+                                    onPositionChanged: (m) => { if (pressed) sys.setBrightness((m.x / width) * 100) }
                                 }
                             }
                         }
@@ -1175,15 +510,15 @@ Item {
                             delegate: ColumnLayout {
                                 required property var modelData
                                 readonly property real fracVal: modelData.kind === "cpu"
-                                    ? (root.cpuPct > 0 ? root.cpuPct / 100.0 : 0)
+                                    ? (sys.cpuPct > 0 ? sys.cpuPct / 100.0 : 0)
                                     : (modelData.kind === "ram"
-                                        ? (root.ramPct > 0 ? root.ramPct / 100.0 : 0)
-                                        : (root.tempC > 0 ? Math.min(1.0, root.tempC / 100.0) : 0))
+                                        ? (sys.ramPct > 0 ? sys.ramPct / 100.0 : 0)
+                                        : (sys.tempC > 0 ? Math.min(1.0, sys.tempC / 100.0) : 0))
                                 readonly property string displayVal: modelData.kind === "cpu"
-                                    ? (root.cpuPct >= 0 ? (root.cpuPct + "%") : "N/D")
+                                    ? (sys.cpuPct >= 0 ? (sys.cpuPct + "%") : "N/D")
                                     : (modelData.kind === "ram"
-                                        ? (root.ramPct >= 0 ? (root.ramPct + "%") : "N/D")
-                                        : (root.tempC >= 0 ? (root.tempC + "°") : "N/D"))
+                                        ? (sys.ramPct >= 0 ? (sys.ramPct + "%") : "N/D")
+                                        : (sys.tempC >= 0 ? (sys.tempC + "°") : "N/D"))
                                 Layout.fillWidth: true
                                 spacing: 1
 
@@ -1246,7 +581,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.launchDetached("plasma-systemmonitor")
+                        onClicked: sys.launchDetached("plasma-systemmonitor")
                     }
                 }
 
@@ -1275,7 +610,7 @@ Item {
                             }
                             Text { text: "Batería"; color: "#F4F7FB"; font.pixelSize: Theme.fontBody; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.batteryPct >= 0 ? (root.batteryPct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontBodySm; font.bold: true }
+                            Text { text: sys.batteryPct >= 0 ? (sys.batteryPct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontBodySm; font.bold: true }
                         }
 
                         Rectangle {
@@ -1283,7 +618,7 @@ Item {
                             height: 6; radius: 3
                             color: "#161C30"
                             Rectangle {
-                                width: root.batteryPct > 0 ? Math.max(6, parent.width * (root.batteryPct / 100)) : 0
+                                width: sys.batteryPct > 0 ? Math.max(6, parent.width * (sys.batteryPct / 100)) : 0
                                 height: parent.height; radius: 3
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
@@ -1298,15 +633,15 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
-                                text: root.batteryPct >= 0
-                                    ? (root.hasAcInfo ? (root.onAc ? "Conectada a corriente" : "En batería") : root.batteryStatus)
-                                    : (root.hasAcInfo ? (root.onAc ? "AC conectado (sin batería)" : "Sin batería") : "Sin batería · N/D")
+                                text: sys.batteryPct >= 0
+                                    ? (sys.hasAcInfo ? (sys.onAc ? "Conectada a corriente" : "En batería") : sys.batteryStatus)
+                                    : (sys.hasAcInfo ? (sys.onAc ? "AC conectado (sin batería)" : "Sin batería") : "Sin batería · N/D")
                                 color: "#C3CCDC"
                                 font.pixelSize: Theme.fontCaption
                             }
                             Item { Layout.fillWidth: true }
                             Text {
-                                text: root.gpuPct >= 0 ? ("GPU " + root.gpuPct + "%") : "GPU N/D"
+                                text: sys.gpuPct >= 0 ? ("GPU " + sys.gpuPct + "%") : "GPU N/D"
                                 color: "#C3CCDC"
                                 font.pixelSize: Theme.fontCaption
                             }
@@ -1347,7 +682,7 @@ Item {
                             IconImage {
                                 id: curWeatherIcon
                                 anchors.centerIn: parent
-                                source: Quickshell.iconPath(root.weatherIconName)
+                                source: Quickshell.iconPath(sys.weatherIconName)
                                 implicitSize: 26
                                 visible: status === Image.Ready
                             }
@@ -1373,22 +708,22 @@ Item {
                             Layout.fillWidth: true
                             spacing: 1
                             Text {
-                                text: root.weatherTemp
+                                text: sys.weatherTemp
                                 color: "#F4F7FB"
                                 font.pixelSize: Theme.fontDisplay
                                 font.bold: true
                             }
                             Text {
-                                text: root.weatherDesc
-                                color: root.weatherError && !root.weatherHasValidData ? Theme.warning : Theme.accentBlue
+                                text: sys.weatherDesc
+                                color: sys.weatherError && !sys.weatherHasValidData ? Theme.warning : Theme.accentBlue
                                 font.pixelSize: Theme.fontCaption
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
                             Text {
-                                text: root.weatherLoading
-                                    ? (root.weatherLabel + " · Actualizando…")
-                                    : (root.weatherStatusMsg.length > 0 ? (root.weatherLabel + " · " + root.weatherStatusMsg) : root.weatherLabel)
+                                text: sys.weatherLoading
+                                    ? (sys.weatherLabel + " · Actualizando…")
+                                    : (sys.weatherStatusMsg.length > 0 ? (sys.weatherLabel + " · " + sys.weatherStatusMsg) : sys.weatherLabel)
                                 color: "#C3CCDC"
                                 font.pixelSize: Theme.fontCaption
                                 elide: Text.ElideRight
@@ -1401,7 +736,7 @@ Item {
                         Row {
                             spacing: 6
                             Repeater {
-                                model: root.weatherForecast.length > 0 ? root.weatherForecast : [
+                                model: sys.weatherForecast.length > 0 ? sys.weatherForecast : [
                                     { d: "--", icon: "weather-none-available", t: "N/D" },
                                     { d: "--", icon: "weather-none-available", t: "N/D" },
                                     { d: "--", icon: "weather-none-available", t: "N/D" }
@@ -1454,18 +789,18 @@ Item {
                             id: weatherRefreshCanvas
                             anchors.centerIn: parent
                             width: 11; height: 11
-                            opacity: root.weatherLoading ? 0.95 : 0.72
+                            opacity: sys.weatherLoading ? 0.95 : 0.72
                             Component.onCompleted: requestPaint()
 
                             Connections {
-                                target: root
+                                target: sys
                                 function onWeatherLoadingChanged() { weatherRefreshCanvas.requestPaint() }
                             }
 
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
-                                ctx.strokeStyle = root.weatherLoading ? "#00E5FF" : "#C3CCDC"
+                                ctx.strokeStyle = sys.weatherLoading ? "#00E5FF" : "#C3CCDC"
                                 ctx.lineWidth = 1.5
                                 ctx.lineCap = "round"
                                 ctx.beginPath()
@@ -1483,8 +818,8 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (!root.weatherLoading)
-                                    root.refreshWeather(true)
+                                if (!sys.weatherLoading)
+                                    sys.refreshWeather(true)
                             }
                         }
                     }
@@ -1515,7 +850,7 @@ Item {
                             }
                             Text { text: "Almacenamiento"; color: "#F4F7FB"; font.pixelSize: Theme.fontBody; font.bold: true }
                             Item { Layout.fillWidth: true }
-                            Text { text: root.storagePct >= 0 ? (root.storagePct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontBodySm; font.bold: true }
+                            Text { text: sys.storagePct >= 0 ? (sys.storagePct + "%") : "N/D"; color: "#00E5FF"; font.pixelSize: Theme.fontBodySm; font.bold: true }
                         }
 
                         Rectangle {
@@ -1523,7 +858,7 @@ Item {
                             height: 6; radius: 3
                             color: "#161C30"
                             Rectangle {
-                                width: root.storagePct > 0 ? Math.max(6, parent.width * (root.storagePct / 100)) : 0
+                                width: sys.storagePct > 0 ? Math.max(6, parent.width * (sys.storagePct / 100)) : 0
                                 height: parent.height; radius: 3
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
@@ -1534,7 +869,7 @@ Item {
                         }
 
                         Text {
-                            text: root.storageLabel
+                            text: sys.storageLabel
                             color: "#C3CCDC"
                             font.pixelSize: Theme.fontCaption
                             elide: Text.ElideRight
@@ -1545,7 +880,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.launchDetached("dolphin")
+                        onClicked: sys.launchDetached("dolphin")
                     }
                 }
 
@@ -1696,7 +1031,7 @@ Item {
                                 Image {
                                     id: miniCoverImg
                                     anchors.fill: parent
-                                    source: root.mprisCoverUrl
+                                    source: sys.mprisCoverUrl
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                     cache: false
@@ -1732,10 +1067,10 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
-                                        text: root.mprisSource.length > 0
-                                            ? (root.mprisSource + " · " + (root.mprisPlaying ? "Reproduciendo" : "En pausa"))
+                                        text: sys.mprisSource.length > 0
+                                            ? (sys.mprisSource + " · " + (sys.mprisPlaying ? "Reproduciendo" : "En pausa"))
                                             : "Sin fuente activa"
-                                        color: root.mprisPlaying ? "#BF6BFF" : "#8B96AC"
+                                        color: sys.mprisPlaying ? "#BF6BFF" : "#8B96AC"
                                         font.pixelSize: Theme.fontCaption
                                         font.bold: true
                                     }
@@ -1743,7 +1078,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
-                                    text: root.mprisTitle
+                                    text: sys.mprisTitle
                                     color: "#F4F7FB"
                                     font.pixelSize: Theme.fontBody
                                     font.bold: true
@@ -1751,7 +1086,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
-                                    text: root.mprisArtist
+                                    text: sys.mprisArtist
                                     color: "#C3CCDC"
                                     font.pixelSize: Theme.fontCaption
                                 }
@@ -1767,7 +1102,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 10
                                 implicitHeight: 10
-                                readonly property real mediaRatio: root.mprisLenSec > 0 ? Math.min(1, root.mprisPosSec / root.mprisLenSec) : 0
+                                readonly property real mediaRatio: sys.mprisLenSec > 0 ? Math.min(1, sys.mprisPosSec / sys.mprisLenSec) : 0
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 4; radius: 2
@@ -1786,18 +1121,18 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: (m) => {
-                                        if (root.mprisLenSec <= 0) return
-                                        var sec = Math.floor((m.x / width) * root.mprisLenSec)
-                                        root.runPlayerctl(["position", String(sec)])
+                                        if (sys.mprisLenSec <= 0) return
+                                        var sec = Math.floor((m.x / width) * sys.mprisLenSec)
+                                        sys.runPlayerctl(["position", String(sec)])
                                     }
                                 }
                             }
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: root.fmtSec(root.mprisPosSec); color: "#8B96AC"; font.pixelSize: Theme.fontCaption }
+                                Text { text: root.fmtSec(sys.mprisPosSec); color: "#8B96AC"; font.pixelSize: Theme.fontCaption }
                                 Item { Layout.fillWidth: true }
-                                Text { text: root.mprisLenSec > 0 ? root.fmtSec(root.mprisLenSec) : "--:--"; color: "#8B96AC"; font.pixelSize: Theme.fontCaption }
+                                Text { text: sys.mprisLenSec > 0 ? root.fmtSec(sys.mprisLenSec) : "--:--"; color: "#8B96AC"; font.pixelSize: Theme.fontCaption }
                             }
                         }
 
@@ -1822,7 +1157,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.runPlayerctl(["previous"])
+                                    onClicked: sys.runPlayerctl(["previous"])
                                 }
                             }
 
@@ -1838,7 +1173,7 @@ Item {
                                     id: miniPlayCanvas
                                     anchors.centerIn: parent
                                     width: 14; height: 14
-                                    property bool playing: root.mprisPlaying
+                                    property bool playing: sys.mprisPlaying
                                     onPlayingChanged: requestPaint()
                                     Component.onCompleted: requestPaint()
                                     onPaint: {
@@ -1859,8 +1194,8 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        root.mprisPlaying = !root.mprisPlaying
-                                        root.runPlayerctl(["play-pause"])
+                                        sys.mprisPlaying = !sys.mprisPlaying
+                                        sys.runPlayerctl(["play-pause"])
                                     }
                                 }
                             }
@@ -1882,7 +1217,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.runPlayerctl(["next"])
+                                    onClicked: sys.runPlayerctl(["next"])
                                 }
                             }
                         }
@@ -1911,32 +1246,32 @@ Item {
                                     key: "wifi",
                                     title: "Wi-Fi",
                                     icon: "network-wireless",
-                                    sub: root.airplaneOn ? "Modo avión" : (root.wifiOn ? (root.wifiSsid || "Activado") : "Desactivado"),
-                                    active: root.wifiOn && !root.airplaneOn,
+                                    sub: sys.airplaneOn ? "Modo avión" : (sys.wifiOn ? (sys.wifiSsid || "Activado") : "Desactivado"),
+                                    active: sys.wifiOn && !sys.airplaneOn,
                                     accent: "#BF6BFF"
                                 },
                                 {
                                     key: "bt",
                                     title: "Bluetooth",
                                     icon: "bluetooth-active",
-                                    sub: root.btOn ? (root.btDeviceName || "Activado") : "Desactivado",
-                                    active: root.btOn,
+                                    sub: sys.btOn ? (sys.btDeviceName || "Activado") : "Desactivado",
+                                    active: sys.btOn,
                                     accent: "#BF6BFF"
                                 },
                                 {
                                     key: "air",
                                     title: "Modo avión",
                                     icon: "network-offline",
-                                    sub: root.airplaneOn ? "Activado" : "Desactivado",
-                                    active: root.airplaneOn,
+                                    sub: sys.airplaneOn ? "Activado" : "Desactivado",
+                                    active: sys.airplaneOn,
                                     accent: "#BF6BFF"
                                 },
                                 {
                                     key: "dnd",
                                     title: "No molestar",
                                     icon: "notifications-disabled",
-                                    sub: !root.dndAvailable ? (root.dndStatusMsg || "No disponible") : (root.dndStatusMsg.length > 0 ? root.dndStatusMsg : (root.dndOn ? "Activado" : "Desactivado")),
-                                    active: root.dndAvailable && root.dndOn,
+                                    sub: !sys.dndAvailable ? (sys.dndStatusMsg || "No disponible") : (sys.dndStatusMsg.length > 0 ? sys.dndStatusMsg : (sys.dndOn ? "Activado" : "Desactivado")),
+                                    active: sys.dndAvailable && sys.dndOn,
                                     accent: "#BF6BFF"
                                 }
                             ]
@@ -2031,10 +1366,10 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (modelData.key === "wifi") root.toggleWifi()
-                                        else if (modelData.key === "bt") root.toggleBluetooth()
-                                        else if (modelData.key === "air") root.toggleAirplane()
-                                        else root.toggleDnd()
+                                        if (modelData.key === "wifi") sys.toggleWifi()
+                                        else if (modelData.key === "bt") sys.toggleBluetooth()
+                                        else if (modelData.key === "air") sys.toggleAirplane()
+                                        else sys.toggleDnd()
                                     }
                                 }
                             }

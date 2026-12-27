@@ -399,14 +399,17 @@ def check_m03_dock_suite():
         "maxZoom: 1.40",
         "zoomRadius: 198",
         trio.get("accent", ""),
-        "runningPoller",
-        "repairRunner",
-        "appLauncher",
         "contextMenuPanel",
         "iconFailed",
     ):
         if required_token and required_token not in dock_qml:
             errors.append(f"Falta requisito M-03 '{required_token}' en src/dashboard/Dock.qml")
+
+    # Fase 5: los procesos del Dock viven en DockService, no en la vista.
+    dock_service = (ROOT / "src" / "services" / "DockService.qml").read_text(encoding="utf-8")
+    for required_token in ("runningPoller", "repairRunner", "appLauncher"):
+        if required_token not in dock_service:
+            errors.append(f"Falta requisito M-03 '{required_token}' en src/services/DockService.qml")
 
     # Sistema trío neón (pedido por Josué el 2026-12-27): morado principal,
     # azul neón secundario y azul eléctrico para datos vivos. Los valores
@@ -653,9 +656,10 @@ def check_architecture_rules():
     if "read -r pass" not in wifi_connect or "--ask" not in wifi_connect:
         errors.append("wifi-connect.sh debe leer la contraseña de stdin y usar nmcli --ask")
 
-    wifi_tab = (ROOT / "src" / "modules" / "WifiTab.qml").read_text(encoding="utf-8")
-    if "wifiConnectScript" not in wifi_tab or "stdinEnabled: true" not in wifi_tab:
-        errors.append("WifiTab.qml debe conectar vía wifi-connect.sh enviando el secreto por stdin")
+    # Fase 5: la conexión vive en NetworkService; la pestaña solo presenta.
+    network_service = (ROOT / "src" / "services" / "NetworkService.qml").read_text(encoding="utf-8")
+    if "wifiConnectScript" not in network_service or "stdinEnabled: true" not in network_service:
+        errors.append("NetworkService.qml debe conectar vía wifi-connect.sh enviando el secreto por stdin")
 
     gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     if "config/apps-catalog.json" not in gitignore:
@@ -697,6 +701,83 @@ def check_architecture_rules():
     )
     if undry.returncode != 0 or "Dry-run" not in undry.stdout:
         errors.append(f"uninstall-autostart.sh --dry-run falló: rc={undry.returncode}")
+
+
+def check_service_layer_rules():
+    """Fase 5: las vistas activas no hablan con el sistema; los servicios no pintan.
+
+    Excepciones documentadas (inventario Fase 3, decisión de Josué pendiente):
+    HomeTab, IndependentPanel y src/widgets/ están inactivos (nadie los
+    instancia) y conservan sus Process hasta decidir si se archivan o se
+    componen; si alguno vuelve a usarse, debe pasar por un servicio antes.
+    """
+    active_views = [
+        "src/modules/OverviewTab.qml",
+        "src/modules/MusicTab.qml",
+        "src/modules/BrightnessTab.qml",
+        "src/modules/WifiTab.qml",
+        "src/modules/BluetoothTab.qml",
+        "src/modules/SettingsTab.qml",
+        "src/dashboard/Bar.qml",
+        "src/dashboard/Dock.qml",
+        "src/dashboard/MainDashboard.qml",
+        "src/dashboard/SessionBar.qml",
+        "src/dashboard/CalendarPanel.qml",
+    ]
+    forbidden_in_view = [
+        ("Process directo", re.compile(r"^\s*Process\s*\{", re.M)),
+        ("execDetached directo", re.compile(r"execDetached\s*\(")),
+        ("FileView directo", re.compile(r"^\s*FileView\s*\{", re.M)),
+        (
+            "comando de sistema directo",
+            re.compile(
+                r"[\"'](?:nmcli|bluetoothctl|playerctl|wpctl|pactl|rfkill|qdbus6|gdbus|"
+                r"systemctl|loginctl|brightnessctl|kscreen-doctor|kwriteconfig6|gammastep|"
+                r"ddcutil|notify-send|plasma-apply-wallpaperimage|plasma-apply-colorscheme|"
+                r"powerprofilesctl|upower)[\"']"
+            ),
+        ),
+        ("script puente directo", re.compile(r"scripts/(?:system|network|audio|applications)/")),
+    ]
+    for rel in active_views:
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for label, pat in forbidden_in_view:
+            if pat.search(text):
+                errors.append(
+                    f"Capa de servicios (Fase 5): {label} en {rel}; "
+                    "debe vivir en src/services/"
+                )
+
+    services_dir = ROOT / "src" / "services"
+    expected_services = {
+        "BarService.qml",
+        "BluetoothService.qml",
+        "DisplayService.qml",
+        "DockService.qml",
+        "MediaService.qml",
+        "NetworkService.qml",
+        "SessionService.qml",
+        "SettingsService.qml",
+        "SystemService.qml",
+    }
+    found_services = {p.name for p in services_dir.glob("*.qml")} if services_dir.is_dir() else set()
+    for missing in sorted(expected_services - found_services):
+        errors.append(f"Capa de servicios (Fase 5): falta src/services/{missing}")
+
+    forbidden_in_service = [
+        ("componente visual", re.compile(r"^\s*(?:Rectangle|Text|MouseArea|Canvas|Image|IconImage)\s*\{", re.M)),
+        ("import de componentes UI", re.compile(r'import\s+"[^"]*(?:components|themes)"')),
+        ("uso de Theme", re.compile(r"\bTheme\.")),
+    ]
+    for path in sorted(services_dir.glob("*.qml")) if services_dir.is_dir() else []:
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8")
+        for label, pat in forbidden_in_service:
+            if pat.search(text):
+                errors.append(
+                    f"Capa de servicios (Fase 5): {label} en {rel}; "
+                    "los servicios no pintan ni conocen la UI"
+                )
 
 
 def check_portability_rules():
@@ -780,6 +861,7 @@ def main():
     check_m03_dock_suite()
     check_design_tokens_sync()
     check_architecture_rules()
+    check_service_layer_rules()
     check_portability_rules()
 
     if errors:

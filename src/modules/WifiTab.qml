@@ -1,36 +1,20 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import "../../resources/themes"
 import "../components"
+import "../services"
 
 Item {
     id: root
 
-    property bool wifiOn: true
-    property bool airplaneOn: false
-    property bool autoConnectOn: true
-    property bool hotspotOn: false
-    property bool scanning: false
-    property string activeSsid: ""
-    property string activeBand: "5 GHz"
-    property int signalPct: 0
-    property int signalDbm: 0
-    property string downSpeedStr: "0 KB/s"
-    property string upSpeedStr: "0 KB/s"
-    property real prevRxBytes: -1
-    property real prevTxBytes: -1
-    property double prevNetSampleMs: 0
-
-    property string localIp: "—"
-    property string gatewayIp: "—"
-    property string vaultSsid: ""
-    property string savedPassword: ""
+    // Estado visual de la pestaña; el estado/acciones de red viven en net.
     // Barrera extra de la Bóveda: "locked" | "confirming" | "revealed".
     // Contraseña y QR solo se muestran tras confirmación explícita y se
-    // auto-ocultan a los MINATO_VAULT_AUTOHIDE_SECONDS (def. 15).
+    // auto-ocultan a los MINATO_VAULT_AUTOHIDE_SECONDS (def. 15). La lectura
+    // y copia de la contraseña viven en NetworkService y solo se invocan
+    // tras esta confirmación.
     property string vaultState: "locked"
     property string vaultPendingAction: "" // "reveal" | "copy"
     readonly property bool revealPassword: vaultState === "revealed"
@@ -40,15 +24,8 @@ Item {
         return (!isNaN(n) && n > 0) ? n : 15
     }
     property bool copiedBadge: false
-    property string dnsPreset: "auto"
-    property string pingMs: "—"
     property string viewMode: "networks" // "networks" | "vault"
     property string filterMode: "all"    // "all" | "5g" | "24g" | "saved"
-    property string statusText: ""
-    property string statusKind: "info"
-
-    property var networks: []
-    property var savedSsids: []
     property var filteredNetworks: []
 
     property bool pwdPromptOpen: false
@@ -61,23 +38,8 @@ Item {
     property string hiddenPwd: ""
     property double lastInputMs: 0
 
-    // Puente de conexión: la contraseña viaja por stdin, nunca en argv.
-    readonly property string wifiConnectScript: Qt.resolvedUrl("../../scripts/network/wifi-connect.sh").toString().replace(/^file:\/\//, "")
-
     function markInput() {
         root.lastInputMs = Date.now()
-    }
-
-    function setBanner(msg, kind) {
-        root.statusText = msg
-        root.statusKind = kind || "info"
-        statusClearTimer.restart()
-    }
-
-    function fmtSpeed(bytesPerSec) {
-        var kb = Math.max(0, bytesPerSec) / 1024.0
-        if (kb >= 1024) return (kb / 1024.0).toFixed(1) + " MB/s"
-        return Math.round(kb) + " KB/s"
     }
 
     function makeQrMatrix(text) {
@@ -239,8 +201,8 @@ Item {
 
     function applyFilter() {
         var out = []
-        for (var i = 0; i < root.networks.length; i++) {
-            var n = root.networks[i]
+        for (var i = 0; i < net.networks.length; i++) {
+            var n = net.networks[i]
             if (root.filterMode === "5g" && n.freq < 4900) continue
             if (root.filterMode === "24g" && n.freq >= 4900) continue
             if (root.filterMode === "saved" && !n.saved) continue
@@ -250,12 +212,12 @@ Item {
     }
 
     function inspectVaultFor(ssid) {
-        var target = (ssid && ssid.length > 0) ? ssid : (root.activeSsid.length > 0 ? root.activeSsid : (root.savedSsids.length > 0 ? root.savedSsids[0] : ""))
+        var target = (ssid && ssid.length > 0) ? ssid : (net.activeSsid.length > 0 ? net.activeSsid : (net.savedSsids.length > 0 ? net.savedSsids[0] : ""))
         root.lockVault()
-        root.savedPassword = ""
-        root.vaultSsid = target
+        net.savedPassword = ""
+        net.vaultSsid = target
         root.viewMode = "vault"
-        root.readPasswordFor(target)
+        net.readPasswordFor(target)
     }
 
     function lockVault() {
@@ -288,43 +250,13 @@ Item {
         root.vaultState = "locked"
     }
 
-    function splitNmcliLine(line) {
-        var fields = []
-        var cur = ""
-        for (var i = 0; i < line.length; i++) {
-            var ch = line[i]
-            if (ch === "\\" && i + 1 < line.length) {
-                cur += line[i + 1]
-                i++
-            } else if (ch === ":") {
-                fields.push(cur)
-                cur = ""
-            } else {
-                cur += ch
-            }
+    // La copia en sí (secreto por stdin) vive en el servicio; aquí solo el
+    // badge visual, que se muestra si la copia arrancó, como antes.
+    function copySavedPassword() {
+        if (net.copySavedPassword()) {
+            root.copiedBadge = true
+            copyBadgeTimer.restart()
         }
-        fields.push(cur)
-        return fields
-    }
-
-    function readPasswordFor(ssid) {
-        if (!ssid || ssid.length === 0) {
-            root.savedPassword = ""
-            qrCanvas.requestPaint()
-            return
-        }
-        passwordReader.command = [
-            "nmcli", "-s", "-g", "802-11-wireless-security.psk",
-            "connection", "show", ssid
-        ]
-        passwordReader.running = true
-    }
-
-    Timer {
-        id: statusClearTimer
-        interval: 3500
-        repeat: false
-        onTriggered: root.statusText = ""
     }
 
     Timer {
@@ -341,384 +273,23 @@ Item {
         onTriggered: root.lockVault()
     }
 
-    Process {
-        id: nmRunner
-        property string lastError: ""
-        property string lastOutput: ""
-        // Secreto pendiente de enviar por stdin al arrancar (solo wifi-connect).
-        property string pendingSecret: ""
-        property bool hasPendingSecret: false
-        running: false
-        stdinEnabled: true
-        onStarted: {
-            if (nmRunner.hasPendingSecret) {
-                nmRunner.write(nmRunner.pendingSecret + "\n")
-                nmRunner.pendingSecret = ""
-                nmRunner.hasPendingSecret = false
-            }
-        }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                nmRunner.lastOutput = text.trim()
-            }
-        }
-        stderr: StdioCollector {
-            onStreamFinished: {
-                nmRunner.lastError = text.trim()
-            }
-        }
-        onExited: (exitCode) => {
-            root.scanning = false
-            if (exitCode !== 0) {
-                var out = nmRunner.lastOutput
-                var low = nmRunner.lastError.toLowerCase()
-                if (out.indexOf("ERR:password") >= 0 || low.indexOf("secrets") >= 0 || low.indexOf("password") >= 0 || low.indexOf("802-1x") >= 0 || low.indexOf("psk") >= 0) {
-                    root.setBanner("Contraseña incorrecta o autenticación rechazada", "err")
-                } else if (out.indexOf("ERR:timeout") >= 0 || low.indexOf("timeout") >= 0 || low.indexOf("timed out") >= 0) {
-                    root.setBanner("Tiempo de espera agotado al conectar", "err")
-                } else {
-                    root.setBanner("No se pudo completar la operación Wi-Fi (código " + exitCode + ")", "err")
-                }
-            }
-            nmRunner.lastError = ""
-            nmRunner.lastOutput = ""
-            refreshAll()
-        }
+    NetworkService {
+        id: net
+        active: root.visible
+        lastInputMs: root.lastInputMs
+        onInputMarked: root.markInput()
     }
 
-    // Copia un secreto al portapapeles por stdin, sin pasarlo como argumento.
-    Process {
-        id: clipboardWriter
-        property string pendingSecret: ""
-        running: false
-        stdinEnabled: true
-        command: [
-            "sh", "-c",
-            "IFS= read -r secret; " +
-            "printf '%s' \"$secret\" | wl-copy 2>/dev/null || " +
-            "printf '%s' \"$secret\" | xclip -selection clipboard 2>/dev/null || true"
-        ]
-        onStarted: {
-            clipboardWriter.write(clipboardWriter.pendingSecret + "\n")
-            clipboardWriter.pendingSecret = ""
-        }
+    // El parseo del servicio actualiza networks/vaultSsid/savedPassword; el
+    // filtro y el repintado del QR son de la pestaña, así que se reaplican
+    // aquí (antes: applyFilter() en el parseo y on*Changed en la raíz).
+    Connections {
+        target: net
+        function onNetworksChanged() { root.applyFilter() }
+        function onVaultSsidChanged() { root.lockVault(); qrCanvas.requestPaint() }
+        function onSavedPasswordChanged() { qrCanvas.requestPaint() }
     }
 
-    Process {
-        id: radioReader
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "W=$(nmcli radio wifi 2>/dev/null | tr -d '\\n'); " +
-            "H=$(nmcli -t -f NAME connection show --active 2>/dev/null | grep -E '^(MINATO-Hotspot|Hotspot)$' | head -n1); " +
-            "AIR=0; if [ \"$W\" = \"disabled\" ] && rfkill list wifi 2>/dev/null | grep -qi 'Soft blocked: yes'; then AIR=1; fi; " +
-            "DEV=$(nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null | awk -F: '$2==\"wifi\"{print $1; exit}'); " +
-            "DBM=''; RX='0'; TX='0'; " +
-            "if [ -n \"$DEV\" ]; then " +
-            "  DBM=$(iw dev \"$DEV\" link 2>/dev/null | awk '/signal:/{print $2; exit}'); " +
-            "  [ -r \"/sys/class/net/$DEV/statistics/rx_bytes\" ] && RX=$(cat \"/sys/class/net/$DEV/statistics/rx_bytes\" 2>/dev/null || echo 0); " +
-            "  [ -r \"/sys/class/net/$DEV/statistics/tx_bytes\" ] && TX=$(cat \"/sys/class/net/$DEV/statistics/tx_bytes\" 2>/dev/null || echo 0); " +
-            "fi; " +
-            "CUR=$(nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | awk -F: '$2 ~ /wireless/{print $1; exit}'); " +
-            "AC='yes'; [ -n \"$CUR\" ] && AC=$(nmcli -g connection.autoconnect connection show \"$CUR\" 2>/dev/null || echo yes); " +
-            "echo \"$W|$H|$AIR|${DBM:-0}|$RX|$TX|$AC\""
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                var parts = line.trim().split("|")
-                if (parts.length < 6) return
-                var now = Date.now()
-                var rx = parseFloat(parts[4]) || 0
-                var tx = parseFloat(parts[5]) || 0
-                if (root.prevNetSampleMs > 0 && now > root.prevNetSampleMs && rx >= root.prevRxBytes && tx >= root.prevTxBytes) {
-                    var dt = (now - root.prevNetSampleMs) / 1000.0
-                    root.downSpeedStr = root.fmtSpeed((rx - root.prevRxBytes) / dt)
-                    root.upSpeedStr = root.fmtSpeed((tx - root.prevTxBytes) / dt)
-                }
-                root.prevRxBytes = rx
-                root.prevTxBytes = tx
-                root.prevNetSampleMs = now
-
-                var dbm = parseInt(parts[3]) || 0
-                if (dbm < 0) root.signalDbm = dbm
-
-                if ((Date.now() - root.lastInputMs) <= 1800) return
-                root.wifiOn = (parts[0] === "enabled" || parts[0] === "activado")
-                root.hotspotOn = (parts[1].length > 0)
-                root.airplaneOn = (parts[2] === "1")
-                if (parts.length >= 7 && parts[6]) root.autoConnectOn = (parts[6] === "yes" || parts[6] === "true")
-            }
-        }
-    }
-
-    Process {
-        id: wifiScanner
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "SAVED=$(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2 ~ /wireless/{print \"S|\" $1}'); " +
-            "printf '%s\\n' \"$SAVED\"; " +
-            "nmcli -t -f IN-USE,SSID,SIGNAL,FREQ,SECURITY device wifi list --rescan no 2>/dev/null | head -n 22 | sed 's/^/N|/'"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = text.trim().split("\n")
-                var savedMap = {}
-                var savedList = []
-                var parsed = []
-                var foundActive = ""
-                var foundSig = 0
-                var foundBand = "5 GHz"
-
-                for (var i = 0; i < lines.length; i++) {
-                    var rawLine = lines[i].trim()
-                    if (!rawLine) continue
-                    if (rawLine.indexOf("S|") === 0) {
-                        var sParts = root.splitNmcliLine(rawLine.slice(2))
-                        var sName = sParts.join(":")
-                        if (sName.length > 0 && !savedMap[sName]) {
-                            savedMap[sName] = true
-                            savedList.push(sName)
-                        }
-                        continue
-                    }
-                    if (rawLine.indexOf("N|") !== 0) continue
-                    var row = rawLine.slice(2)
-                    var parts = root.splitNmcliLine(row)
-                    if (parts.length < 5) continue
-                    var inUse = (parts[0] === "*")
-                    var ssid = parts[1]
-                    if (!ssid) continue
-                    var sig = parseInt(parts[2], 10)
-                    if (isNaN(sig)) sig = 0
-                    var freq = parseInt(parts[3], 10)
-                    if (isNaN(freq)) freq = 2412
-                    var sec = parts.slice(4).join(":")
-                    var band = freq >= 4900 ? "5 GHz" : "2.4 GHz"
-                    if (inUse) {
-                        foundActive = ssid
-                        foundSig = sig
-                        foundBand = band
-                    }
-                    parsed.push({
-                        ssid: ssid,
-                        signal: sig,
-                        freq: freq,
-                        band: band,
-                        secured: (sec && sec !== "--"),
-                        saved: !!savedMap[ssid],
-                        inuse: inUse
-                    })
-                }
-                root.savedSsids = savedList
-                root.networks = parsed
-                root.applyFilter()
-                root.activeSsid = foundActive
-                root.signalPct = foundSig
-                root.activeBand = foundBand
-                if (root.signalDbm === 0 && foundSig > 0) {
-                    root.signalDbm = Math.round(foundSig / 2 - 100)
-                }
-                if (foundActive.length > 0) {
-                    if (root.vaultSsid.length === 0) root.vaultSsid = foundActive
-                    if (!detailsReader.running) detailsReader.running = true
-                } else {
-                    root.localIp = "—"
-                    root.gatewayIp = "—"
-                }
-                if (root.pingMs === "—" && foundActive.length > 0 && !pingRunner.running) {
-                    pingRunner.running = true
-                }
-            }
-        }
-    }
-
-    Process {
-        id: detailsReader
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "DEV=$(nmcli -t -f DEVICE,TYPE,STATE device | grep ':wifi:connected' | cut -d: -f1 | head -n1); " +
-            "if [ -n \"$DEV\" ]; then echo \"$(nmcli -g IP4.ADDRESS device show \"$DEV\" | head -n1)|$(nmcli -g IP4.GATEWAY device show \"$DEV\" | head -n1)\"; fi"
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                var parts = line.trim().split("|")
-                if (parts[0]) root.localIp = parts[0].split("/")[0]
-                if (parts[1]) root.gatewayIp = parts[1]
-            }
-        }
-    }
-
-    Process {
-        id: passwordReader
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                root.savedPassword = line.trim()
-                qrCanvas.requestPaint()
-            }
-        }
-    }
-
-    Process {
-        id: pingRunner
-        command: [
-            "sh", "-c",
-            "export LC_ALL=C; ping -c 1 -W 2 1.1.1.1 2>/dev/null | sed -n 's/.*time=\\([0-9.]*\\) ms.*/\\1 ms/p'"
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                if (line.trim().length > 0) root.pingMs = line.trim()
-            }
-        }
-    }
-
-    Timer {
-        interval: 2500
-        running: root.visible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: refreshAll()
-    }
-
-    function refreshAll() {
-        if (!radioReader.running) radioReader.running = true
-        if (!wifiScanner.running) wifiScanner.running = true
-    }
-
-    function rescanWifi() {
-        root.scanning = true
-        root.setBanner("Escaneando redes…", "info")
-        nmRunner.command = ["sh", "-c", "export LC_ALL=C; nmcli device wifi rescan 2>/dev/null || true"]
-        nmRunner.running = true
-    }
-
-    function toggleWifi() {
-        root.markInput()
-        root.wifiOn = !root.wifiOn
-        if (root.wifiOn) root.airplaneOn = false
-        var target = root.wifiOn ? "on" : "off"
-        Quickshell.execDetached([
-            "sh", "-c",
-            "export LC_ALL=C; " +
-            "if [ \"$1\" = \"on\" ]; then rfkill unblock wifi 2>/dev/null || true; fi; " +
-            "nmcli radio wifi \"$1\"",
-            "_", target
-        ])
-    }
-
-    function toggleAirplane() {
-        root.markInput()
-        root.airplaneOn = !root.airplaneOn
-        if (root.airplaneOn) {
-            root.wifiOn = false
-            Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; rfkill block all 2>/dev/null || true; nmcli radio all off 2>/dev/null || true; bluetoothctl power off 2>/dev/null || true"])
-            root.setBanner("Modo avión activado", "info")
-        } else {
-            root.wifiOn = true
-            Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; rfkill unblock all 2>/dev/null || true; nmcli radio all on 2>/dev/null || true"])
-            root.setBanner("Modo avión desactivado", "ok")
-        }
-    }
-
-    function toggleAutoConnect() {
-        if (root.activeSsid.length === 0) return
-        root.markInput()
-        root.autoConnectOn = !root.autoConnectOn
-        Quickshell.execDetached([
-            "nmcli", "connection", "modify", root.activeSsid,
-            "connection.autoconnect", root.autoConnectOn ? "yes" : "no"
-        ])
-        root.setBanner(root.autoConnectOn ? "Autoconexión activada" : "Autoconexión desactivada", "info")
-    }
-
-    function connectTo(ssid, pwd, isHidden) {
-        if (!ssid || ssid.trim().length === 0) {
-            root.setBanner("Ingresa un nombre de red (SSID) válido", "err")
-            return
-        }
-        // La contraseña se entrega por stdin al script puente; en argv solo
-        // viajan el SSID y la bandera --hidden, nunca el secreto.
-        var cmd = ["/bin/bash", root.wifiConnectScript]
-        if (isHidden) cmd.push("--hidden")
-        cmd.push(ssid)
-        root.setBanner("Conectando a " + ssid + "…", "info")
-        nmRunner.pendingSecret = pwd ? pwd : ""
-        nmRunner.hasPendingSecret = true
-        nmRunner.command = cmd
-        nmRunner.running = true
-    }
-
-    function connectSaved(ssid) {
-        if (!ssid) return
-        root.setBanner("Conectando a " + ssid + "…", "info")
-        nmRunner.command = ["nmcli", "--wait", "20", "connection", "up", ssid]
-        nmRunner.running = true
-    }
-
-    function forgetNetwork(ssid) {
-        if (!ssid) return
-        root.setBanner("Red olvidada: " + ssid, "info")
-        nmRunner.command = ["nmcli", "connection", "delete", ssid]
-        nmRunner.running = true
-    }
-
-    function setDns(preset) {
-        root.dnsPreset = preset
-        var target = root.vaultSsid.length > 0 ? root.vaultSsid : root.activeSsid
-        if (!target) return
-        var ignoreAuto = preset === "auto" ? "no" : "yes"
-        var dns = preset === "auto" ? "" : (preset === "cloudflare" ? "1.1.1.1 1.0.0.1" : "8.8.8.8 8.8.4.4")
-        nmRunner.command = [
-            "sh", "-c",
-            "export LC_ALL=C; nmcli connection modify \"$1\" ipv4.ignore-auto-dns \"$2\" ipv4.dns \"$3\" && nmcli connection up \"$1\"",
-            "_", target, ignoreAuto, dns
-        ]
-        root.setBanner("Actualizando DNS…", "info")
-        nmRunner.running = true
-    }
-
-    function toggleHotspot() {
-        root.markInput()
-        root.hotspotOn = !root.hotspotOn
-        if (root.hotspotOn) {
-            nmRunner.command = [
-                "sh", "-c",
-                "export LC_ALL=C; " +
-                "IFACE=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2==\"wifi\"{print $1; exit}'); " +
-                "[ -n \"$IFACE\" ] || exit 1; " +
-                // Sin argumento password: NetworkManager genera la clave y la
-                // guarda en el perfil; la Bóveda la lee desde ahí. Así el
-                // secreto tampoco aparece en argv.
-                "nmcli device wifi hotspot ifname \"$IFACE\" con-name MINATO-Hotspot ssid MINATO-Hotspot && " +
-                "notify-send 'MINATO Zona Wi-Fi' 'Zona Wi-Fi activada: MINATO-Hotspot'"
-            ]
-            root.setBanner("Activando Zona Wi-Fi (clave efímera en Bóveda)…", "ok")
-        } else {
-            nmRunner.command = [
-                "sh", "-c",
-                "export LC_ALL=C; nmcli connection down MINATO-Hotspot 2>/dev/null || nmcli connection down Hotspot 2>/dev/null || true"
-            ]
-            root.setBanner("Zona Wi-Fi desactivada", "info")
-        }
-        nmRunner.running = true
-    }
-
-    function copySavedPassword() {
-        if (!root.savedPassword || clipboardWriter.running) return
-        clipboardWriter.pendingSecret = root.savedPassword
-        clipboardWriter.running = true
-        root.copiedBadge = true
-        copyBadgeTimer.restart()
-    }
-
-    onVaultSsidChanged: { root.lockVault(); qrCanvas.requestPaint() }
-    onSavedPasswordChanged: qrCanvas.requestPaint()
     onVaultStateChanged: qrCanvas.requestPaint()
     onViewModeChanged: if (root.viewMode !== "vault") root.lockVault()
     onVisibleChanged: if (!root.visible) root.lockVault()
@@ -791,16 +362,16 @@ Item {
                             Item { Layout.fillWidth: true }
                             Rectangle {
                                 width: 44; height: 22; radius: 11
-                                color: (root.wifiOn && !root.airplaneOn) ? "#BF6BFF" : "#161C30"
-                                border.width: 1; border.color: (root.wifiOn && !root.airplaneOn) ? "#FFFFFF" : "#26FFFFFF"
+                                color: (net.wifiOn && !net.airplaneOn) ? "#BF6BFF" : "#161C30"
+                                border.width: 1; border.color: (net.wifiOn && !net.airplaneOn) ? "#FFFFFF" : "#26FFFFFF"
                                 Rectangle {
                                     width: 16; height: 16; radius: 8
                                     anchors.verticalCenter: parent.verticalCenter
-                                    x: (root.wifiOn && !root.airplaneOn) ? 24 : 3
+                                    x: (net.wifiOn && !net.airplaneOn) ? 24 : 3
                                     color: "#FFFFFF"
                                     Behavior on x { NumberAnimation { duration: 140 } }
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleWifi() }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: net.toggleWifi() }
                             }
                         }
                     }
@@ -822,16 +393,16 @@ Item {
                             width: 64; height: 64; radius: 32
                             color: Qt.rgba(0.75, 0.42, 1.00, 0.14)
                             border.width: 2
-                            border.color: root.airplaneOn
+                            border.color: net.airplaneOn
                                 ? "#BF6BFF"
-                                : (!root.wifiOn ? "#8B96AC" : (root.activeSsid.length > 0 ? "#BF6BFF" : "#FF4D7E"))
+                                : (!net.wifiOn ? "#8B96AC" : (net.activeSsid.length > 0 ? "#BF6BFF" : "#FF4D7E"))
 
                             Canvas {
                                 id: emblemArcCanvas
                                 anchors.centerIn: parent
                                 width: 34; height: 34
-                                property bool isConnected: root.activeSsid.length > 0 && root.wifiOn && !root.airplaneOn
-                                property color arcCol: root.airplaneOn ? "#BF6BFF" : (!root.wifiOn ? "#8B96AC" : (isConnected ? "#BF6BFF" : "#FF4D7E"))
+                                property bool isConnected: net.activeSsid.length > 0 && net.wifiOn && !net.airplaneOn
+                                property color arcCol: net.airplaneOn ? "#BF6BFF" : (!net.wifiOn ? "#8B96AC" : (isConnected ? "#BF6BFF" : "#FF4D7E"))
                                 onArcColChanged: requestPaint()
                                 onIsConnectedChanged: requestPaint()
                                 Component.onCompleted: requestPaint()
@@ -871,18 +442,18 @@ Item {
                             Rectangle {
                                 width: 7; height: 7; radius: 4
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: root.airplaneOn
+                                color: net.airplaneOn
                                     ? "#BF6BFF"
-                                    : (!root.wifiOn ? "#8B96AC" : (root.activeSsid.length > 0 ? "#2EE6A8" : "#FF4D7E"))
+                                    : (!net.wifiOn ? "#8B96AC" : (net.activeSsid.length > 0 ? "#2EE6A8" : "#FF4D7E"))
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: root.airplaneOn
+                                text: net.airplaneOn
                                     ? "Modo avión"
-                                    : (!root.wifiOn ? "Apagado" : (root.activeSsid.length > 0 ? "Conectado" : "Desconectado"))
-                                color: root.airplaneOn
+                                    : (!net.wifiOn ? "Apagado" : (net.activeSsid.length > 0 ? "Conectado" : "Desconectado"))
+                                color: net.airplaneOn
                                     ? "#BF6BFF"
-                                    : (!root.wifiOn ? "#8B96AC" : (root.activeSsid.length > 0 ? "#2EE6A8" : "#FF4D7E"))
+                                    : (!net.wifiOn ? "#8B96AC" : (net.activeSsid.length > 0 ? "#2EE6A8" : "#FF4D7E"))
                                 font.pixelSize: 11
                                 font.bold: true
                             }
@@ -898,7 +469,7 @@ Item {
 
                     // Connected SSID + Band Pill
                     RowLayout {
-                        visible: root.activeSsid.length > 0 && root.wifiOn && !root.airplaneOn
+                        visible: net.activeSsid.length > 0 && net.wifiOn && !net.airplaneOn
                         Layout.fillWidth: true
                         spacing: 6
                         Canvas {
@@ -922,7 +493,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
-                            text: root.activeSsid
+                            text: net.activeSsid
                             color: "#FFFFFF"
                             font.pixelSize: 12
                             font.bold: true
@@ -938,7 +509,7 @@ Item {
                             Text {
                                 id: bandBadgeTxt
                                 anchors.centerIn: parent
-                                text: root.activeBand
+                                text: net.activeBand
                                 color: Theme.accent
                                 font.pixelSize: 9
                                 font.bold: true
@@ -956,19 +527,14 @@ Item {
                             Layout.preferredHeight: 28
                             implicitHeight: 28
                             radius: 8
-                            opacity: root.activeSsid.length > 0 ? 1.0 : 0.45
+                            opacity: net.activeSsid.length > 0 ? 1.0 : 0.45
                             color: "#660F1424"
                             border.width: 1; border.color: "#24FFFFFF"
                             Text { anchors.centerIn: parent; text: "Desconectar"; color: "#F4F7FB"; font.pixelSize: 11; font.bold: true }
                             MouseArea {
                                 anchors.fill: parent
-                                cursorShape: root.activeSsid.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: {
-                                    if (root.activeSsid.length > 0) {
-                                        Quickshell.execDetached(["nmcli", "connection", "down", root.activeSsid])
-                                        root.setBanner("Desconectado de " + root.activeSsid, "info")
-                                    }
-                                }
+                                cursorShape: net.activeSsid.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: net.disconnectActive()
                             }
                         }
 
@@ -983,7 +549,7 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.inspectVaultFor(root.activeSsid)
+                                onClicked: root.inspectVaultFor(net.activeSsid)
                             }
                         }
                     }
@@ -1011,18 +577,18 @@ Item {
                                         model: 4
                                         delegate: Rectangle {
                                             required property int index
-                                            readonly property int lvl: root.signalPct >= 75 ? 4 : (root.signalPct >= 50 ? 3 : (root.signalPct >= 25 ? 2 : 1))
+                                            readonly property int lvl: net.signalPct >= 75 ? 4 : (net.signalPct >= 50 ? 3 : (net.signalPct >= 25 ? 2 : 1))
                                             width: 3; height: 4 + index * 3; radius: 1
                                             anchors.bottom: parent.bottom
                                             color: Theme.accentElectric
-                                            opacity: (root.activeSsid.length > 0 && index < lvl) ? 1.0 : 0.25
+                                            opacity: (net.activeSsid.length > 0 && index < lvl) ? 1.0 : 0.25
                                         }
                                     }
                                 }
                                 Text { text: "Señal"; color: "#C3CCDC"; font.pixelSize: 11 }
                                 Item { Layout.fillWidth: true }
                                 Text {
-                                    text: root.activeSsid.length > 0 ? (root.signalDbm + " dBm") : "—"
+                                    text: net.activeSsid.length > 0 ? (net.signalDbm + " dBm") : "—"
                                     color: "#00E5FF"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -1038,7 +604,7 @@ Item {
                                     spacing: 1
                                     Text { text: "↓ Descarga"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     Text {
-                                        text: root.activeSsid.length > 0 ? root.downSpeedStr : "—"
+                                        text: net.activeSsid.length > 0 ? net.downSpeedStr : "—"
                                         color: "#00E5FF"; font.pixelSize: 11; font.bold: true
                                     }
                                 }
@@ -1048,7 +614,7 @@ Item {
                                     spacing: 1
                                     Text { text: "↑ Subida"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     Text {
-                                        text: root.activeSsid.length > 0 ? root.upSpeedStr : "—"
+                                        text: net.activeSsid.length > 0 ? net.upSpeedStr : "—"
                                         color: "#00E5FF"; font.pixelSize: 11; font.bold: true
                                     }
                                 }
@@ -1059,7 +625,7 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
-                                    text: "Ping  " + (root.activeSsid.length > 0 ? root.pingMs : "—")
+                                    text: "Ping  " + (net.activeSsid.length > 0 ? net.pingMs : "—")
                                     color: Theme.success
                                     font.pixelSize: 11
                                     font.bold: true
@@ -1138,11 +704,11 @@ Item {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    if (modelData.id === "vault") root.inspectVaultFor(root.vaultSsid)
+                                                    if (modelData.id === "vault") root.inspectVaultFor(net.vaultSsid)
                                                     else {
                                                         root.lockVault()
                                                         root.viewMode = "networks"
-                                                        root.savedPassword = ""
+                                                        net.savedPassword = ""
                                                     }
                                                 }
                                             }
@@ -1152,15 +718,15 @@ Item {
                             }
 
                             Text {
-                                visible: root.statusText.length > 0
+                                visible: net.statusText.length > 0
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
-                                text: root.statusText
-                                color: root.statusKind === "ok" ? Theme.success : (root.statusKind === "err" ? "#FF4D7E" : "#C3CCDC")
+                                text: net.statusText
+                                color: net.statusKind === "ok" ? Theme.success : (net.statusKind === "err" ? "#FF4D7E" : "#C3CCDC")
                                 font.pixelSize: 10
                             }
 
-                            Item { visible: root.statusText.length === 0; Layout.fillWidth: true }
+                            Item { visible: net.statusText.length === 0; Layout.fillWidth: true }
 
                             Rectangle {
                                 Layout.preferredWidth: 72; Layout.preferredHeight: 28; implicitWidth: 72; implicitHeight: 28; radius: 8
@@ -1174,10 +740,10 @@ Item {
                                 color: "#24BF6BFF"; border.width: 1; border.color: "#55BF6BFF"
                                 Text {
                                     anchors.centerIn: parent
-                                    text: root.scanning ? "Buscando…" : "↻ Actualizar"
+                                    text: net.scanning ? "Buscando…" : "↻ Actualizar"
                                     color: "#F4F7FB"; font.pixelSize: 10; font.bold: true
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.rescanWifi() }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: net.rescanWifi() }
                             }
                         }
 
@@ -1192,7 +758,7 @@ Item {
                                     { id: "all", label: "Todas" },
                                     { id: "5g", label: "5 GHz" },
                                     { id: "24g", label: "2.4 GHz" },
-                                    { id: "saved", label: "Guardadas (" + root.savedSsids.length + ")" }
+                                    { id: "saved", label: "Guardadas (" + net.savedSsids.length + ")" }
                                 ]
                                 delegate: Rectangle {
                                     required property var modelData
@@ -1308,7 +874,7 @@ Item {
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.forgetNetwork(modelData.ssid)
+                                            onClicked: net.forgetNetwork(modelData.ssid)
                                         }
                                     }
 
@@ -1352,13 +918,13 @@ Item {
                                     onClicked: {
                                         if (modelData.inuse) return
                                         if (modelData.saved) {
-                                            root.connectSaved(modelData.ssid)
+                                            net.connectSaved(modelData.ssid)
                                         } else if (modelData.secured) {
                                             root.pwdTargetSsid = modelData.ssid
                                             root.pwdInput = ""
                                             root.pwdPromptOpen = true
                                         } else {
-                                            root.connectTo(modelData.ssid, "", false)
+                                            net.connectTo(modelData.ssid, "", false)
                                         }
                                     }
                                 }
@@ -1377,10 +943,10 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 5
                                 Repeater {
-                                    model: root.savedSsids
+                                    model: net.savedSsids
                                     delegate: Rectangle {
                                         required property string modelData
-                                        readonly property bool sel: root.vaultSsid === modelData
+                                        readonly property bool sel: net.vaultSsid === modelData
                                         width: Math.min(chipTxt.implicitWidth + 18, parent ? parent.width : chipTxt.implicitWidth + 18)
                                         height: 23
                                         radius: 7
@@ -1391,7 +957,7 @@ Item {
                                             anchors.centerIn: parent
                                             width: Math.min(implicitWidth, parent.width - 18)
                                             elide: Text.ElideRight
-                                            text: (modelData === root.activeSsid ? "● " : "") + modelData
+                                            text: (modelData === net.activeSsid ? "● " : "") + modelData
                                             color: sel ? "#FFFFFF" : "#C3CCDC"
                                             font.pixelSize: 10
                                             font.bold: sel
@@ -1426,7 +992,7 @@ Item {
                                         Text {
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
-                                            text: "⚿ Contraseña guardada (" + (root.vaultSsid || "—") + ")"
+                                            text: "⚿ Contraseña guardada (" + (net.vaultSsid || "—") + ")"
                                             color: Theme.accentBlue
                                             font.pixelSize: 11
                                             font.bold: true
@@ -1442,8 +1008,8 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     anchors.left: parent.left; anchors.leftMargin: 8; anchors.right: parent.right; anchors.rightMargin: 8
                                                     elide: Text.ElideRight
-                                                    text: root.savedPassword.length > 0
-                                                        ? (root.revealPassword ? root.savedPassword : "••••••••••••")
+                                                    text: net.savedPassword.length > 0
+                                                        ? (root.revealPassword ? net.savedPassword : "••••••••••••")
                                                         : "No guardada"
                                                     color: "#FFFFFF"; font.pixelSize: 11
                                                 }
@@ -1470,7 +1036,7 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 wrapMode: Text.WordWrap
-                                                text: "¿Mostrar la contraseña de " + (root.vaultSsid || "—") + "? Se ocultará en " + root.vaultAutohideSeconds + " segundos."
+                                                text: "¿Mostrar la contraseña de " + (net.vaultSsid || "—") + "? Se ocultará en " + root.vaultAutohideSeconds + " segundos."
                                                 color: "#F4F7FB"; font.pixelSize: 10
                                             }
                                             Rectangle {
@@ -1495,7 +1061,7 @@ Item {
                                                 Column {
                                                     anchors.centerIn: parent; spacing: 1
                                                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: "IP Local"; color: "#C3CCDC"; font.pixelSize: 9 }
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; text: root.localIp; color: "#00E5FF"; font.pixelSize: 10; font.bold: true }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; text: net.localIp; color: "#00E5FF"; font.pixelSize: 10; font.bold: true }
                                                 }
                                             }
                                             Rectangle {
@@ -1503,7 +1069,7 @@ Item {
                                                 Column {
                                                     anchors.centerIn: parent; spacing: 1
                                                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Puerta enlace"; color: "#C3CCDC"; font.pixelSize: 9 }
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; text: root.gatewayIp; color: "#00E5FF"; font.pixelSize: 10; font.bold: true }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter; text: net.gatewayIp; color: "#00E5FF"; font.pixelSize: 10; font.bold: true }
                                                 }
                                             }
                                         }
@@ -1523,10 +1089,10 @@ Item {
                                                 delegate: Rectangle {
                                                     required property var modelData
                                                     Layout.preferredWidth: 46; Layout.preferredHeight: 22; implicitWidth: 46; implicitHeight: 22; radius: 5
-                                                    color: root.dnsPreset === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.06)
-                                                    border.width: 1; border.color: root.dnsPreset === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                                    color: net.dnsPreset === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.06)
+                                                    border.width: 1; border.color: net.dnsPreset === modelData.id ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
                                                     Text { anchors.centerIn: parent; text: modelData.label; color: "#FFFFFF"; font.pixelSize: 9; font.bold: true }
-                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.setDns(modelData.id) }
+                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: net.setDns(modelData.id) }
                                                 }
                                             }
                                             Item { Layout.fillWidth: true }
@@ -1538,9 +1104,9 @@ Item {
                                                     anchors.fill: parent
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
-                                                        root.forgetNetwork(root.vaultSsid)
+                                                        net.forgetNetwork(net.vaultSsid)
                                                         root.lockVault()
-                                                        root.savedPassword = ""
+                                                        net.savedPassword = ""
                                                         root.viewMode = "networks"
                                                     }
                                                 }
@@ -1582,8 +1148,8 @@ Item {
                                                     var ctx = getContext("2d")
                                                     ctx.clearRect(0, 0, width, height)
                                                     if (!root.revealPassword) return
-                                                    var ssidVal = root.vaultSsid || root.activeSsid || "MINATO"
-                                                    var payload = "WIFI:T:" + (root.savedPassword.length > 0 ? "WPA" : "nopass") + ";S:" + ssidVal + ";P:" + root.savedPassword + ";;"
+                                                    var ssidVal = net.vaultSsid || net.activeSsid || "MINATO"
+                                                    var payload = "WIFI:T:" + (net.savedPassword.length > 0 ? "WPA" : "nopass") + ";S:" + ssidVal + ";P:" + net.savedPassword + ";;"
                                                     var mat = root.makeQrMatrix(payload)
                                                     var n = mat.length
                                                     var cell = width / n
@@ -1614,7 +1180,7 @@ Item {
                                             Layout.fillWidth: true
                                             horizontalAlignment: Text.AlignHCenter
                                             elide: Text.ElideRight
-                                            text: root.vaultSsid || "—"
+                                            text: net.vaultSsid || "—"
                                             color: Theme.accent; font.pixelSize: 10; font.bold: true
                                         }
                                         Text {
@@ -1667,7 +1233,7 @@ Item {
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            root.connectTo(root.pwdTargetSsid, root.pwdInput, false)
+                                            net.connectTo(root.pwdTargetSsid, root.pwdInput, false)
                                             root.pwdPromptOpen = false
                                         }
                                     }
@@ -1729,7 +1295,7 @@ Item {
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            root.connectTo(root.hiddenSsid, root.hiddenPwd, true)
+                                            net.connectTo(root.hiddenSsid, root.hiddenPwd, true)
                                             root.hiddenOpen = false
                                         }
                                     }
@@ -1791,7 +1357,7 @@ Item {
                                         Layout.preferredWidth: 16; Layout.preferredHeight: 16
                                         Layout.alignment: Qt.AlignVCenter
                                         width: 16; height: 16
-                                        property bool active: root.airplaneOn
+                                        property bool active: net.airplaneOn
                                         onActiveChanged: requestPaint()
                                         Component.onCompleted: requestPaint()
                                         onPaint: {
@@ -1840,16 +1406,16 @@ Item {
                                         Layout.preferredWidth: 38; Layout.minimumWidth: 38; Layout.maximumWidth: 38
                                         Layout.preferredHeight: 20; Layout.alignment: Qt.AlignVCenter
                                         width: 38; height: 20; radius: 10
-                                        color: root.airplaneOn ? Theme.accent : "#161C30"
-                                        border.width: 1; border.color: root.airplaneOn ? "#FFFFFF" : "#26FFFFFF"
+                                        color: net.airplaneOn ? Theme.accent : "#161C30"
+                                        border.width: 1; border.color: net.airplaneOn ? "#FFFFFF" : "#26FFFFFF"
                                         Rectangle {
                                             width: 14; height: 14; radius: 7
                                             anchors.verticalCenter: parent.verticalCenter
-                                            x: root.airplaneOn ? 21 : 3
+                                            x: net.airplaneOn ? 21 : 3
                                             color: "#FFFFFF"
                                             Behavior on x { NumberAnimation { duration: 140 } }
                                         }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleAirplane() }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: net.toggleAirplane() }
                                     }
                                 }
                             }
@@ -1860,7 +1426,7 @@ Item {
                                 Layout.preferredWidth: 1
                                 Layout.minimumWidth: 0
                                 Layout.fillHeight: true
-                                opacity: root.activeSsid.length > 0 ? 1.0 : 0.45
+                                opacity: net.activeSsid.length > 0 ? 1.0 : 0.45
                                 RowLayout {
                                     anchors.fill: parent
                                     spacing: 6
@@ -1870,22 +1436,22 @@ Item {
                                         Layout.minimumWidth: 0
                                         spacing: 0
                                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Autoconexión"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.activeSsid.length > 0 ? "Activa en esta red" : "Sin red activa"; color: "#C3CCDC"; font.pixelSize: 9 }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: net.activeSsid.length > 0 ? "Activa en esta red" : "Sin red activa"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     }
                                     Rectangle {
                                         Layout.preferredWidth: 38; Layout.minimumWidth: 38; Layout.maximumWidth: 38
                                         Layout.preferredHeight: 20; Layout.alignment: Qt.AlignVCenter
                                         width: 38; height: 20; radius: 10
-                                        color: (root.autoConnectOn && root.activeSsid.length > 0) ? Theme.accent : "#161C30"
-                                        border.width: 1; border.color: (root.autoConnectOn && root.activeSsid.length > 0) ? "#FFFFFF" : "#26FFFFFF"
+                                        color: (net.autoConnectOn && net.activeSsid.length > 0) ? Theme.accent : "#161C30"
+                                        border.width: 1; border.color: (net.autoConnectOn && net.activeSsid.length > 0) ? "#FFFFFF" : "#26FFFFFF"
                                         Rectangle {
                                             width: 14; height: 14; radius: 7
                                             anchors.verticalCenter: parent.verticalCenter
-                                            x: (root.autoConnectOn && root.activeSsid.length > 0) ? 21 : 3
+                                            x: (net.autoConnectOn && net.activeSsid.length > 0) ? 21 : 3
                                             color: "#FFFFFF"
                                             Behavior on x { NumberAnimation { duration: 140 } }
                                         }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleAutoConnect() }
+                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: net.toggleAutoConnect() }
                                     }
                                 }
                             }
@@ -1896,7 +1462,7 @@ Item {
                                 Layout.preferredWidth: 1
                                 Layout.minimumWidth: 0
                                 Layout.fillHeight: true
-                                opacity: root.airplaneOn ? 0.45 : 1.0
+                                opacity: net.airplaneOn ? 0.45 : 1.0
                                 RowLayout {
                                     anchors.fill: parent
                                     spacing: 6
@@ -1906,25 +1472,25 @@ Item {
                                         Layout.minimumWidth: 0
                                         spacing: 0
                                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Zona Wi-Fi"; color: "#FFFFFF"; font.pixelSize: 11; font.bold: true }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.hotspotOn ? "MINATO-Hotspot activa" : "Compartir red"; color: "#C3CCDC"; font.pixelSize: 9 }
+                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: net.hotspotOn ? "MINATO-Hotspot activa" : "Compartir red"; color: "#C3CCDC"; font.pixelSize: 9 }
                                     }
                                     Rectangle {
                                         Layout.preferredWidth: 38; Layout.minimumWidth: 38; Layout.maximumWidth: 38
                                         Layout.preferredHeight: 20; Layout.alignment: Qt.AlignVCenter
                                         width: 38; height: 20; radius: 10
-                                        color: root.hotspotOn ? Theme.success : "#161C30"
-                                        border.width: 1; border.color: root.hotspotOn ? "#FFFFFF" : "#26FFFFFF"
+                                        color: net.hotspotOn ? Theme.success : "#161C30"
+                                        border.width: 1; border.color: net.hotspotOn ? "#FFFFFF" : "#26FFFFFF"
                                         Rectangle {
                                             width: 14; height: 14; radius: 7
                                             anchors.verticalCenter: parent.verticalCenter
-                                            x: root.hotspotOn ? 21 : 3
+                                            x: net.hotspotOn ? 21 : 3
                                             color: "#FFFFFF"
                                             Behavior on x { NumberAnimation { duration: 140 } }
                                         }
                                         MouseArea {
                                             anchors.fill: parent
-                                            cursorShape: root.airplaneOn ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                            onClicked: { if (!root.airplaneOn) root.toggleHotspot() }
+                                            cursorShape: net.airplaneOn ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                            onClicked: { if (!net.airplaneOn) net.toggleHotspot() }
                                         }
                                     }
                                 }
