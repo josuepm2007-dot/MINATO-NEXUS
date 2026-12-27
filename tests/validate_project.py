@@ -427,6 +427,18 @@ def check_m03_dock_suite():
             "destruye los delegados a mitad de gesto (ReferenceError root)"
         )
 
+    # Fase 1 (Plasma real): en el delegate del gestor de apps, Qt
+    # convierte el array anidado `command` en QVariantList y
+    # Array.isArray() da false; exigirlo en sanitizeAppEntry
+    # rechazaba todas las entradas y Abrir/Fijar del gestor no
+    # hacían nada (Quitar sí, porque solo usa el índice).
+    if "Array.isArray(raw.command)" in dock_service:
+        errors.append(
+            "DockService.qml no debe exigir Array.isArray(raw.command): "
+            "desde el delegate del gestor command es QVariantList y "
+            "Abrir/Fijar quedarían rechazados en silencio"
+        )
+
     # Sistema trío neón (pedido por Josué el 2026-12-27): morado principal,
     # azul neón secundario y azul eléctrico para datos vivos. Los valores
     # exactos viven en design/tokens.json (fuente única, Fase 3);

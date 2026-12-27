@@ -99,23 +99,38 @@ Item {
     readonly property string userAppsPath: root.userConfigHome + "/apps.json"
     readonly property string userCatalogPath: root.userCacheHome + "/apps-catalog.json"
 
+    // Partes del comando como array JS plano, o null si no es válido.
+    // OJO: cuando la entrada viene del delegate del gestor de apps
+    // (ListView con modelo JS), Qt convierte el array anidado
+    // `command` en un QVariantList: typeof es "object", tiene length
+    // e índices, pero Array.isArray() da false. Exigir Array.isArray
+    // rechazaba TODAS las entradas del gestor y Abrir/Fijar no hacían
+    // nada (Quitar sí valía porque solo usa el índice). Verificado
+    // con runtime Qt real en la Fase 1.
+    function commandParts(rawCommand) {
+        if (!rawCommand || typeof rawCommand !== "object"
+                || typeof rawCommand.length !== "number")
+            return null
+        let parts = []
+        for (let i = 0; i < rawCommand.length; i++) {
+            let part = String(rawCommand[i] || "").trim()
+            if (part.length > 0) parts.push(part)
+        }
+        return parts.length > 0 ? parts : null
+    }
+
     function appKey(app) {
         if (!app) return ""
         let name = String(app.name || "").trim().toLowerCase()
-        let cmd = Array.isArray(app.command) ? app.command.join(" ") : ""
-        return name + "|" + cmd
+        let parts = root.commandParts(app.command)
+        return name + "|" + (parts ? parts.join(" ") : "")
     }
 
     function sanitizeAppEntry(raw) {
         if (!raw || typeof raw !== "object") return null
         let name = String(raw.name || "").trim()
-        if (!name || !Array.isArray(raw.command)) return null
-        let cmd = []
-        for (let i = 0; i < raw.command.length; i++) {
-            let part = String(raw.command[i] || "").trim()
-            if (part.length > 0) cmd.push(part)
-        }
-        if (cmd.length === 0) return null
+        let cmd = root.commandParts(raw.command)
+        if (!name || !cmd) return null
         let binBase = cmd[0].split("/").pop() || name.toLowerCase()
         return {
             name: name,
@@ -131,7 +146,8 @@ Item {
         if (!app || !Array.isArray(root.runningApps)) return false
         let targetName = String(app.name || "").toLowerCase()
         let targetDesktop = String(app.desktopId || "").toLowerCase()
-        let targetCmd = Array.isArray(app.command) ? app.command.join(" ") : ""
+        let targetParts = root.commandParts(app.command)
+        let targetCmd = targetParts ? targetParts.join(" ") : ""
         for (let i = 0; i < root.runningApps.length; i++) {
             let r = root.runningApps[i]
             if (targetDesktop && String(r.desktopId || "").toLowerCase() === targetDesktop)

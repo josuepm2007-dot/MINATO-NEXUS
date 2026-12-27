@@ -210,7 +210,11 @@ PanelWindow {
 
     // Banner discreto de estado o error de lanzamiento
     Rectangle {
-        visible: root.toastMessage.length > 0 && !root.managerOpen
+        // Visible también con el gestor abierto (z: 30, sobre el
+        // panel): si no, los avisos de Fijar/Abrir del gestor
+        // ("Fijada…", errores) nunca se veían y parecía que los
+        // botones no hacían nada (Fase 1).
+        visible: root.toastMessage.length > 0
         z: 30
         anchors.horizontalCenter: dockContainer.horizontalCenter
         anchors.bottom: dockContainer.top
@@ -1054,7 +1058,7 @@ PanelWindow {
                         color: "#22BF6BFF"
                         border.width: 1; border.color: "#55BF6BFF"
                         Text { anchors.centerIn: parent; text: "Abrir"; color: "#2E9BFF"; font.pixelSize: Theme.fontCaption; font.weight: Font.DemiBold }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("[MINATO Dock] gestor: Abrir " + modelData.name); svc.launchAppEntry(modelData) } }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("[MINATO Dock] gestor: Abrir " + modelData.name); let entry = modelData; root.managerOpen = false; svc.launchAppEntry(entry) } }
                     }
 
                     Rectangle {
