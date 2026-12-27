@@ -533,7 +533,12 @@ PanelWindow {
                         onPressed: function(mouse) {
                             if (mouse.button === Qt.RightButton) {
                                 if (dockItem.appObj) {
-                                    let p = hoverArea.mapToItem(root, mouse.x, 0)
+                                    // root es la ventana (PanelWindow), no un
+                                    // Item: mapToItem(root, ...) lanzaba
+                                    // TypeError y el menú nunca abría
+                                    // (Fase 1). null = coordenadas de la
+                                    // escena, que coinciden con la ventana.
+                                    let p = hoverArea.mapToItem(null, mouse.x, 0)
                                     root.contextApp = dockItem.appObj
                                     root.contextIsPinned = dockItem.pinned
                                     root.contextAppIndex = dockItem.pinnedIndex
