@@ -56,7 +56,9 @@ PanelWindow {
 
     anchors { top: true; left: true }
     margins {
-        top: 4
+        // La barra ya no reserva espacio (flota encima); este margen
+        // deja el panel debajo de ella, donde estaba antes (60 + 4).
+        top: 64
         left: Math.max(12, Math.round((availW - implicitWidth) / 2))
     }
 

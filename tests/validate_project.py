@@ -689,6 +689,23 @@ def check_architecture_rules():
     if "wifiConnectScript" not in network_service or "stdinEnabled: true" not in network_service:
         errors.append("NetworkService.qml debe conectar vía wifi-connect.sh enviando el secreto por stdin")
 
+    # La barra superior flota encima como el Dock (pedido de Josué):
+    # sin zona exclusiva no empuja las apps hacia abajo, y el Centro
+    # de Control compensa con su margen superior para no quedar
+    # tapado por ella.
+    bar_qml = (ROOT / "src" / "dashboard" / "Bar.qml").read_text(encoding="utf-8")
+    if "exclusionMode: ExclusionMode.Ignore" not in bar_qml:
+        errors.append(
+            "Bar.qml debe flotar sin reservar espacio "
+            "(exclusionMode: ExclusionMode.Ignore), como Dock.qml"
+        )
+    dashboard_qml = (ROOT / "src" / "dashboard" / "MainDashboard.qml").read_text(encoding="utf-8")
+    if "top: 64" not in dashboard_qml:
+        errors.append(
+            "MainDashboard.qml debe mantener top: 64 para quedar "
+            "debajo de la barra flotante"
+        )
+
     gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     if "config/apps-catalog.json" not in gitignore:
         errors.append(".gitignore debe cubrir el catálogo heredado config/apps-catalog.json (Fase 4: ahora vive en ~/.cache/minato-nexus)")

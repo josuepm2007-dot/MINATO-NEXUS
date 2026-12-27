@@ -13,6 +13,9 @@ PanelWindow {
     }
 
     implicitHeight: 60
+    // Flota encima como el Dock: sin zona exclusiva, las apps usan
+    // toda la pantalla y la barra no las empuja hacia abajo.
+    exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
     // Auto-ocultar barra superior (toggle en Ajustes, como el Dock):
