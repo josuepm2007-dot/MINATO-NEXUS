@@ -11,12 +11,12 @@ errors = []
 
 
 def check_forbidden_artifacts():
-    forbidden_dirs = ["Minato.1.0", "Minato.2.0", "MINATO-Shell", "backups", ".next", "__pycache__"]
+    # "public" se prohibió tras borrar los huérfanos de AI Studio (Fase 3,
+    # 2026-12-27): Vite usa resources/ como publicDir, no debe reaparecer.
+    forbidden_dirs = ["Minato.1.0", "Minato.2.0", "MINATO-Shell", "backups", ".next", "__pycache__", "public"]
     for d in forbidden_dirs:
         if (ROOT / d).exists():
             errors.append(f"Directorio residual/prohibido encontrado: {d}")
-    if (ROOT / "public").exists() and not (ROOT / "public" / "assets" / "aistudio").exists():
-        errors.append("Directorio residual/prohibido encontrado: public")
 
     forbidden_root_files = [
         ".env",
@@ -238,6 +238,9 @@ def check_required_files():
         "package-lock.json",
         "resources/themes/Theme.qml",
         "resources/themes/qmldir",
+        "design/tokens.json",
+        "scripts/dev/generate-tokens.py",
+        "docs/SYNC.md",
         "scripts/system/install-autostart.sh",
         "scripts/system/uninstall-autostart.sh",
         "scripts/system/minato-shell.service",
@@ -338,34 +341,71 @@ def check_functional_scripts():
         errors.append(f"wifi-connect.sh con SSID vacío debería fallar con ERR:empty_ssid (rc={wconn.returncode}, out='{wconn.stdout.strip()}')")
 
 
+def load_design_tokens():
+    """Fuente única de diseño (Fase 3): design/tokens.json."""
+    try:
+        return json.loads((ROOT / "design" / "tokens.json").read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"design/tokens.json ilegible: {exc}")
+        return None
+
+
+def check_design_tokens_sync():
+    """Theme.qml, index.css y TAB_BACKGROUNDS deben derivar de tokens.json.
+
+    Regenera en memoria vía scripts/dev/generate-tokens.py --check y
+    compara; cualquier edición a mano de un archivo generado (o cambio
+    en tokens.json sin regenerar) hace fallar la validación.
+    """
+    if load_design_tokens() is None:
+        return
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    res = subprocess.run(
+        ["python3", "-B", str(ROOT / "scripts" / "dev" / "generate-tokens.py"), "--check"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if res.returncode != 0:
+        detail = (res.stdout + res.stderr).strip().replace("\n", "; ")
+        errors.append(
+            "Tokens de diseño desincronizados de design/tokens.json "
+            f"(regenera con scripts/dev/generate-tokens.py): {detail}"
+        )
+
+
 def check_m03_dock_suite():
     import tempfile
+
+    tokens = load_design_tokens() or {}
+    trio = tokens.get("colors", {})
 
     dock_qml = (ROOT / "src" / "dashboard" / "Dock.qml").read_text(encoding="utf-8")
     for required_token in (
         "iconSize: 48",
         "maxZoom: 1.40",
         "zoomRadius: 198",
-        "#BF6BFF",
+        trio.get("accent", ""),
         "runningPoller",
         "repairRunner",
         "appLauncher",
         "contextMenuPanel",
         "iconFailed",
     ):
-        if required_token not in dock_qml:
+        if required_token and required_token not in dock_qml:
             errors.append(f"Falta requisito M-03 '{required_token}' en src/dashboard/Dock.qml")
 
     # Sistema trío neón (pedido por Josué el 2026-12-27): morado principal,
-    # azul neón secundario y azul eléctrico para datos vivos. Theme.qml debe
-    # declarar los tres tokens con sus valores exactos.
+    # azul neón secundario y azul eléctrico para datos vivos. Los valores
+    # exactos viven en design/tokens.json (fuente única, Fase 3);
+    # Theme.qml generado debe declararlos tal cual.
     theme_qml = (ROOT / "resources" / "themes" / "Theme.qml").read_text(encoding="utf-8")
-    for token_name, token_hex in (
-        ("accent", "#BF6BFF"),
-        ("accentBlue", "#2E9BFF"),
-        ("accentElectric", "#00E5FF"),
-    ):
-        if not re.search(rf"property color {token_name}:\s*\"{token_hex}\"", theme_qml):
+    for token_name in ("accent", "accentBlue", "accentElectric"):
+        token_hex = trio.get(token_name, "")
+        if not token_hex or not re.search(
+            rf"property color {token_name}:\s*\"{re.escape(token_hex)}\"", theme_qml
+        ):
             errors.append(
                 f"Falta token del trío neón M-03 '{token_name}: {token_hex}' en resources/themes/Theme.qml"
             )
@@ -657,6 +697,7 @@ def main():
     check_m02_security_and_regressions()
     check_functional_scripts()
     check_m03_dock_suite()
+    check_design_tokens_sync()
     check_architecture_rules()
 
     if errors:

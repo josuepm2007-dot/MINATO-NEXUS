@@ -34,8 +34,6 @@ MINATO/
 ├── web/                      # Demo web oficial (React): App, componentes, pestañas y datos de ejemplo
 ├── index.html / package.json / package-lock.json / vite.config.ts / tsconfig.json
 │                             # Soporte de la demo web (npm ci reproduce el entorno)
-├── metadata.json             # Metadatos heredados de AI Studio
-├── public/assets/aistudio/   # 3 imágenes huérfanas de AI Studio, sin uso actual (pendiente decidir)
 ├── tests/
 │   ├── validate.sh           # Suite de validación estática (Bash, Python, JSON, QML)
 │   └── validate_project.py   # Imports, rutas Qt.resolvedUrl, reglas M-02/M-03 y de arquitectura

@@ -11,8 +11,8 @@
    - `resources/`: activos estáticos separados en `images/`, `wallpapers/` y el singleton `themes/Theme.qml`.
    - `scripts/`: agrupados por dominio (`system/`, `network/`, `audio/`, `applications/`). Son la capa puente con el sistema: reciben argumentos simples (y secretos solo por stdin) y devuelven texto/JSON parseable.
    - `config/`: `apps.json` es configuración versionada del Dock; `apps-catalog.json` es **generado por equipo** desde los `.desktop` locales, está en `.gitignore` y lo regeneran `start-minato.sh` (`dock-manager.py --ensure`) o el reescaneo del Dock.
-   - `web/`: **demo web oficial** en React + Vite del mismo diseño, con datos de ejemplo en `web/data/`. No se conecta al sistema; su soporte vive en la raíz (`index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`).
-   - `public/assets/aistudio/`: imágenes huérfanas heredadas de AI Studio, sin uso actual (Vite usa `resources/` como `publicDir`). Se conservan hasta decidir su destino; no añadas assets nuevos ahí.
+   - `web/`: **demo web oficial** en React + Vite del mismo diseño, con datos de ejemplo en `web/data/`. Es vitrina/laboratorio sincronizado, no una segunda implementación libre (ver `docs/SYNC.md`). No se conecta al sistema; su soporte vive en la raíz (`index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`).
+   - `design/tokens.json`: **fuente única de verdad del diseño** (Fase 3). De ahí se generan `resources/themes/Theme.qml`, el bloque de variables de `web/index.css` y `TAB_BACKGROUNDS` en `web/data/minatoData.ts` con `scripts/dev/generate-tokens.py`. Los archivos generados no se editan a mano; la validación falla si se desincronizan.
    - `tests/`: validación estática y funcional sin GUI (`validate.sh` + `validate_project.py`).
 
 > **Nota de organización**: No se crearon directorios vacíos artificiales (`src/models/`, `resources/icons/`) porque los componentes actuales encapsulan su estado e invocaciones `Process` directamente en cada módulo QML y los iconos provienen del tema del sistema vía `Quickshell.iconPath(...)`. La capa `src/services/` está planificada por fases (sección 7), no creada vacía.
@@ -112,7 +112,7 @@ Reglas de capa:
 | Una pieza visual reutilizable sin estado de ventana | `src/components/` |
 | Un widget autónomo componible | `src/widgets/` |
 | Una llamada nueva al sistema | Script en `scripts/<dominio>/`, invocado desde QML |
-| Un color/medida compartido | `resources/themes/Theme.qml` (singleton) |
+| Un color/medida compartido | `design/tokens.json` + regenerar (`scripts/dev/generate-tokens.py`); nunca literal suelto en un componente |
 | Una imagen de UI / fondo | `resources/images/` / `resources/wallpapers/` (con crédito si es de terceros) |
 | Configuración editable por el usuario | `config/` (versionada) o generada + `.gitignore` si depende del equipo |
 | Algo solo de la demo web | `web/` (nunca mezclar con el shell QML) |
@@ -134,7 +134,9 @@ Criterio de aceptación de cada fase: `tests/validate.sh` en verde, arranque gr�
 ## 8. Validación
 
 ```bash
-bash tests/validate.sh   # Bash, Python, JSON, QML, reglas M-02/M-03 y de arquitectura
+bash tests/validate.sh   # Bash, Python, JSON, QML, reglas M-02/M-03, arquitectura y sincronía de tokens
+python3 scripts/dev/generate-tokens.py          # regenera Theme.qml/CSS/TAB_BACKGROUNDS desde design/tokens.json
+python3 scripts/dev/generate-tokens.py --check  # solo verifica sincronía (lo corre la validación)
 npm ci && npm run lint && npm run build   # demo web: typecheck + build
 ```
 

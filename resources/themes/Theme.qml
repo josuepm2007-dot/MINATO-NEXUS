@@ -1,23 +1,18 @@
 pragma Singleton
 import QtQuick
 
-// Sistema de diseño MINATO (Fase 2): TRÍO neón sobre cristal
-// semitransparente, para que el fondo de cada módulo se vea a través de
-// las cajas. Pedido por Josué el 2026-12-27: "más neón, de 3 colores
-// distintos: azul, morado, azul eléctrico, más transparentes".
-// Reparto con criterio (no mezclar al azar):
-//   · Morado (accent)      = acento principal: pestaña activa, selección,
-//                            toggles encendidos, botón primario, foco.
-//   · Azul eléctrico       = datos/valores vivos: cifras (%, °C, Mbps),
-//     (accentElectric)       sliders, anillos de progreso, indicadores.
-//   · Azul neón            = secundario/informativo: iconos de sección,
-//     (accentBlue)           títulos/etiquetas de grupo, bordes finos de
-//                            tarjetas, acciones secundarias.
-// Gradientes: morado → azul eléctrico. Glow: borde halo neón más marcado
-// en elementos activos. Excepción funcional: gradiente Kelvin.
-// Los colores de estado (success/warning/danger) van en tono neón sobrio
-// y se usan SOLO para estado real, nunca como decoración.
-// Espejo exacto de los tokens de la demo web (web/index.css).
+// ============================================================
+// GENERADO desde design/tokens.json — NO EDITAR A MANO.
+// Para cambiar el diseño: edita design/tokens.json y corre
+//   python3 scripts/dev/generate-tokens.py
+// La validación (tests/validate.sh) falla si esto se desincroniza.
+// Ver docs/SYNC.md.
+// ============================================================
+// Sistema de diseño MINATO: TRÍO neón sobre cristal semitransparente.
+// Reparto: morado (accent) = principal; azul eléctrico (accentElectric)
+// = datos vivos; azul neón (accentBlue) = secundario/informativo.
+// Gradientes morado -> azul eléctrico; glow = borde halo neón.
+// Estados solo para estado real. Excepción funcional: gradiente Kelvin.
 QtObject {
     // ---------- Trío neón ----------
     readonly property color accent: "#BF6BFF"
@@ -38,19 +33,15 @@ QtObject {
     readonly property color accentElectricGlow: "#8000E5FF"
 
     // ---------- Cristal semitransparente ----------
-    // Un escalón más transparente (2026-12-27): se ve el fondo del módulo
-    // a través sin perder legibilidad del texto.
     readonly property real glassCardOpacity: 0.35
     readonly property real glassPanelOpacity: 0.48
     readonly property real glassBarOpacity: 0.45
     readonly property real glassDockOpacity: 0.48
 
     // ---------- Imagen de fondo por módulo ----------
-    // PUNTO ÚNICO: para cambiar la imagen de fondo de un módulo, basta
-    // reemplazar el archivo en resources/images/ o apuntar aquí a otro.
-    // Cada pestaña pinta esta imagen detrás de sus cajas de cristal,
-    // con un velo oscuro encima para mantener la legibilidad.
-    // Espejo web: TAB_BACKGROUNDS en web/data/minatoData.ts.
+    // PUNTO ÚNICO en design/tokens.json (moduleBackgrounds): cada
+    // pestaña pinta esta imagen detrás de sus cajas de cristal, con
+    // un velo oscuro encima para mantener la legibilidad.
     readonly property url bgOverview: Qt.resolvedUrl("../images/fondo.jpg")
     readonly property url bgMusic: Qt.resolvedUrl("../images/musica.png")
     readonly property url bgBrightness: Qt.resolvedUrl("../images/brillo.png")
@@ -104,15 +95,4 @@ QtObject {
     // ---------- Medidas de shell ----------
     readonly property int barHeight: 46
     readonly property int dockHeight: 74
-
-    // ---------- Alias de compatibilidad (nombres anteriores) ----------
-    // Red de seguridad para referencias viejas: cyan ahora sí es el azul
-    // eléctrico, blue el azul neón y violet/magenta el morado principal.
-    readonly property color cyan: accentElectric
-    readonly property color blue: accentBlue
-    readonly property color violet: accent
-    readonly property color lilac: textSecondary
-    readonly property color magenta: accent
-    readonly property color emerald: success
-    readonly property color amber: warning
 }

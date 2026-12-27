@@ -3,40 +3,57 @@
 
 @layer base {
   :root {
-    /* Tokens de diseño MINATO (espejo de resources/themes/Theme.qml, Fase 2).
-       Tres neones con reparto fijo:
-       - Morado: acento principal (pestaña activa, selección, toggles
-         encendidos, botón primario, foco).
-       - Azul eléctrico: datos/valores vivos (cifras, sliders, anillos).
-       - Azul neón: secundario/informativo (iconos de sección, etiquetas
-         de grupo, bordes finos de tarjeta, acciones secundarias).
-       Gradientes: morado -> azul eléctrico. Cristal semitransparente con
-       backdrop-blur: el fondo de cada módulo se ve a través de las cajas.
-       Éxito/aviso/error en tono neón sobrio, solo para estado real. */
+    /* BEGIN GENERATED TOKENS — desde design/tokens.json, no editar a mano.
+       Regenerar: python3 scripts/dev/generate-tokens.py (ver docs/SYNC.md).
+       Trío neón: morado = principal, azul eléctrico = datos vivos,
+       azul neón = secundario. Estados solo para estado real. */
     --accent: #BF6BFF;
     --accent-strong: #9333EA;
     --accent-glow: rgba(191, 107, 255, 0.65);
     --neon-blue: #2E9BFF;
     --neon-electric: #00E5FF;
-    /* Cristal: opacidad de tarjetas y paneles (ver Theme.qml). */
+    --accent-soft: rgba(191, 107, 255, 0.18);
+    --neon-blue-soft: rgba(46, 155, 255, 0.18);
+    --neon-electric-soft: rgba(0, 229, 255, 0.18);
+    --accent-border: rgba(191, 107, 255, 0.50);
+    --neon-blue-border: rgba(46, 155, 255, 0.40);
+    --neon-electric-border: rgba(0, 229, 255, 0.50);
     --glass-card-opacity: 0.35;
     --glass-panel-opacity: 0.48;
     --glass-bar-opacity: 0.45;
     --glass-dock-opacity: 0.48;
-    /* Intensidad de la imagen de fondo de cada módulo. */
     --module-bg-opacity: 0.40;
-    --bg-deep: #090b14;
-    --bg-surface: #0f1424;
-    --bg-elevated: #161c30;
-    --text-primary: #f4f7fb;
-    --text-secondary: #c3ccdc;
-    --text-muted: #9aa7be;
+    --bg-deep: #090B14;
+    --bg-surface: #0F1424;
+    --bg-elevated: #161C30;
+    --text-primary: #F4F7FB;
+    --text-secondary: #C3CCDC;
+    --text-muted: #9AA7BE; /* override web, ver tokens.json */
+    --border-hairline: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --specular-top: rgba(255, 255, 255, 0.16);
     --success: #2EE6A8;
     --warning: #FFCE3A;
     --danger: #FF4D7E;
+    --font-caption: 11px;
+    --font-body-sm: 12px;
+    --font-body: 13px;
+    --font-body-lg: 15px;
+    --font-title: 18px;
+    --font-display: 24px;
+    --font-hero: 32px;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 20px;
+    --space-xxl: 24px;
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 22px;
+    --bar-height: 46px;
+    --dock-height: 74px;
+    /* END GENERATED TOKENS */
 
     font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     color-scheme: dark;

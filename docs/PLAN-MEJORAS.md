@@ -100,21 +100,30 @@ autoarranque instala/desinstala limpio. **Responsable:** Josué en su máquina, 
 **Aceptación:** Centro de Control legible de un vistazo; una sola paleta;
 cero textos cortados en las vistas principales.
 
-## Fase 3 — Una sola fuente de verdad (QML ↔ demo web)
+## Fase 3 — Una sola fuente de verdad (QML ↔ demo web) — hecha en local, pendiente aprobación/subida
 
 **Objetivo:** que mantener dos implementaciones deje de ser la mayor deuda.
 
-- [ ] Declarar la demo como vitrina: refleja el diseño aprobado, no inventa funciones.
-- [ ] Tokens de diseño compartidos (colores, radios, espaciados) generados o espejados
-      desde una única definición.
-- [ ] Checklist de sincronización: todo cambio visual en QML anota su espejo en la demo
-      (y viceversa) en el mismo commit.
-- [ ] Decidir el destino de `public/assets/aistudio/` (3 imágenes huérfanas) y de los
-      widgets/paneles inactivos (`src/widgets/`, `CalendarPanel`, `SessionBar`,
-      `IndependentPanel`): componerlos, archivarlos o eliminarlos con registro.
+- [x] Declarar la demo como vitrina: refleja el diseño aprobado, no inventa funciones
+      (`docs/SYNC.md`).
+- [x] Tokens de diseño compartidos desde una única definición: `design/tokens.json`
+      (trío neón, neutros, estados, cristal, fondos de módulo, tipografía, espaciado,
+      radios) + generador `scripts/dev/generate-tokens.py` que produce
+      `resources/themes/Theme.qml`, el bloque de variables de `web/index.css` y
+      `TAB_BACKGROUNDS`. La validación falla si algo se desincroniza; la regla M-03
+      lee los colores desde la fuente única. Sin cambio visual (valores migrados tal cual;
+      alias viejos de Theme retirados tras verificar cero usos).
+- [x] Checklist de sincronización en `docs/SYNC.md`: qué se espeja, qué no, excepciones
+      documentadas y flujo «tokens.json → regenerar → validar → capturas».
+- [ ] Decidir el destino de los huérfanos inventariados en `docs/SYNC.md`
+      (`resources/images/brillo_fondo.jpg`, `src/widgets/`,
+      `CalendarPanel`, `SessionBar`, `IndependentPanel`, `HomeTab`):
+      componerlos, archivarlos o eliminarlos con registro. **Decisión de Josué**
+      pendiente. Los huérfanos claros (`public/assets/aistudio/` y
+      `metadata.json`) se borraron el 2026-12-27 con su aprobación.
 
 **Aceptación:** ningún cambio visual queda en una sola mitad sin anotarlo;
-sin archivos huérfanos sin decidir.
+sin archivos huérfanos sin decidir (inventario listo, decisión pendiente).
 
 ## Fase 4 — Portabilidad e instalación amable
 

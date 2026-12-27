@@ -10,11 +10,11 @@ import {
   WifiNetwork,
 } from "../types";
 
-// Imagen de fondo de cada módulo (punto único): para cambiarla, basta
-// reemplazar el archivo en public/images/ o apuntar aquí a otra ruta.
-// Se pinta detrás de las cajas de cristal semitransparentes, con el velo
-// .module-bg-veil encima; la intensidad vive en --module-bg-opacity
-// (web/index.css). Espejo QML: bgOverview/bgMusic/... en Theme.qml.
+// BEGIN GENERATED TOKENS — desde design/tokens.json, no editar a mano.
+// Imagen de fondo de cada módulo: la ruta vive en design/tokens.json
+// (moduleBackgrounds); el archivo es el mismo que usa QML porque Vite
+// sirve resources/ como publicDir. Intensidad: --module-bg-opacity.
+// Regenerar: python3 scripts/dev/generate-tokens.py (ver docs/SYNC.md).
 export const TAB_BACKGROUNDS = {
   overview: "/images/fondo.jpg",
   music: "/images/musica.png",
@@ -23,6 +23,7 @@ export const TAB_BACKGROUNDS = {
   bluetooth: "/images/blutu.png",
   settings: "/images/ajustes.png",
 } as const;
+// END GENERATED TOKENS
 
 function deriveCanonicalId(raw: RawConfigApp): string {
   const desktop = (raw.desktopId ?? "").toLowerCase();
