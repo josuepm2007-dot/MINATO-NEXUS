@@ -125,7 +125,7 @@ cero textos cortados en las vistas principales.
 **Aceptación:** ningún cambio visual queda en una sola mitad sin anotarlo;
 sin archivos huérfanos sin decidir (inventario listo, decisión pendiente).
 
-## Fase 4 — Portabilidad e instalación amable (hecha en local el 2026-12-27, pendiente aprobación de Josué y validación real en su Kubuntu con la Fase 1)
+## Fase 4 — Portabilidad e instalación amable (publicada en GitHub el 2026-12-27, aprobada por Josué; validación real pendiente junto a la Fase 1 en su Kubuntu)
 
 **Objetivo:** que funcione en otra máquina sin editar código.
 
