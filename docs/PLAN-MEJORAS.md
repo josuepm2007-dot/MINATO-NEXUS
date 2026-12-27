@@ -100,7 +100,7 @@ autoarranque instala/desinstala limpio. **Responsable:** Josué en su máquina, 
 **Aceptación:** Centro de Control legible de un vistazo; una sola paleta;
 cero textos cortados en las vistas principales.
 
-## Fase 3 — Una sola fuente de verdad (QML ↔ demo web) — hecha en local, pendiente aprobación/subida
+## Fase 3 — Una sola fuente de verdad (QML ↔ demo web) (publicada en GitHub el 2026-12-27, aprobada por Josué; huérfanos claros borrados, resto del inventario pendiente de su decisión)
 
 **Objetivo:** que mantener dos implementaciones deje de ser la mayor deuda.
 
