@@ -1,0 +1,590 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+
+
+def check_forbidden_artifacts():
+    forbidden_dirs = ["Minato.1.0", "Minato.2.0", "MINATO-Shell", "backups", ".next", "__pycache__"]
+    for d in forbidden_dirs:
+        if (ROOT / d).exists():
+            errors.append(f"Directorio residual/prohibido encontrado: {d}")
+    if (ROOT / "public").exists() and not (ROOT / "public" / "assets" / "aistudio").exists():
+        errors.append("Directorio residual/prohibido encontrado: public")
+
+    forbidden_root_files = [
+        ".env",
+        ".env.local",
+    ]
+    for rf in forbidden_root_files:
+        if (ROOT / rf).exists():
+            errors.append(f"Archivo secreto residual en raíz: {rf}")
+
+    for path in ROOT.rglob("*"):
+        if ".aistudio" in path.parts or ".git" in path.parts or "node_modules" in path.parts or "dist" in path.parts:
+            continue
+        if path.is_dir() and path.name == "__pycache__":
+            errors.append(f"Directorio __pycache__ residual: {path.relative_to(ROOT)}")
+            continue
+        if path.is_file():
+            name = path.name
+            if name.endswith((".bak", ".old", ".pyc", ".key", ".pem")) or ".bak-" in name or name in {"=", "0", ".env", ".env.local"}:
+                errors.append(f"Archivo residual/backup/secreto encontrado: {path.relative_to(ROOT)}")
+
+
+def check_shell_scripts():
+    sh_files = [ROOT / "start-minato.sh", *sorted((ROOT / "scripts").rglob("*.sh"))]
+    for sh in sh_files:
+        if not sh.exists():
+            errors.append(f"Script esperado inexistente: {sh.relative_to(ROOT)}")
+            continue
+        res = subprocess.run(["bash", "-n", str(sh)], capture_output=True, text=True)
+        if res.returncode != 0:
+            errors.append(f"Error bash -n en {sh.relative_to(ROOT)}: {res.stderr.strip()}")
+        if not os.access(sh, os.X_OK):
+            errors.append(f"Falta permiso de ejecución (+x): {sh.relative_to(ROOT)}")
+
+
+def check_python_scripts():
+    import py_compile
+    py_files = [*sorted((ROOT / "scripts").rglob("*.py")), *sorted((ROOT / "tests").rglob("*.py"))]
+    for py in py_files:
+        try:
+            py_compile.compile(str(py), cfile=f"/tmp/minato_check_{py.stem}.pyc", doraise=True)
+        except py_compile.PyCompileError as exc:
+            errors.append(f"Error py_compile en {py.relative_to(ROOT)}: {exc}")
+    dock_mgr = ROOT / "scripts" / "applications" / "dock-manager.py"
+    if not os.access(dock_mgr, os.X_OK):
+        errors.append(f"Falta permiso de ejecución (+x): {dock_mgr.relative_to(ROOT)}")
+
+
+def check_json_configs():
+    for jf in sorted((ROOT / "config").glob("*.json")):
+        try:
+            data = json.loads(jf.read_text(encoding="utf-8"))
+            if not isinstance(data, list):
+                errors.append(f"{jf.relative_to(ROOT)} debe contener una lista JSON")
+        except Exception as exc:
+            errors.append(f"JSON inválido en {jf.relative_to(ROOT)}: {exc}")
+
+
+def strip_qml_comments_and_strings(text: str) -> str:
+    out = []
+    i = 0
+    n = len(text)
+    in_line_comment = False
+    in_block_comment = False
+    in_str = None
+    in_regex = False
+    in_char_class = False
+    last_non_ws = ""
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_line_comment:
+            if ch == "\n":
+                in_line_comment = False
+                out.append(ch)
+                last_non_ws = "\n"
+            i += 1
+            continue
+        if in_block_comment:
+            if ch == "*" and nxt == "/":
+                in_block_comment = False
+                i += 2
+            else:
+                i += 1
+            continue
+        if in_str:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == in_str:
+                in_str = None
+                last_non_ws = '"'
+            i += 1
+            continue
+        if in_regex:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == "[":
+                in_char_class = True
+            elif ch == "]" and in_char_class:
+                in_char_class = False
+            elif ch == "/" and not in_char_class:
+                in_regex = False
+                last_non_ws = ")"
+            elif ch == "\n":
+                in_regex = False
+                in_char_class = False
+                out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            in_line_comment = True
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            in_block_comment = True
+            i += 2
+            continue
+        if ch == "/" and last_non_ws in ("", "(", "=", ",", ":", "[", "!", "&", "|", "?", ";", "{", "}", "\n"):
+            in_regex = True
+            in_char_class = False
+            i += 1
+            continue
+        if ch in ('"', "'"):
+            in_str = ch
+            i += 1
+            continue
+        if not ch.isspace():
+            last_non_ws = ch
+        elif ch == "\n":
+            last_non_ws = "\n"
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def discover_qml_files():
+    ignored = {".aistudio", ".git", "node_modules", "dist", "backups"}
+    found = []
+    for p in ROOT.rglob("*.qml"):
+        if any(part in ignored for part in p.relative_to(ROOT).parts):
+            continue
+        if p.is_file():
+            found.append(p)
+    return sorted(set(found))
+
+
+def check_qml_files():
+    qml_files = discover_qml_files()
+    import_re = re.compile(r'^\s*import\s+"([^"]+)"', re.MULTILINE)
+    resolved_re = re.compile(r'Qt\.resolvedUrl\(\s*"([^"]+)"\s*(\+|\))')
+    bare_img_re = re.compile(r'source:\s*"([^"]+\.(?:png|jpg|jpeg|svg))"')
+
+    for qml in qml_files:
+        rel = qml.relative_to(ROOT)
+        if not qml.exists():
+            errors.append(f"Archivo QML faltante: {rel}")
+            continue
+        raw = qml.read_text(encoding="utf-8")
+
+        if "/home/jos_prrls" in raw or "MINATO-Shell" in raw and "User-Agent" not in raw and "--who=MINATO-Shell" not in raw:
+            for idx, line in enumerate(raw.splitlines(), 1):
+                if "/home/jos_prrls" in line:
+                    errors.append(f"Ruta hardcodeada de usuario en {rel}:{idx}")
+                elif "MINATO-Shell" in line and "User-Agent" not in line and "--who=MINATO-Shell" not in line:
+                    errors.append(f"Referencia heredada a MINATO-Shell en {rel}:{idx}")
+
+        cleaned = strip_qml_comments_and_strings(raw)
+        if cleaned.count("{") != cleaned.count("}"):
+            errors.append(f"Llaves desbalanceadas en {rel}: {{={cleaned.count('{')}, }}={cleaned.count('}')}")
+        if cleaned.count("(") != cleaned.count(")"):
+            errors.append(f"Paréntesis desbalanceados en {rel}: (={cleaned.count('(')}, )={cleaned.count(')')}")
+
+        for match in import_re.finditer(raw):
+            target = (qml.parent / match.group(1)).resolve()
+            if not target.is_dir():
+                errors.append(f"Import relativo inválido en {rel}: {match.group(1)}")
+
+        for match in resolved_re.finditer(raw):
+            rel_path = match.group(1)
+            suffix = match.group(2)
+            candidate = (qml.parent / rel_path).resolve()
+            if suffix == "+":
+                # Directory prefix e.g. "../../resources/wallpapers/"
+                if not candidate.is_dir():
+                    errors.append(f"Directorio Qt.resolvedUrl inexistente en {rel}: {rel_path}")
+            else:
+                if not candidate.exists():
+                    errors.append(f"Ruta Qt.resolvedUrl inexistente en {rel}: {rel_path}")
+
+        for match in bare_img_re.finditer(raw):
+            errors.append(f"Ruta de imagen sin Qt.resolvedUrl en {rel}: {match.group(1)}")
+
+    qmldir = ROOT / "resources" / "themes" / "qmldir"
+    if not qmldir.exists():
+        errors.append("Falta resources/themes/qmldir")
+    else:
+        for line in qmldir.read_text(encoding="utf-8").splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 4 and parts[0] == "singleton":
+                target = qmldir.parent / parts[3]
+                if not target.exists():
+                    errors.append(f"Archivo declarado en qmldir inexistente: {parts[3]}")
+
+
+def check_required_files():
+    required = [
+        ".gitignore",
+        "shell.qml",
+        "start-minato.sh",
+        "README.md",
+        "LICENSE",
+        "docs/ARCHITECTURE.md",
+        "docs/AUDIT_REPORT.md",
+        "docs/RECOVERY.md",
+        "config/apps.json",
+        "config/apps-catalog.json",
+        "resources/themes/Theme.qml",
+        "resources/themes/qmldir",
+        "scripts/system/install-autostart.sh",
+        "scripts/system/minato-shell.service",
+        "scripts/system/monitor.sh",
+        "scripts/system/stop-minato.sh",
+    ]
+    for item in required:
+        if not (ROOT / item).exists():
+            errors.append(f"Archivo requerido faltante: {item}")
+
+
+def check_m02_security_and_regressions():
+    code_files = [
+        ROOT / "start-minato.sh",
+        ROOT / "shell.qml",
+        *sorted((ROOT / "scripts").rglob("*.sh")),
+        *sorted((ROOT / "scripts").rglob("*.py")),
+        *sorted((ROOT / "scripts").rglob("*.service")),
+        *discover_qml_files(),
+    ]
+    secret_patterns = [
+        ("clave privada PEM", re.compile(r"BEGIN (?:RSA |OPENSSH |EC |)PRIVATE KEY")),
+        ("token API", re.compile(r"(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35})")),
+    ]
+
+    for path in code_files:
+        rel = path.relative_to(ROOT)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for idx, line in enumerate(text.splitlines(), 1):
+            if "minato2026" in line:
+                errors.append(f"Contraseña hardcodeada 'minato2026' encontrada en {rel}:{idx}")
+            if re.search(r"pkill\b.*quickshell", line):
+                errors.append(f"Uso inseguro de pkill sobre quickshell en {rel}:{idx}")
+            if re.search(r"kquitapp6\b.*plasmashell|systemctl\b.*\bmask\b.*plasma", line):
+                errors.append(f"Desactivación insegura de plasmashell en {rel}:{idx}")
+            if "minato-only-shell" in line and not (str(rel) == "scripts/system/install-autostart.sh" and "rm -f" in line):
+                errors.append(f"Referencia activa a minato-only-shell en {rel}:{idx}")
+            for label, pat in secret_patterns:
+                if pat.search(line):
+                    errors.append(f"Posible secreto ({label}) en {rel}:{idx}")
+
+    for sim_target in ["src/modules/OverviewTab.qml", "src/modules/HomeTab.qml", "src/dashboard/IndependentPanel.qml"]:
+        text = (ROOT / sim_target).read_text(encoding="utf-8")
+        if '"24°C"' in text or '"Despejado"' in text:
+            errors.append(f"Valor meteorológico simulado encontrado en {sim_target}")
+
+    music_text = (ROOT / "src/modules/MusicTab.qml").read_text(encoding="utf-8")
+    if "var vol = 68" in music_text or "var pvol = 85" in music_text:
+        errors.append("Valores simulados de volumen heredados en src/modules/MusicTab.qml")
+
+    start_text = (ROOT / "start-minato.sh").read_text(encoding="utf-8")
+    for token in ("stop-minato.sh", "minato.pid", "minato-shell.log"):
+        if token not in start_text:
+            errors.append(f"start-minato.sh no integra '{token}'")
+
+    svc_text = (ROOT / "scripts/system/minato-shell.service").read_text(encoding="utf-8")
+    if "ExecStop=" not in svc_text:
+        errors.append("minato-shell.service debe definir ExecStop=")
+
+
+def check_functional_scripts():
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    chk = subprocess.run(["bash", str(ROOT / "start-minato.sh"), "--check"], capture_output=True, text=True, env=env)
+    if chk.returncode != 0 or "OK:" not in chk.stdout:
+        errors.append(f"start-minato.sh --check falló: rc={chk.returncode} out={chk.stdout.strip()} err={chk.stderr.strip()}")
+
+    stp = subprocess.run(["bash", str(ROOT / "scripts/system/stop-minato.sh"), "--help"], capture_output=True, text=True, env=env)
+    if stp.returncode != 0:
+        errors.append(f"stop-minato.sh --help falló: rc={stp.returncode}")
+
+    autostart = subprocess.run(["bash", str(ROOT / "scripts/system/install-autostart.sh"), "--only-minato"], capture_output=True, text=True, env=env)
+    if autostart.returncode == 0:
+        errors.append("install-autostart.sh --only-minato debería rechazarse con código distinto de 0")
+
+    mon_bar = subprocess.run(["bash", str(ROOT / "scripts/system/monitor.sh")], capture_output=True, text=True, env=env)
+    bar_line = mon_bar.stdout.strip()
+    bar_parts = bar_line.split("|")
+    if mon_bar.returncode != 0 or len(bar_parts) != 8:
+        errors.append(f"monitor.sh formato Bar inválido: rc={mon_bar.returncode} salida='{bar_line}'")
+    elif not (bar_parts[0].isdigit() and bar_parts[1].isdigit()):
+        errors.append(f"monitor.sh debe reportar CPU y RAM reales numéricos en Linux: '{bar_line}'")
+
+    mon_ext = subprocess.run(["bash", str(ROOT / "scripts/system/monitor.sh"), "--extended"], capture_output=True, text=True, env=env)
+    ext_keys = {line.split("=", 1)[0] for line in mon_ext.stdout.splitlines() if "=" in line}
+    expected_keys = {"cpu", "ram", "temp", "battery", "storage_pct", "volume", "brightness", "gpu"}
+    missing_keys = sorted(expected_keys - ext_keys)
+    if mon_ext.returncode != 0 or missing_keys:
+        errors.append(f"monitor.sh --extended incompleto (faltan {missing_keys})")
+
+    spd = subprocess.run(["bash", str(ROOT / "scripts/network/wifi-speed.sh"), "nonexistent_iface_xyz"], capture_output=True, text=True, env=env)
+    if spd.returncode != 0 or spd.stdout.strip() != "N/D":
+        errors.append(f"wifi-speed.sh ante interfaz inexistente devolvió '{spd.stdout.strip()}' (rc={spd.returncode})")
+
+    wconn = subprocess.run(["bash", str(ROOT / "scripts/network/wifi-connect.sh"), ""], capture_output=True, text=True, env=env)
+    if wconn.returncode == 0 or "ERR:empty_ssid" not in wconn.stdout:
+        errors.append(f"wifi-connect.sh con SSID vacío debería fallar con ERR:empty_ssid (rc={wconn.returncode}, out='{wconn.stdout.strip()}')")
+
+
+def check_m03_dock_suite():
+    import tempfile
+
+    dock_qml = (ROOT / "src" / "dashboard" / "Dock.qml").read_text(encoding="utf-8")
+    for required_token in (
+        "iconSize: 48",
+        "maxZoom: 1.40",
+        "zoomRadius: 198",
+        "#00BFFF",
+        "runningPoller",
+        "repairRunner",
+        "appLauncher",
+        "contextMenuPanel",
+        "iconFailed",
+    ):
+        if required_token not in dock_qml:
+            errors.append(f"Falta requisito M-03 '{required_token}' en src/dashboard/Dock.qml")
+
+    action_sh = (ROOT / "scripts" / "applications" / "minato-action.sh").read_text(encoding="utf-8")
+    if "ERR:not_found:" not in action_sh or "CLASSES_JSON" not in action_sh:
+        errors.append("minato-action.sh no implementa validación de comando o clases dinámicas")
+
+    dock_py = ROOT / "scripts" / "applications" / "dock-manager.py"
+    dock_py_text = dock_py.read_text(encoding="utf-8")
+    if "shell=True" in dock_py_text or "os.system" in dock_py_text:
+        errors.append("Uso inseguro de shell=True / os.system en dock-manager.py")
+
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    with tempfile.TemporaryDirectory(prefix="minato_m03_test_") as tmp:
+        tmp_path = Path(tmp)
+        env["XDG_STATE_HOME"] = str(tmp_path / "state")
+
+        dir_user = tmp_path / "apps_user"
+        dir_sys = tmp_path / "apps_sys"
+        dir_user.mkdir()
+        dir_sys.mkdir()
+
+        # 1. App normal con %U y duplicado en dir_sys (debe ganar dir_user)
+        (dir_user / "org.example.editor.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=Minato Edit\nIcon=accessories-text-editor\nExec=/bin/true %U\nStartupWMClass=MinatoEdit\n",
+            encoding="utf-8",
+        )
+        (dir_sys / "org.example.editor.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=Minato Edit Old\nIcon=old\nExec=/bin/false %U\n",
+            encoding="utf-8",
+        )
+        # 2. App sin icono estándar y con espacios/comillas en Exec
+        (dir_sys / "noicon.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=NoIconApp\nExec=\"/bin/true\" --flag %f\n",
+            encoding="utf-8",
+        )
+        # 3. Entradas que deben filtrarse
+        (dir_sys / "hidden.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=HiddenApp\nNoDisplay=true\nExec=/bin/true\n",
+            encoding="utf-8",
+        )
+        (dir_sys / "term.desktop").write_text(
+            "[Desktop Entry]\nType=Application\nName=TermApp\nTerminal=true\nExec=/bin/true\n",
+            encoding="utf-8",
+        )
+        (dir_sys / "broken.desktop").write_text("<<<INVALID DESKTOP>>>\n", encoding="utf-8")
+
+        cat_file = tmp_path / "apps-catalog.json"
+        apps_file = tmp_path / "apps.json"
+
+        scan_res = subprocess.run(
+            [
+                "python3",
+                "-B",
+                str(dock_py),
+                "--scan",
+                "--quiet",
+                "--dirs",
+                f"{dir_user}:{dir_sys}",
+                "--catalog-file",
+                str(cat_file),
+                "--apps-file",
+                str(apps_file),
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        if scan_res.returncode != 0:
+            errors.append(f"M-03 dock-manager --scan falló: {scan_res.stderr}")
+            return
+
+        cat_data = json.loads(cat_file.read_text(encoding="utf-8"))
+        names = [a["name"] for a in cat_data]
+        if "Minato Edit" not in names or "Minato Edit Old" in names:
+            errors.append(f"M-03 deduplicación por desktopId falló: {names}")
+        if "HiddenApp" in names or "TermApp" in names:
+            errors.append(f"M-03 filtrado NoDisplay/Terminal falló: {names}")
+        no_icon_item = next((a for a in cat_data if a["name"] == "NoIconApp"), None)
+        if not no_icon_item or no_icon_item["icon"] != "application-x-executable" or "%f" in " ".join(no_icon_item["command"]):
+            errors.append(f"M-03 manejo de app sin icono / códigos %f falló: {no_icon_item}")
+
+        # 4. Recuperación ante JSON corrupto
+        apps_file.write_text("{corrupto!!!", encoding="utf-8")
+        rep_res = subprocess.run(
+            [
+                "python3",
+                "-B",
+                str(dock_py),
+                "--ensure",
+                "--apps-file",
+                str(apps_file),
+                "--catalog-file",
+                str(cat_file),
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        if rep_res.returncode != 0:
+            errors.append(f"M-03 --ensure sobre JSON corrupto falló: {rep_res.stderr}")
+        else:
+            rep_info = json.loads(rep_res.stdout)
+            repaired_apps = json.loads(apps_file.read_text(encoding="utf-8"))
+            if not rep_info.get("repaired") or not isinstance(repaired_apps, list) or len(repaired_apps) == 0:
+                errors.append(f"M-03 recuperación de configuración corrupta incompleta: {rep_info}")
+
+        # 4b. Fijar, reordenar, persistir y quitar favoritos (simulando reinicio)
+        pinned_seq = [
+            {"name": "Visual Studio Code", "icon": "vscode", "command": ["/usr/share/code/code"], "desktopId": "code", "wmClass": "code"},
+            {"name": "Spotify", "icon": "spotify", "command": ["spotify"], "desktopId": "spotify", "wmClass": "spotify"},
+            no_icon_item,
+        ]
+        apps_file.write_text(json.dumps(pinned_seq), encoding="utf-8")
+        # Reordenar: mover NoIconApp a posición 0 y quitar Spotify
+        reordered = [pinned_seq[2], pinned_seq[0]]
+        apps_file.write_text(json.dumps(reordered), encoding="utf-8")
+        persist_res = subprocess.run(
+            ["python3", "-B", str(dock_py), "--ensure", "--apps-file", str(apps_file), "--catalog-file", str(cat_file)],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        reloaded = json.loads(apps_file.read_text(encoding="utf-8"))
+        if persist_res.returncode != 0 or [x["name"] for x in reloaded] != ["NoIconApp", "Visual Studio Code"]:
+            errors.append(f"M-03 persistencia tras reordenar/quitar falló: {[x.get('name') for x in reloaded]}")
+
+        # 5. Reconocimiento de aplicaciones abiertas sin falsos positivos
+        apps_file.write_text(
+            json.dumps(
+                [
+                    {"name": "Visual Studio Code", "icon": "vscode", "command": ["/usr/share/code/code"], "desktopId": "code", "wmClass": "code"},
+                    {"name": "Spotify", "icon": "spotify", "command": ["spotify"], "desktopId": "spotify", "wmClass": "spotify"},
+                ]
+            ),
+            encoding="utf-8",
+        )
+        mock_proc = tmp_path / "proc"
+        for pid, comm, cmd in (
+            ("101", "spotify", b"spotify\x00"),
+            ("102", "codex", b"/usr/bin/codex\x00"),
+            ("103", "noiconapp", b"/bin/true\x00--flag\x00"),
+            ("104", "quickshell", b"quickshell\x00-p\x00.\x00"),
+        ):
+            p = mock_proc / pid
+            p.mkdir(parents=True)
+            (p / "comm").write_text(comm + "\n", encoding="utf-8")
+            (p / "cmdline").write_bytes(cmd)
+
+        # Añadimos Dolphin para verificar app abierta NO fijada sin confundir /bin/true
+        cat_with_dolphin = cat_data + [
+            {"name": "Dolphin", "icon": "org.kde.dolphin", "command": ["dolphin"], "desktopId": "org.kde.dolphin", "wmClass": "dolphin"}
+        ]
+        cat_file.write_text(json.dumps(cat_with_dolphin), encoding="utf-8")
+        dp = mock_proc / "105"
+        dp.mkdir(parents=True)
+        (dp / "comm").write_text("dolphin\n", encoding="utf-8")
+        (dp / "cmdline").write_bytes(b"/usr/bin/dolphin\x00")
+
+        run_res = subprocess.run(
+            [
+                "python3",
+                "-B",
+                str(dock_py),
+                "--running",
+                "--apps-file",
+                str(apps_file),
+                "--catalog-file",
+                str(cat_file),
+                "--proc-root",
+                str(mock_proc),
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        if run_res.returncode != 0:
+            errors.append(f"M-03 --running falló: {run_res.stderr}")
+        else:
+            running_list = json.loads(run_res.stdout).get("running", [])
+            running_names = {r["name"]: r["pinned"] for r in running_list}
+            if running_names.get("Spotify") is not True or running_names.get("Dolphin") is not False:
+                errors.append(f"M-03 detección de abiertas/fijadas incorrecta: {running_names}")
+            if "Visual Studio Code" in running_names:
+                errors.append("M-03 falso positivo: 'codex' activó 'Visual Studio Code'")
+
+    # 6. Pruebas de minato-action.sh (app inexistente y comando válido)
+    missing_act = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "applications" / "minato-action.sh"), "fakeapp", "/nonexistent/minato_missing_bin"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if missing_act.returncode != 127 or "ERR:not_found:" not in missing_act.stderr:
+        errors.append(f"M-03 minato-action.sh ante app inexistente falló: rc={missing_act.returncode} err={missing_act.stderr.strip()}")
+
+    ok_act = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "applications" / "minato-action.sh"), "testtrue", "toggle", "/bin/true"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if ok_act.returncode != 0 or "OK:" not in ok_act.stdout:
+        errors.append(f"M-03 minato-action.sh con comando válido falló: rc={ok_act.returncode} out={ok_act.stdout.strip()} err={ok_act.stderr.strip()}")
+
+
+def main():
+    check_required_files()
+    check_forbidden_artifacts()
+    check_shell_scripts()
+    check_python_scripts()
+    check_json_configs()
+    check_qml_files()
+    check_m02_security_and_regressions()
+    check_functional_scripts()
+    check_m03_dock_suite()
+
+    if errors:
+        print("FALLO EN VALIDACIÓN MINATO:")
+        for e in errors:
+            print(f"  - {e}")
+        sys.exit(1)
+
+    qml_count = len(discover_qml_files())
+    sh_count = len([ROOT / "start-minato.sh", *list((ROOT / "scripts").rglob("*.sh"))])
+    json_count = len(list((ROOT / "config").glob("*.json")))
+    wall_count = len(list((ROOT / "resources" / "wallpapers").glob("*.jpg")))
+    img_count = len(list((ROOT / "resources" / "images").glob("*")))
+    print(
+        f"VALIDACIÓN ESTÁTICA Y FUNCIONAL M-02/M-03 EXITOSA: {qml_count} QML, {sh_count} scripts Bash, "
+        f"{json_count} JSON, {img_count} imágenes UI, {wall_count} wallpapers verificados."
+    )
+
+
+if __name__ == "__main__":
+    main()

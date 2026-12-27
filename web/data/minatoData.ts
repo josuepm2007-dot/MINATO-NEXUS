@@ -1,0 +1,340 @@
+import appsPinnedJson from "../../config/apps.json";
+import appsCatalogJson from "../../config/apps-catalog.json";
+import {
+  BluetoothDevice,
+  DockAppItem,
+  EqPresetId,
+  NobolWeatherState,
+  RawConfigApp,
+  TrackItem,
+  WifiNetwork,
+} from "../types";
+
+export const TAB_BACKGROUNDS = {
+  overview: "/images/fondo.jpg",
+  music: "/images/musica.png",
+  brightness: "/images/brillo.png",
+  wifi: "/images/wifi.png",
+  bluetooth: "/images/blutu.png",
+  settings: "/images/ajustes.png",
+} as const;
+
+function deriveCanonicalId(raw: RawConfigApp): string {
+  const desktop = (raw.desktopId ?? "").toLowerCase();
+  const wm = (raw.wmClass ?? "").toLowerCase();
+  const name = raw.name.toLowerCase();
+  const cmdFirst = (raw.command[0] ?? "").split("/").pop()?.toLowerCase() ?? "";
+
+  if (desktop.includes("dolphin") || cmdFirst === "dolphin" || name === "dolphin") return "dolphin";
+  if (desktop.includes("konsole") || cmdFirst === "konsole" || name === "konsole") return "konsole";
+  if (desktop.includes("kate") || cmdFirst === "kate" || name === "kate") return "kate";
+  if (desktop.includes("spotify") || cmdFirst === "spotify" || name === "spotify") return "spotify";
+  if (desktop === "code" || wm === "code" || cmdFirst === "code" || name.includes("visual studio code")) {
+    return "vscode";
+  }
+  if (
+    desktop.includes("systemsettings") ||
+    cmdFirst === "systemsettings" ||
+    name.includes("system settings") ||
+    name.includes("configuración")
+  ) {
+    return "systemsettings";
+  }
+  if (desktop.includes("firefox") || cmdFirst === "firefox" || name === "firefox") return "firefox";
+
+  const base = (desktop || cmdFirst || name).replace(/[^a-z0-9._-]+/g, "-");
+  return base || "app";
+}
+
+function deriveAccent(id: string, index: number): string {
+  switch (id) {
+    case "spotify":
+      return "#34D399";
+    case "konsole":
+      return "#00BFFF";
+    case "vscode":
+      return "#60A5FA";
+    case "dolphin":
+      return "#38BDF8";
+    case "kate":
+      return "#C4B5FD";
+    case "systemsettings":
+      return "#B84DFF";
+    case "firefox":
+      return "#FBBF24";
+    default: {
+      const palette = ["#00BFFF", "#C4B5FD", "#34D399", "#B84DFF", "#60A5FA", "#FBBF24"];
+      return palette[index % palette.length];
+    }
+  }
+}
+
+function deriveDescription(raw: RawConfigApp, id: string): string {
+  if (raw.genericName && raw.genericName.trim().length > 0) {
+    return raw.genericName.trim();
+  }
+  switch (id) {
+    case "dolphin":
+      return "Gestor de archivos";
+    case "konsole":
+      return "Terminal del sistema";
+    case "spotify":
+      return "Reproductor y cola";
+    case "vscode":
+      return "Editor de código";
+    case "kate":
+      return "Editor de texto";
+    case "systemsettings":
+      return "Preferencias KDE";
+    case "firefox":
+      return "Navegador web";
+    default:
+      return raw.command.join(" ");
+  }
+}
+
+export function buildAppKey(raw: Pick<RawConfigApp, "name" | "command">): string {
+  return `${raw.name.trim().toLowerCase()}|${raw.command.join(" ")}`;
+}
+
+function normalizeApp(raw: RawConfigApp, index: number): DockAppItem {
+  const id = deriveCanonicalId(raw);
+  const binBase = raw.command[0]?.split("/").pop() || id;
+  return {
+    id,
+    appKey: buildAppKey(raw),
+    name: raw.name.trim(),
+    genericName: (raw.genericName ?? "").trim(),
+    icon: (raw.icon ?? "application-x-executable").trim(),
+    command: raw.command,
+    desktopId: (raw.desktopId ?? binBase).trim(),
+    wmClass: (raw.wmClass ?? binBase).trim(),
+    categories: Array.isArray(raw.categories) ? raw.categories : [],
+    description: deriveDescription(raw, id),
+    accent: deriveAccent(id, index),
+  };
+}
+
+const pinnedSource = (Array.isArray(appsPinnedJson) ? appsPinnedJson : []) as RawConfigApp[];
+const catalogSource = (Array.isArray(appsCatalogJson) ? appsCatalogJson : []) as RawConfigApp[];
+
+export const INITIAL_PINNED_APPS: DockAppItem[] = pinnedSource.map((item, idx) =>
+  normalizeApp(item, idx)
+);
+
+export const APP_CATALOG: DockAppItem[] = catalogSource.map((item, idx) =>
+  normalizeApp(item, idx)
+);
+
+export const WALLPAPERS = [
+  { file: "wp_azul.jpg", label: "Azul Koi" },
+  { file: "wp_luna_roja.jpg", label: "Luna Roja" },
+  { file: "wp_sakura.jpg", label: "Sakura" },
+  { file: "wp_lluvia.jpg", label: "Calle Lluvia" },
+  { file: "wp_torii.jpg", label: "Torii Ocaso" },
+  { file: "wp_cyber.jpg", label: "Neón Oscuro" },
+  { file: "wp_estacion.jpg", label: "Estación Pixel" },
+  { file: "wp_paraguas.jpg", label: "Shibuya" },
+  { file: "wp_ramen.jpg", label: "Local Pixel" },
+  { file: "wp_fuji.jpg", label: "Fuji Nieve" },
+  { file: "wp_pueblo.jpg", label: "Día Japón" },
+] as const;
+
+export const EQ_PRESETS: Record<Exclude<EqPresetId, "custom">, { label: string; bands: [number, number, number, number, number] }> = {
+  flat: { label: "Plano", bands: [0, 0, 0, 0, 0] },
+  bass: { label: "Graves+", bands: [5, 3, 0, 1, 2] },
+  vocal: { label: "Vocal", bands: [-2, 0, 4, 3, 1] },
+  night: { label: "Noche", bands: [-3, -1, 1, 2, -2] },
+};
+
+export const EQ_BAND_LABELS = ["60Hz", "230Hz", "910Hz", "3.6k", "14k"] as const;
+
+export const INITIAL_TRACKS: TrackItem[] = [
+  {
+    id: "neon-rain",
+    title: "Shibuya Midnight Signal",
+    artist: "MINATO Synth",
+    album: "Wayland Sessions",
+    durationSec: 184,
+    freqHz: 220,
+    chordHz: [220, 277.18, 329.63, 440],
+    lyrics: [
+      "Luces sobre el cristal húmedo de la ciudad",
+      "Cada escritorio respira en calma y precisión",
+      "Frecuencias suaves cruzan la noche eléctrica",
+      "Sin ruido de fondo, solo pulso y dirección",
+      "Reflejos en obsidiana bajo la lluvia nocturna",
+    ],
+  },
+  {
+    id: "fuji-horizon",
+    title: "Dawn Over Fuji",
+    artist: "Kaito Waves",
+    album: "Ambient Horizon",
+    durationSec: 212,
+    freqHz: 196,
+    chordHz: [196, 246.94, 293.66, 392],
+    lyrics: [
+      "Bruma clara cubriendo la ladera azul",
+      "Silencio limpio antes de empezar el día",
+      "Un compás estable acompaña el teclado",
+      "Claridad visual en cada ventana abierta",
+    ],
+  },
+  {
+    id: "torii-echo",
+    title: "Torii Echoes",
+    artist: "Sakura Lo-Fi",
+    album: "Kyoto Glass",
+    durationSec: 165,
+    freqHz: 261.63,
+    chordHz: [261.63, 329.63, 392, 523.25],
+    lyrics: [
+      "Hojas en movimiento frente al portal rojo",
+      "Notas cálidas filtradas a baja temperatura",
+      "Ritmo constante para leer y programar",
+      "Cierre suave hasta el próximo ciclo",
+    ],
+  },
+];
+
+export const INITIAL_WIFI_NETWORKS: WifiNetwork[] = [
+  {
+    ssid: "MINATO_5G_Lab",
+    band: "5 GHz",
+    signal: 92,
+    security: "WPA3",
+    saved: true,
+    password: "demo-lab-5ghz-key",
+    dnsPreset: "auto",
+  },
+  {
+    ssid: "Studio:Fiber_2.4",
+    band: "2.4 GHz",
+    signal: 78,
+    security: "WPA2",
+    saved: true,
+    password: "fiber-24-escaped",
+    dnsPreset: "cloudflare",
+  },
+  {
+    ssid: "Cafe_Akihabara",
+    band: "5 GHz",
+    signal: 64,
+    security: "WPA2",
+    saved: false,
+  },
+  {
+    ssid: "Guest_Public",
+    band: "2.4 GHz",
+    signal: 41,
+    security: "Abierta",
+    saved: false,
+  },
+];
+
+export const INITIAL_BT_DEVICES: BluetoothDevice[] = [
+  {
+    id: "sony-xm5",
+    mac: "E4:22:A5:91:0C:4B",
+    name: "WH-1000XM5 Studio",
+    category: "audio",
+    battery: 84,
+    rssi: -46,
+    paired: true,
+    connected: true,
+    trusted: true,
+    profile: "a2dp",
+  },
+  {
+    id: "keychron-k3",
+    mac: "DC:2C:26:48:B7:12",
+    name: "Keychron K3 Pro",
+    category: "input",
+    battery: 68,
+    rssi: -58,
+    paired: true,
+    connected: false,
+    trusted: true,
+    profile: "a2dp",
+  },
+  {
+    id: "pixel-audio",
+    mac: "A8:51:AB:30:7F:D9",
+    name: "Minato Phone",
+    category: "phone",
+    battery: 91,
+    rssi: -64,
+    paired: false,
+    connected: false,
+    trusted: false,
+    profile: "hfp",
+  },
+  {
+    id: "logi-mx3s",
+    mac: "C7:90:1E:73:22:8A",
+    name: "MX Master 3S",
+    category: "input",
+    battery: 76,
+    rssi: -61,
+    paired: false,
+    connected: false,
+    trusted: false,
+    profile: "a2dp",
+  },
+];
+
+export const FALLBACK_WEATHER_NOBOL: NobolWeatherState = {
+  tempC: 28,
+  description: "Parcialmente nublado",
+  condition: "partly-cloudy",
+  forecast: [
+    { day: "Hoy", condition: "partly-cloudy", tempLabel: "30°" },
+    { day: "Mañ", condition: "rain", tempLabel: "27°" },
+    { day: "Pas", condition: "clear", tempLabel: "31°" },
+  ],
+  sourceLabel: "Referencia demo Nobol",
+  loading: false,
+};
+
+/**
+ * Deterministic compact 21x21 visual QR matrix matching QML WifiTab.qml makeQrMatrix.
+ */
+export function makeQrMatrix(payload: string): number[][] {
+  const n = 21;
+  const mat: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+  const finder = (ox: number, oy: number) => {
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 7; x++) {
+        const edge = y === 0 || y === 6 || x === 0 || x === 6;
+        const inner = y >= 2 && y <= 4 && x >= 2 && x <= 4;
+        mat[oy + y][ox + x] = edge || inner ? 1 : 0;
+      }
+    }
+  };
+  finder(0, 0);
+  finder(n - 7, 0);
+  finder(0, n - 7);
+
+  for (let i = 8; i < n - 8; i++) {
+    mat[6][i] = i % 2 === 0 ? 1 : 0;
+    mat[i][6] = i % 2 === 0 ? 1 : 0;
+  }
+
+  let h = 2166136261;
+  for (let i = 0; i < payload.length; i++) {
+    h ^= payload.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const inFinder =
+        (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+      if (inFinder || x === 6 || y === 6) continue;
+      h = (Math.imul(h ^ (x * 31 + y * 17), 1664525) + 1013904223) >>> 0;
+      mat[y][x] = (h & 3) !== 0 ? 1 : 0;
+    }
+  }
+  return mat;
+}

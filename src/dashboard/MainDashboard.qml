@@ -1,0 +1,759 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Widgets
+import "../modules"
+
+PanelWindow {
+    id: root
+
+    property bool panelVisible: false
+    property bool windowVisible: false
+    property real animProgress: 0.0
+
+    property bool panelPinned: false
+    property bool dockAutoHide: false
+    property int currentTab: 0
+    property bool hoveringButton: false
+    property bool hoveringPanel: false
+
+    property bool confirmReboot: false
+    property bool confirmLogout: false
+
+    signal dockAutoHideToggled(bool enabled)
+    signal panelPinnedToggled(bool pinned)
+
+    readonly property real availW: screen && screen.width > 0 ? screen.width : 1280
+    readonly property real availH: screen && screen.height > 0 ? screen.height : 720
+    readonly property bool compactMode: availW < 1040 || availH < 660
+    readonly property bool narrowFooter: implicitWidth < 740
+    readonly property int minModuleHeight: 428
+
+    Behavior on animProgress {
+        NumberAnimation {
+            duration: 165
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Process {
+        id: prefsReader
+        command: [
+            "sh", "-c",
+            "D=0; [ -f \"$HOME/.config/minato-dock-autohide\" ] && D=1; " +
+            "P=0; [ -f \"$HOME/.config/minato-panel-pinned\" ] && P=1; " +
+            "echo \"$D|$P\""
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: (line) => {
+                var parts = line.trim().split("|")
+                if (parts.length >= 2) {
+                    root.dockAutoHide = (parts[0] === "1")
+                    root.panelPinned = (parts[1] === "1")
+                }
+            }
+        }
+    }
+
+    anchors { top: true; left: true }
+    margins {
+        top: 4
+        left: Math.max(12, Math.round((availW - implicitWidth) / 2))
+    }
+
+    implicitWidth: Math.round(Math.min(912, Math.max(540, availW - 32)))
+    implicitHeight: Math.round(Math.min(580, Math.max(390, availH - 144)))
+    color: "transparent"
+    visible: root.windowVisible
+    exclusiveZone: 0
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+    mask: Region {
+        item: root.panelVisible ? mainFocus : emptyMask
+    }
+
+    Item {
+        id: emptyMask
+        x: 0
+        y: 0
+        width: 0
+        height: 0
+    }
+
+    function buttonEntered() {
+        hoveringButton = true
+        hideTimer.stop()
+        panelVisible = true
+    }
+
+    function buttonExited() {
+        hoveringButton = false
+        scheduleHide()
+    }
+
+    function scheduleHide() {
+        if (!panelPinned)
+            hideTimer.restart()
+    }
+
+    function togglePinned() {
+        var next = !root.panelPinned
+        root.panelPinned = next
+        Quickshell.execDetached([
+            "sh", "-c",
+            next
+                ? "mkdir -p \"$HOME/.config\" && touch \"$HOME/.config/minato-panel-pinned\""
+                : "rm -f \"$HOME/.config/minato-panel-pinned\""
+        ])
+        root.panelPinnedToggled(next)
+        if (!next && !root.hoveringPanel && !root.hoveringButton)
+            root.scheduleHide()
+    }
+
+    Timer {
+        id: hideTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (!root.hoveringButton && !root.hoveringPanel && !root.panelPinned)
+                root.panelVisible = false
+        }
+    }
+
+    Timer {
+        id: closeWindowTimer
+        interval: 175
+        repeat: false
+        onTriggered: {
+            if (!root.panelVisible)
+                root.windowVisible = false
+        }
+    }
+
+    Timer {
+        id: confirmRebootTimer
+        interval: 3200
+        repeat: false
+        onTriggered: root.confirmReboot = false
+    }
+
+    Timer {
+        id: confirmLogoutTimer
+        interval: 3200
+        repeat: false
+        onTriggered: root.confirmLogout = false
+    }
+
+    onPanelVisibleChanged: {
+        if (panelVisible) {
+            closeWindowTimer.stop()
+            root.windowVisible = true
+            root.animProgress = 1.0
+            mainFocus.forceActiveFocus()
+        } else {
+            root.confirmReboot = false
+            root.confirmLogout = false
+            confirmRebootTimer.stop()
+            confirmLogoutTimer.stop()
+            root.animProgress = 0.0
+            closeWindowTimer.restart()
+        }
+    }
+
+    onCurrentTabChanged: {
+        tabFadeAnim.restart()
+    }
+
+    Rectangle {
+        id: mainFocus
+        anchors.fill: parent
+        anchors.margins: 6
+        radius: 22
+        color: "#EC0A0D18"
+        border.width: 1
+        border.color: "#24FFFFFF"
+
+        opacity: root.animProgress
+        enabled: root.panelVisible
+        transform: Translate {
+            y: (1.0 - root.animProgress) * -8
+        }
+
+        focus: true
+
+        HoverHandler {
+            onHoveredChanged: {
+                root.hoveringPanel = hovered
+                if (hovered)
+                    hideTimer.stop()
+                else
+                    root.scheduleHide()
+            }
+        }
+
+        Keys.onEscapePressed: root.panelVisible = false
+        Keys.onLeftPressed: (event) => {
+            if (mainFocus.activeFocus && root.currentTab > 0) {
+                root.currentTab--
+                event.accepted = true
+            }
+        }
+        Keys.onRightPressed: (event) => {
+            if (mainFocus.activeFocus && root.currentTab < 5) {
+                root.currentTab++
+                event.accepted = true
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mainFocus.forceActiveFocus()
+            z: -1
+        }
+
+        // Luz ambiental discreta superior (identidad MINATO lila/cian sobre vidrio oscuro)
+        Rectangle {
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+            }
+            height: 76
+            radius: 22
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#1A7C3AED" }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            z: 0
+        }
+
+        // Reflejo especular superior discreto (alineado con Bar.qml y Dock.qml)
+        Rectangle {
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                leftMargin: 20
+                rightMargin: 20
+            }
+            height: 1
+            color: "#32FFFFFF"
+            z: 50
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: root.compactMode ? 9 : 11
+            spacing: root.compactMode ? 7 : 9
+            z: 10
+
+            // --- CABECERA: CÁPSULA SEGMENTADA HORIZONTAL + FIJAR / CERRAR ---
+            RowLayout {
+                id: headerBar
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.compactMode ? 38 : 42
+                spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 14
+                    color: "#B80F1426"
+                    border.width: 1
+                    border.color: "#1CFFFFFF"
+
+                    RowLayout {
+                        id: tabsRow
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        spacing: 4
+
+                        Repeater {
+                            model: [
+                                { name: "Inicio",    icon: "go-home" },
+                                { name: "Música",    icon: "audio-headphones" },
+                                { name: "Brillo",    icon: "brightness-high" },
+                                { name: "Wi-Fi",     icon: "network-wireless" },
+                                { name: "Bluetooth", icon: "bluetooth-active" },
+                                { name: "Ajustes",   icon: "preferences-system" }
+                            ]
+
+                            Rectangle {
+                                id: tabBtn
+                                required property int index
+                                required property var modelData
+                                readonly property bool isActive: root.currentTab === index
+                                readonly property bool isHovered: tabMa.containsMouse
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: 10
+                                scale: tabMa.pressed ? 0.97 : 1.0
+
+                                Behavior on scale {
+                                    NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+                                }
+                                Behavior on border.color {
+                                    ColorAnimation { duration: 150 }
+                                }
+
+                                gradient: Gradient {
+                                    GradientStop {
+                                        position: 0.0
+                                        color: tabBtn.isActive ? "#80252E52" : (tabBtn.isHovered ? "#30FFFFFF" : "#00000000")
+                                    }
+                                    GradientStop {
+                                        position: 1.0
+                                        color: tabBtn.isActive ? "#601B213D" : (tabBtn.isHovered ? "#18FFFFFF" : "#00000000")
+                                    }
+                                }
+
+                                border.width: 1
+                                border.color: tabBtn.isActive ? "#7500BFFF" : (tabBtn.isHovered ? "#24FFFFFF" : "transparent")
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: root.compactMode ? 4 : 6
+
+                                    IconImage {
+                                        source: Quickshell.iconPath(tabBtn.modelData.icon)
+                                        implicitSize: root.compactMode ? 13 : 14
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        opacity: tabBtn.isActive || tabBtn.isHovered ? 1.0 : 0.72
+                                    }
+
+                                    Text {
+                                        text: tabBtn.modelData.name
+                                        color: tabBtn.isActive ? "#F4F6FF" : (tabBtn.isHovered ? "#CBD5F0" : "#8F9BBF")
+                                        font.pixelSize: root.compactMode ? 10 : 11
+                                        font.weight: tabBtn.isActive ? Font.DemiBold : Font.Medium
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: tabMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        mainFocus.forceActiveFocus()
+                                        root.currentTab = tabBtn.index
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Controles circulares discretos (Fijar / Cerrar)
+                Rectangle {
+                    id: pinButton
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 17
+                    scale: pinMa.pressed ? 0.94 : 1.0
+                    color: root.panelPinned
+                        ? "#3000BFFF"
+                        : (pinMa.containsMouse ? "#24FFFFFF" : "#B80F1426")
+                    border.width: 1
+                    border.color: root.panelPinned
+                        ? "#9000BFFF"
+                        : (pinMa.containsMouse ? "#40FFFFFF" : "#1CFFFFFF")
+
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    Canvas {
+                        id: pinCanvas
+                        width: 14
+                        height: 14
+                        anchors.centerIn: parent
+                        Component.onCompleted: requestPaint()
+
+                        Connections {
+                            target: root
+                            function onPanelPinnedChanged() { pinCanvas.requestPaint() }
+                        }
+
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            var s = Math.min(width, height) / 24.0
+                            ctx.save()
+                            ctx.scale(s, s)
+                            ctx.strokeStyle = root.panelPinned ? "#00BFFF" : (pinMa.containsMouse ? "#F4F6FF" : "#94A0C4")
+                            ctx.fillStyle = root.panelPinned ? "#00BFFF" : "transparent"
+                            ctx.lineWidth = 2.0
+                            ctx.lineCap = "round"
+                            ctx.lineJoin = "round"
+
+                            ctx.beginPath()
+                            ctx.moveTo(14.5, 4.5)
+                            ctx.lineTo(19.5, 9.5)
+                            ctx.lineTo(16.8, 11.2)
+                            ctx.lineTo(15.2, 15.2)
+                            ctx.lineTo(8.8, 8.8)
+                            ctx.lineTo(12.8, 7.2)
+                            ctx.closePath()
+                            if (root.panelPinned)
+                                ctx.fill()
+                            ctx.stroke()
+
+                            ctx.beginPath()
+                            ctx.moveTo(12.0, 12.0)
+                            ctx.lineTo(5.5, 18.5)
+                            ctx.stroke()
+                            ctx.restore()
+                        }
+                    }
+
+                    MouseArea {
+                        id: pinMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: pinCanvas.requestPaint()
+                        onClicked: {
+                            mainFocus.forceActiveFocus()
+                            root.togglePinned()
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: closeButton
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: 17
+                    scale: closeMa.pressed ? 0.94 : 1.0
+                    color: closeMa.containsMouse ? "#38FB7185" : "#B80F1426"
+                    border.width: 1
+                    border.color: closeMa.containsMouse ? "#88FB7185" : "#1CFFFFFF"
+
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    Canvas {
+                        id: closeCanvas
+                        width: 13
+                        height: 13
+                        anchors.centerIn: parent
+                        Component.onCompleted: requestPaint()
+
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            var s = Math.min(width, height) / 24.0
+                            ctx.save()
+                            ctx.scale(s, s)
+                            ctx.strokeStyle = closeMa.containsMouse ? "#FFE4E9" : "#94A0C4"
+                            ctx.lineWidth = 2.2
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.moveTo(6, 6)
+                            ctx.lineTo(18, 18)
+                            ctx.moveTo(18, 6)
+                            ctx.lineTo(6, 18)
+                            ctx.stroke()
+                            ctx.restore()
+                        }
+                    }
+
+                    MouseArea {
+                        id: closeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: closeCanvas.requestPaint()
+                        onClicked: root.panelVisible = false
+                    }
+                }
+            }
+
+            // --- CONTENIDO (6 Pestañas conservadas íntegras con suspensión real al ocultarse) ---
+            Flickable {
+                id: contentScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                contentWidth: width
+                contentHeight: moduleHost.height
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height + 2
+
+                ScrollBar.vertical: ScrollBar {
+                    policy: contentScroll.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                }
+
+                Item {
+                    id: moduleHost
+                    width: contentScroll.width
+                    height: Math.max(contentScroll.height, root.minModuleHeight)
+
+                    NumberAnimation {
+                        id: tabFadeAnim
+                        target: moduleHost
+                        property: "opacity"
+                        from: 0.86
+                        to: 1.0
+                        duration: 155
+                        easing.type: Easing.OutQuad
+                    }
+
+                    OverviewTab {
+                        anchors.fill: parent
+                        visible: root.windowVisible && root.currentTab === 0
+                    }
+                    MusicTab {
+                        anchors.fill: parent
+                        visible: root.windowVisible && root.currentTab === 1
+                    }
+                    BrightnessTab {
+                        anchors.fill: parent
+                        visible: root.windowVisible && root.currentTab === 2
+                    }
+                    WifiTab {
+                        anchors.fill: parent
+                        visible: root.windowVisible && root.currentTab === 3
+                    }
+                    BluetoothTab {
+                        anchors.fill: parent
+                        visible: root.windowVisible && root.currentTab === 4
+                    }
+                    SettingsTab {
+                        anchors.fill: parent
+                        visible: root.windowVisible && root.currentTab === 5
+                        dockAutoHide: root.dockAutoHide
+                        dashboardPinned: root.panelPinned
+                        onDockAutoHideToggled: (enabled) => {
+                            root.dockAutoHide = enabled
+                            root.dockAutoHideToggled(enabled)
+                        }
+                        onDashboardPinnedToggled: (pinned) => {
+                            root.panelPinned = pinned
+                            root.panelPinnedToggled(pinned)
+                            if (!pinned && !root.hoveringPanel && !root.hoveringButton)
+                                root.scheduleHide()
+                        }
+                    }
+                }
+            }
+
+            // --- BARRA INFERIOR INTEGRADA DE SESIÓN (sin contorno neón ruidoso) ---
+            Item {
+                id: footerBar
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.compactMode ? 32 : 34
+
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 1
+                    color: "#18FFFFFF"
+                }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.topMargin: 4
+                    anchors.leftMargin: root.narrowFooter ? 6 : 10
+                    anchors.rightMargin: root.narrowFooter ? 6 : 10
+                    spacing: root.narrowFooter ? 6 : 8
+
+                    Row {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 7
+                        IconImage {
+                            source: Quickshell.iconPath("user-identity")
+                            implicitSize: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: Quickshell.env("USER") || "Usuario"
+                            color: "#CBD5F0"
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: 14
+                        Layout.alignment: Qt.AlignVCenter
+                        color: "#22FFFFFF"
+                    }
+
+                    // Botón Cerrar Sesión (confirmación en dos pasos)
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: logoutRow.implicitWidth + 14
+                        implicitHeight: 26
+                        radius: 8
+                        scale: logoutMa.pressed ? 0.96 : 1.0
+                        color: root.confirmLogout
+                            ? "#38FB7185"
+                            : (logoutMa.containsMouse ? "#18FFFFFF" : "transparent")
+                        border.width: root.confirmLogout || logoutMa.containsMouse ? 1 : 0
+                        border.color: root.confirmLogout ? "#99FB7185" : "#26FFFFFF"
+
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 140 } }
+
+                        Row {
+                            id: logoutRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            IconImage {
+                                source: Quickshell.iconPath("system-log-out")
+                                implicitSize: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: root.confirmLogout ? "¿Confirmar?" : "Cerrar sesión"
+                                color: root.confirmLogout ? "#FFE4E9" : "#CBD5F0"
+                                font.pixelSize: 11
+                                font.weight: root.confirmLogout ? Font.DemiBold : Font.Normal
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: logoutMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!root.confirmLogout) {
+                                    root.confirmLogout = true
+                                    root.confirmReboot = false
+                                    confirmRebootTimer.stop()
+                                    confirmLogoutTimer.restart()
+                                } else {
+                                    root.confirmLogout = false
+                                    confirmLogoutTimer.stop()
+                                    Quickshell.execDetached(["qdbus6", "org.kde.Shutdown", "/Shutdown", "logout"])
+                                }
+                            }
+                        }
+                    }
+
+                    // Botón Reiniciar (confirmación en dos pasos)
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: rebootRow.implicitWidth + 14
+                        implicitHeight: 26
+                        radius: 8
+                        scale: rebootMa.pressed ? 0.96 : 1.0
+                        color: root.confirmReboot
+                            ? "#38FBBF24"
+                            : (rebootMa.containsMouse ? "#18FFFFFF" : "transparent")
+                        border.width: root.confirmReboot || rebootMa.containsMouse ? 1 : 0
+                        border.color: root.confirmReboot ? "#99FBBF24" : "#26FFFFFF"
+
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 140 } }
+
+                        Row {
+                            id: rebootRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            IconImage {
+                                source: Quickshell.iconPath("system-reboot")
+                                implicitSize: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: root.confirmReboot ? "¿Confirmar?" : "Reiniciar"
+                                color: root.confirmReboot ? "#FEF3C7" : "#CBD5F0"
+                                font.pixelSize: 11
+                                font.weight: root.confirmReboot ? Font.DemiBold : Font.Normal
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: rebootMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!root.confirmReboot) {
+                                    root.confirmReboot = true
+                                    root.confirmLogout = false
+                                    confirmLogoutTimer.stop()
+                                    confirmRebootTimer.restart()
+                                } else {
+                                    root.confirmReboot = false
+                                    confirmRebootTimer.stop()
+                                    Quickshell.execDetached(["systemctl", "reboot"])
+                                }
+                            }
+                        }
+                    }
+
+                    // Botón Bloquear (un solo clic)
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: lockRow.implicitWidth + 14
+                        implicitHeight: 26
+                        radius: 8
+                        scale: lockMa.pressed ? 0.96 : 1.0
+                        color: lockMa.containsMouse ? "#18FFFFFF" : "transparent"
+                        border.width: lockMa.containsMouse ? 1 : 0
+                        border.color: "#26FFFFFF"
+
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 140 } }
+
+                        Row {
+                            id: lockRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            IconImage {
+                                source: Quickshell.iconPath("system-lock-screen")
+                                implicitSize: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: "Bloquear"
+                                color: "#CBD5F0"
+                                font.pixelSize: 11
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: lockMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["loginctl", "lock-session"])
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.narrowFooter ? "MINATO" : "MINATO · CONTROL CENTER"
+                        color: "#8F9BBF"
+                        font.pixelSize: 10
+                        font.letterSpacing: 1.6
+                        font.weight: Font.DemiBold
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,73 @@
+[
+  {
+    "name": "Spotify",
+    "genericName": "Música",
+    "icon": "spotify-client",
+    "command": [
+      "spotify"
+    ],
+    "desktopId": "spotify",
+    "wmClass": "spotify"
+  },
+  {
+    "name": "Konsole",
+    "genericName": "Terminal",
+    "icon": "utilities-terminal",
+    "command": [
+      "konsole"
+    ],
+    "desktopId": "org.kde.konsole",
+    "wmClass": "konsole"
+  },
+  {
+    "name": "Visual Studio Code",
+    "genericName": "Código",
+    "icon": "vscode",
+    "command": [
+      "/usr/share/code/code"
+    ],
+    "desktopId": "code",
+    "wmClass": "code"
+  },
+  {
+    "name": "Dolphin",
+    "genericName": "Archivos",
+    "icon": "org.kde.dolphin",
+    "command": [
+      "dolphin"
+    ],
+    "desktopId": "org.kde.dolphin",
+    "wmClass": "dolphin"
+  },
+  {
+    "name": "Kate",
+    "genericName": "Editor de texto",
+    "icon": "kate",
+    "command": [
+      "kate",
+      "-b"
+    ],
+    "desktopId": "org.kde.kate",
+    "wmClass": "kate"
+  },
+  {
+    "name": "Configuración",
+    "genericName": "Ajustes del sistema",
+    "icon": "preferences-system",
+    "command": [
+      "systemsettings"
+    ],
+    "desktopId": "systemsettings",
+    "wmClass": "systemsettings"
+  },
+  {
+    "name": "Firefox",
+    "genericName": "Navegador",
+    "icon": "/snap/firefox/current/default256.png",
+    "command": [
+      "/snap/bin/firefox"
+    ],
+    "desktopId": "firefox_firefox",
+    "wmClass": "firefox"
+  }
+]
