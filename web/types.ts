@@ -115,6 +115,7 @@ export interface SystemSettingsState {
   caffeineOn: boolean;
   darkMode: boolean;
   dockAutoHide: boolean;
+  barAutoHide: boolean;
   panelPinned: boolean;
   wallpaper: string;
 }

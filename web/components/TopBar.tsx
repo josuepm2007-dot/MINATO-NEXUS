@@ -35,6 +35,7 @@ import {
 import { AppId } from "../types";
 
 interface TopBarProps {
+  autoHide?: boolean;
   currentWorkspace: number;
   onSelectWorkspace: (ws: number) => void;
   controlCenterOpen: boolean;
@@ -101,6 +102,7 @@ export function AppGlyph({
 const VIRTUAL_DESKTOPS = [1, 2, 3, 4, 5] as const;
 
 export function TopBar({
+  autoHide = false,
   currentWorkspace,
   onSelectWorkspace,
   controlCenterOpen,
@@ -113,6 +115,8 @@ export function TopBar({
   batteryCharging,
 }: TopBarProps) {
   const [clock, setClock] = useState(() => new Date());
+  const [barHovered, setBarHovered] = useState(false);
+  const barHidden = autoHide && !barHovered && !controlCenterOpen;
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(new Date()), 1000);
@@ -126,7 +130,20 @@ export function TopBar({
   const formattedTime = `${pad2(clock.getHours())}:${pad2(clock.getMinutes())}`;
 
   return (
-    <header className="relative z-40 mx-4 mt-2 flex h-[42px] items-center justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/40 bg-[#090B14]/45 px-4 backdrop-blur-xl neon-glow-soft glass-text">
+    <>
+      {/* Zona sensible del borde superior para revelar la barra */}
+      {autoHide && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 top-0 z-40 h-1.5"
+          onMouseEnter={() => setBarHovered(true)}
+        />
+      )}
+    <header
+      onMouseEnter={() => setBarHovered(true)}
+      onMouseLeave={() => setBarHovered(false)}
+      className={`relative z-40 mx-4 mt-2 flex h-[42px] items-center justify-between gap-4 overflow-hidden rounded-[var(--radius-md)] border border-[#2E9BFF]/40 bg-[#090B14]/45 px-4 backdrop-blur-xl neon-glow-soft glass-text transition-transform duration-200 ${barHidden ? "-translate-y-[54px]" : "translate-y-0"}`}
+    >
       {/* Reflejo especular superior discreto */}
       <span
         aria-hidden="true"
@@ -255,5 +272,6 @@ export function TopBar({
         </time>
       </div>
     </header>
+    </>
   );
 }

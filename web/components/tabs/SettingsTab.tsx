@@ -310,7 +310,7 @@ export function SettingsTab({
             </div>
 
             {/* 3-Column Scrollable Wallpaper Grid (all 11 real MINATO wallpapers) */}
-            <div className="grid max-h-[104px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5">
+            <div className="grid max-h-[90px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5">
               {WALLPAPERS.map((wp) => {
                 const selected = settings.wallpaper === wp.file;
                 return (
@@ -369,6 +369,39 @@ export function SettingsTab({
                 <span
                   className={`absolute left-0 top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
                     settings.dockAutoHide ? "translate-x-[21px]" : "translate-x-[3px]"
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Auto-ocultar barra superior */}
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12px] font-bold text-[#F4F7FB]">
+                  Auto-ocultar barra superior
+                </div>
+                <div className="truncate text-[11px] text-[#9AA7BE]">
+                  Mostrar barra solo al subir puntero
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.barAutoHide}
+                onClick={() => {
+                  const next = !settings.barAutoHide;
+                  onUpdate({ barAutoHide: next });
+                  showHint(next ? "Auto-ocultar barra superior activado" : "Auto-ocultar barra superior desactivado");
+                }}
+                className={`relative h-[22px] w-[42px] shrink-0 rounded-full border transition-colors ${
+                  settings.barAutoHide
+                    ? "border-[#BF6BFF] bg-[#9333EA] neon-glow"
+                    : "border-white/15 bg-[#161C30]/43"
+                }`}
+              >
+                <span
+                  className={`absolute left-0 top-[2px] h-4 w-4 rounded-full bg-white transition-transform ${
+                    settings.barAutoHide ? "translate-x-[21px]" : "translate-x-[3px]"
                   }`}
                 />
               </button>

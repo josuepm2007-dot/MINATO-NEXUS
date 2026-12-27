@@ -22,8 +22,8 @@ PanelWindow {
 
     property real hoverX: -1
     property int iconSize: 48
-    property real maxZoom: 1.40
-    property real zoomRadius: 198
+    property real maxZoom: 1.45
+    property real zoomRadius: 178
 
     property bool managerOpen: false
     property string searchText: ""
@@ -331,7 +331,13 @@ PanelWindow {
                         if ((!isAppSlot && !isInicioSlot) || root.hoverX < 0) return 1.0
                         let center = dockItem.x + dockItem.width / 2
                         let distance = Math.abs(root.hoverX - center)
-                        let influence = Math.max(0, 1 - distance / root.zoomRadius)
+                        if (distance >= root.zoomRadius) return 1.0
+                        // Caída en coseno: suave en el centro y en el
+                        // borde (la lineal se notaba a saltos). Solo es
+                        // escala visual del icono: el área de clic es el
+                        // slot completo (hoverArea) y no cambia, así que
+                        // abrir/fijar/arrastrar no se ven afectados.
+                        let influence = (Math.cos(Math.PI * distance / root.zoomRadius) + 1) / 2
                         return 1 + (root.maxZoom - 1) * influence
                     }
 
@@ -414,7 +420,8 @@ PanelWindow {
                         radius: 9
                         color: "#D9090B14"
                         border.width: 1
-                        border.color: "#28FFFFFF"
+                        border.color: "#55BF6BFF"
+                        Behavior on opacity { NumberAnimation { duration: 140 } }
                         opacity: dockItem.isInicioSlot && inicioMa.containsMouse && !root.dragActive ? 1 : 0
                         visible: dockItem.isInicioSlot && opacity > 0
 
@@ -510,7 +517,8 @@ PanelWindow {
                         radius: 9
                         color: "#D9090B14"
                         border.width: 1
-                        border.color: "#28FFFFFF"
+                        border.color: "#55BF6BFF"
+                        Behavior on opacity { NumberAnimation { duration: 140 } }
 
                         opacity: hoverArea.containsMouse && !root.dragActive ? 1 : 0
                         visible: dockItem.isAppSlot && opacity > 0

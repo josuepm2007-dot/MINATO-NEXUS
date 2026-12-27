@@ -104,6 +104,7 @@ export function App() {
       const savedWall = localStorage.getItem("minato-web-wallpaper");
       const savedPin = localStorage.getItem("minato-web-pinned");
       const savedHide = localStorage.getItem("minato-web-dock-autohide");
+      const savedBarHide = localStorage.getItem("minato-web-bar-autohide");
       return {
         energyProfile: "balanced",
         refreshRateHz: 60,
@@ -113,6 +114,7 @@ export function App() {
         caffeineOn: false,
         darkMode: true,
         dockAutoHide: savedHide === "1",
+        barAutoHide: savedBarHide === "1",
         panelPinned: savedPin === "1",
         wallpaper: savedWall || "wp_azul.jpg",
       };
@@ -126,6 +128,7 @@ export function App() {
         caffeineOn: false,
         darkMode: true,
         dockAutoHide: false,
+        barAutoHide: false,
         panelPinned: false,
         wallpaper: "wp_azul.jpg",
       };
@@ -439,6 +442,7 @@ export function App() {
         localStorage.setItem("minato-web-wallpaper", next.wallpaper);
         localStorage.setItem("minato-web-pinned", next.panelPinned ? "1" : "0");
         localStorage.setItem("minato-web-dock-autohide", next.dockAutoHide ? "1" : "0");
+        localStorage.setItem("minato-web-bar-autohide", next.barAutoHide ? "1" : "0");
       } catch {
         // Ignore storage error
       }
@@ -533,6 +537,7 @@ export function App() {
       )}
 
       <TopBar
+        autoHide={settings.barAutoHide}
         currentWorkspace={currentWorkspace}
         onSelectWorkspace={setCurrentWorkspace}
         controlCenterOpen={controlCenterOpen}

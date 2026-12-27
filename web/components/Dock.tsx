@@ -104,10 +104,11 @@ export function Dock({
     const btnRect = btn.getBoundingClientRect();
     const center = btnRect.left - rowRect.left + btnRect.width / 2;
     const dist = Math.abs(pointerX - center);
-    const zoomRadius = 185;
+    const zoomRadius = 178;
     if (dist >= zoomRadius) return 1;
-    const influence = 1 - dist / zoomRadius;
-    return 1 + 0.36 * influence;
+    // Caída en coseno, espejo del Dock QML: suave en centro y borde.
+    const influence = (Math.cos((Math.PI * dist) / zoomRadius) + 1) / 2;
+    return 1 + 0.45 * influence;
   };
 
   const renderSlot = (
@@ -150,7 +151,7 @@ export function Dock({
         className="group relative flex flex-col items-center"
       >
         {/* Tooltip */}
-        <span className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-[var(--radius-sm)] border border-[#2E9BFF]/46 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl group-hover:block">
+        <span className="pointer-events-none absolute -top-9 z-20 whitespace-nowrap rounded-[var(--radius-sm)] border border-[#BF6BFF]/55 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100">
           {app.name}
           {isRunning ? " · Abierta" : ""}
         </span>
@@ -353,7 +354,7 @@ export function Dock({
 
         {/* Botón Inicio: catálogo de aplicaciones */}
         <div className="group relative flex flex-col items-center">
-          <span className="pointer-events-none absolute -top-9 z-20 hidden whitespace-nowrap rounded-[var(--radius-sm)] border border-[#2E9BFF]/46 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl group-hover:block">
+          <span className="pointer-events-none absolute -top-9 z-20 whitespace-nowrap rounded-[var(--radius-sm)] border border-[#BF6BFF]/55 bg-[#090B14]/78 px-3 py-1.5 text-[12px] font-medium text-[#F4F7FB] shadow-xl opacity-0 transition-opacity duration-150 group-hover:opacity-100">
             Inicio · {allApps.length} apps
           </span>
           <button

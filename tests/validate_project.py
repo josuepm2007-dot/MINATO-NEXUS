@@ -402,8 +402,8 @@ def check_m03_dock_suite():
     dock_qml = (ROOT / "src" / "dashboard" / "Dock.qml").read_text(encoding="utf-8")
     for required_token in (
         "iconSize: 48",
-        "maxZoom: 1.40",
-        "zoomRadius: 198",
+        "maxZoom: 1.45",
+        "zoomRadius: 178",
         trio.get("accent", ""),
         "contextMenuPanel",
         "iconFailed",

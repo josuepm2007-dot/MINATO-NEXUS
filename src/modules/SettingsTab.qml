@@ -25,6 +25,7 @@ Item {
     // Estado leído por cfg, expuesto con el mismo nombre que ligaba
     // MainDashboard (dockAutoHide/dashboardPinned) antes de la extracción.
     property alias dockAutoHide: cfg.dockAutoHide
+    property alias barAutoHide: cfg.barAutoHide
     property alias dashboardPinned: cfg.dashboardPinned
 
     // La selección se marca aquí y el comando lo ejecuta cfg, en ese orden.
@@ -39,6 +40,11 @@ Item {
         cfg.setDockAutoHide(enabled)
         root.dockAutoHideToggled(enabled)
         cfg.statusHint = enabled ? "Auto-ocultar Dock activado" : "Auto-ocultar Dock desactivado"
+    }
+
+    function setBarAutoHide(enabled) {
+        cfg.setBarAutoHide(enabled)
+        cfg.statusHint = enabled ? "Auto-ocultar barra superior activado" : "Auto-ocultar barra superior desactivado"
     }
 
     function setDashboardPinned(pinned) {
@@ -346,8 +352,8 @@ Item {
                         GridView {
                             id: wallGrid
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 96
-                            implicitHeight: 96
+                            Layout.preferredHeight: 82
+                            implicitHeight: 82
                             clip: true
                             cellWidth: Math.max(64, Math.floor((width + 6) / 3))
                             cellHeight: 48
@@ -444,6 +450,40 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.setDockAutoHide(!root.dockAutoHide)
+                                }
+                            }
+                        }
+
+                        // Auto-ocultar barra superior Pill Toggle
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 1
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Auto-ocultar barra superior"; color: Theme.textPrimary; font.pixelSize: 12; font.bold: true }
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Mostrar barra solo al subir puntero"; color: Theme.textMuted; font.pixelSize: 10 }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredWidth: 42; Layout.preferredHeight: 22
+                                implicitWidth: 42; implicitHeight: 22
+                                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                                radius: 11
+                                color: root.barAutoHide ? Theme.accent : "#161C30"
+                                border.width: 1; border.color: root.barAutoHide ? Theme.accent : "#26FFFFFF"
+                                Rectangle {
+                                    width: 16; height: 16; radius: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.barAutoHide ? 22 : 3
+                                    color: "#FFFFFF"
+                                    Behavior on x { NumberAnimation { duration: 140 } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setBarAutoHide(!root.barAutoHide)
                                 }
                             }
                         }

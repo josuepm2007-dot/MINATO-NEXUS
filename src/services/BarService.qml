@@ -34,6 +34,10 @@ Item {
     // true fijo desde Bar (siempre visible); gobierna los temporizadores.
     property bool active: false
 
+    // Auto-ocultar barra superior (bandera bar-autohide, espejo del
+    // dock-autohide del Dock; se escribe desde Ajustes).
+    property bool barAutoHide: false
+
     property string cpu: "--"
     property string ram: "--"
     property string temp: "--"
@@ -176,6 +180,27 @@ Item {
         onTriggered: {
             if (!monitor.running)
                 monitor.running = true
+        }
+    }
+
+    Process {
+        id: prefsPoller
+        command: ["sh", "-c", "[ -f \"$HOME/.config/minato-nexus/bar-autohide\" ] && echo 1 || echo 0"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.barAutoHide = (this.text.trim() === "1")
+            }
+        }
+    }
+
+    Timer {
+        interval: 2500
+        running: root.active
+        repeat: true
+        onTriggered: {
+            if (!prefsPoller.running)
+                prefsPoller.running = true
         }
     }
 }

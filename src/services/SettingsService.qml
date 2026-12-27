@@ -46,6 +46,7 @@ Item {
     // El lector detectó un cambio de bandera (ya asignado); la pestaña
     // reemite su señal pública en el mismo orden que antes.
     signal dockAutoHideRead(bool enabled)
+    signal barAutoHideRead(bool enabled)
     signal dashboardPinnedRead(bool pinned)
 
     // Panel interno detectado con kscreen-doctor; MINATO_DISPLAY_RESOLUTION
@@ -67,6 +68,7 @@ Item {
     property bool caffeineOn: false
     property bool darkMode: true
     property bool dockAutoHide: false
+    property bool barAutoHide: false
     property bool dashboardPinned: false
     property string statusHint: ""
 
@@ -117,7 +119,8 @@ Item {
             "DARK=1; echo \"$SCHEME\" | grep -qi 'light' && DARK=0; " +
             "DOCKHIDE=0; { [ -f \"$HOME/.config/minato-nexus/dock-autohide\" ] || [ -f \"$HOME/.config/minato-dock-autohide\" ]; } && DOCKHIDE=1; " +
             "PINNED=0; { [ -f \"$HOME/.config/minato-nexus/panel-pinned\" ] || [ -f \"$HOME/.config/minato-panel-pinned\" ]; } && PINNED=1; " +
-            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES\""
+            "BARHIDE=0; [ -f \"$HOME/.config/minato-nexus/bar-autohide\" ] && BARHIDE=1; " +
+            "echo \"$PWR|$EDP|$FREE|$KBDSUP|$KBD|$TPATH|$TPEN|$TPTAP|$DARK|$DOCKHIDE|$PINNED|$MODES|$BARHIDE\""
         ]
         running: false
         stdout: SplitParser {
@@ -145,6 +148,13 @@ Item {
                     if (root.dashboardPinned !== nextPin) {
                         root.dashboardPinned = nextPin
                         root.dashboardPinnedRead(nextPin)
+                    }
+                    if (p.length >= 13) {
+                        var nextBarHide = (p[12] === "1")
+                        if (root.barAutoHide !== nextBarHide) {
+                            root.barAutoHide = nextBarHide
+                            root.barAutoHideRead(nextBarHide)
+                        }
                     }
                 }
             }
@@ -301,6 +311,16 @@ Item {
             enabled
                 ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/dock-autohide\""
                 : "rm -f \"$HOME/.config/minato-nexus/dock-autohide\" \"$HOME/.config/minato-dock-autohide\""
+        ])
+    }
+
+    function setBarAutoHide(enabled) {
+        root.barAutoHide = enabled
+        Quickshell.execDetached([
+            "sh", "-c",
+            enabled
+                ? "mkdir -p \"$HOME/.config/minato-nexus\" && touch \"$HOME/.config/minato-nexus/bar-autohide\""
+                : "rm -f \"$HOME/.config/minato-nexus/bar-autohide\""
         ])
     }
 

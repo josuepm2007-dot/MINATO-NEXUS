@@ -195,3 +195,18 @@ input[type="range"].kelvin-range::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Transición entre pestañas del Centro de Control (espejo QML) */
+@keyframes minato-tab-from-right {
+  from { opacity: 0.35; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes minato-tab-from-left {
+  from { opacity: 0.35; transform: translateX(-22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.minato-tab-enter-right { animation: minato-tab-from-right 230ms cubic-bezier(0.22, 1, 0.36, 1); }
+.minato-tab-enter-left { animation: minato-tab-from-left 230ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .minato-tab-enter-right, .minato-tab-enter-left { animation: none; }
+}

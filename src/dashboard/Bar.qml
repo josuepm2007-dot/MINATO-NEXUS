@@ -15,8 +15,52 @@ PanelWindow {
     implicitHeight: 60
     color: "transparent"
 
+    // Auto-ocultar barra superior (toggle en Ajustes, como el Dock):
+    // se desliza hacia arriba y reaparece al tocar el borde superior.
+    property bool barVisible: true
+    property bool barHovered: false
+
     mask: Region {
-        item: background
+        item: (bar.barVisible || !svc.barAutoHide) ? background : topTrigger
+    }
+
+    Connections {
+        target: svc
+        function onBarAutoHideChanged() {
+            if (!svc.barAutoHide) {
+                hideBarTimer.stop()
+                bar.barVisible = true
+            } else if (!bar.barHovered && !mainDashboard.panelVisible) {
+                hideBarTimer.restart()
+            }
+        }
+    }
+
+    Timer {
+        id: hideBarTimer
+        interval: 320
+        repeat: false
+        onTriggered: {
+            if (svc.barAutoHide && !bar.barHovered && !mainDashboard.panelVisible)
+                bar.barVisible = false
+        }
+    }
+
+    // Zona sensible del borde superior para revelar la barra oculta.
+    Item {
+        id: topTrigger
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 6
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) {
+                    bar.barVisible = true
+                    hideBarTimer.stop()
+                }
+            }
+        }
     }
 
     function pad2(n) {
@@ -98,7 +142,7 @@ PanelWindow {
             top: parent.top
             left: parent.left
             right: parent.right
-            topMargin: 8
+            topMargin: (bar.barVisible || !svc.barAutoHide) ? 8 : -52
             leftMargin: bar.outerMargin
             rightMargin: bar.outerMargin
         }
@@ -106,6 +150,21 @@ PanelWindow {
         height: 42
         radius: 14
         color: "#73090B14"
+        Behavior on anchors.topMargin {
+            NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+        }
+
+        HoverHandler {
+            onHoveredChanged: {
+                bar.barHovered = hovered
+                if (hovered) {
+                    bar.barVisible = true
+                    hideBarTimer.stop()
+                } else if (svc.barAutoHide && !mainDashboard.panelVisible) {
+                    hideBarTimer.restart()
+                }
+            }
+        }
         border.width: 1
         border.color: "#802E9BFF"
 

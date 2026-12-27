@@ -99,7 +99,13 @@ Item {
                         spacing: 5
 
                         Rectangle {
+                            // Tamaño preferido explícito: con solo width/height
+                            // el layout no centraba el anillo (icono
+                            // descentrado visto en Plasma real).
                             Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: false
+                            Layout.preferredWidth: 84
+                            Layout.preferredHeight: 84
                             width: 84; height: 84; radius: 42
                             color: bt.powered ? "#8C0F1424" : "#800F1424"
                             border.width: 1
@@ -167,6 +173,9 @@ Item {
 
                         Rectangle {
                             Layout.alignment: Qt.AlignHCenter
+                            Layout.fillWidth: false
+                            Layout.preferredWidth: 174
+                            Layout.preferredHeight: 28
                             Layout.topMargin: 2
                             width: 174; height: 28; radius: 14
                             opacity: bt.powered ? 1.0 : 0.45

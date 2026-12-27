@@ -120,7 +120,7 @@ export function BluetoothTab({
                 setBanner(powered ? "Bluetooth apagado" : "Bluetooth encendido");
               }}
               aria-label={powered ? "Apagar Bluetooth" : "Encender Bluetooth"}
-              className={`relative flex h-[84px] w-[84px] items-center justify-center rounded-full border transition ${
+              className={`relative mx-auto flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-full border transition ${
                 powered
                   ? "border-white/25 bg-[#161C30]/42"
                   : "border-white/15 bg-[#0F1424]/58"

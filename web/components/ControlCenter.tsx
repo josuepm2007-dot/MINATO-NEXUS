@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   Bluetooth,
   Home,
@@ -47,6 +47,12 @@ export function ControlCenter({
   onResetSession,
   children,
 }: ControlCenterProps) {
+  const activeIndex = TABS.findIndex((t) => t.id === activeTab);
+  const prevIndexRef = useRef(activeIndex);
+  const tabDirection = activeIndex >= prevIndexRef.current ? 1 : -1;
+  useEffect(() => {
+    prevIndexRef.current = activeIndex;
+  }, [activeIndex]);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [confirmReboot, setConfirmReboot] = useState(false);
   const [footerHint, setFooterHint] = useState<string | null>(null);
@@ -90,7 +96,16 @@ export function ControlCenter({
 
         {/* Header: Horizontal segmented capsule tabs + circular Pin / Close buttons */}
         <div className="relative z-10 flex h-11 shrink-0 items-center gap-2.5">
-          <div className="grid h-full flex-1 grid-cols-6 gap-1 rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/34 p-1">
+          <div className="relative grid h-full flex-1 grid-cols-6 gap-1 rounded-[var(--radius-md)] border border-[#2E9BFF]/35 bg-[#0F1424]/34 p-1">
+            {/* Pastilla neón que se desliza hasta la pestaña activa */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-[var(--radius-sm)] border border-[#BF6BFF]/65 bg-gradient-to-r from-[#3B1D5E]/55 via-[#161C30]/45 to-[#004D5E]/40 transition-transform duration-[230ms] ease-out"
+              style={{
+                width: "calc((100% - 8px - 20px) / 6)",
+                transform: `translateX(calc(${activeIndex} * (100% + 4px)))`,
+              }}
+            />
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -99,9 +114,9 @@ export function ControlCenter({
                   key={tab.id}
                   type="button"
                   onClick={() => onSelectTab(tab.id)}
-                  className={`flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-2 text-[13px] transition-all duration-150 whitespace-nowrap ${
+                  className={`relative z-10 flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-2 text-[13px] transition-all duration-150 whitespace-nowrap ${
                     active
-                      ? "border-[#BF6BFF]/70 bg-gradient-to-b from-[#161C30]/44 to-[#161C30]/34 font-semibold text-[#F4F7FB] neon-glow"
+                      ? "border-transparent bg-transparent font-semibold text-[#F4F7FB]"
                       : "border-transparent bg-transparent font-medium text-[#9AA7BE] hover:border-[#2E9BFF]/42 hover:bg-white/[0.06] hover:text-[#C3CCDC]"
                   }`}
                 >
@@ -141,7 +156,14 @@ export function ControlCenter({
         </div>
 
         {/* Content Viewport */}
-        <div className="relative z-10 min-h-0 flex-1 overflow-hidden">{children}</div>
+        <div className="relative z-10 min-h-0 flex-1 overflow-hidden">
+          <div
+            key={activeTab}
+            className={`h-full ${tabDirection >= 0 ? "minato-tab-enter-right" : "minato-tab-enter-left"}`}
+          >
+            {children}
+          </div>
+        </div>
 
         {/* Barra inferior integrada: hairline superior y confirmación en dos pasos */}
         <footer className="relative z-10 flex h-9 shrink-0 items-center justify-between gap-2 border-t border-[#2E9BFF]/32 px-2 pt-1.5 text-[12px]">

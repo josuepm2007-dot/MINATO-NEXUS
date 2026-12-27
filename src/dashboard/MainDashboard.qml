@@ -18,6 +18,9 @@ PanelWindow {
     property bool panelPinned: false
     property bool dockAutoHide: false
     property int currentTab: 0
+    property int previousTab: 0
+    // Dirección del último cambio de pestaña (1 = hacia la derecha).
+    property int tabDirection: 1
     property bool hoveringButton: false
     property bool hoveringPanel: false
 
@@ -153,6 +156,9 @@ PanelWindow {
     }
 
     onCurrentTabChanged: {
+        root.tabDirection = currentTab >= root.previousTab ? 1 : -1
+        root.previousTab = currentTab
+        tabSlideAnim.restart()
         tabFadeAnim.restart()
     }
 
@@ -260,6 +266,30 @@ PanelWindow {
                     border.width: 1
                     border.color: "#402E9BFF"
 
+                    // Pastilla neón que se desliza hasta la pestaña activa
+                    // (gradiente morado -> azul eléctrico). Va debajo de los
+                    // botones: solo pinta el fondo de la selección.
+                    Rectangle {
+                        id: tabPill
+                        readonly property real cellW: Math.max(0, (tabsRow.width - tabsRow.spacing * 5) / 6)
+                        x: 4 + root.currentTab * (cellW + tabsRow.spacing)
+                        y: 4
+                        width: cellW
+                        height: parent.height - 8
+                        radius: Theme.radiusSm
+                        border.width: 1
+                        border.color: "#A6BF6BFF"
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: "#663B1D5E" }
+                            GradientStop { position: 0.55; color: "#55161C30" }
+                            GradientStop { position: 1.0; color: "#40004D5E" }
+                        }
+                        Behavior on x {
+                            NumberAnimation { duration: 230; easing.type: Easing.OutCubic }
+                        }
+                    }
+
                     RowLayout {
                         id: tabsRow
                         anchors.fill: parent
@@ -298,11 +328,11 @@ PanelWindow {
                                 gradient: Gradient {
                                     GradientStop {
                                         position: 0.0
-                                        color: tabBtn.isActive ? "#80161C30" : (tabBtn.isHovered ? "#30FFFFFF" : "#00000000")
+                                        color: tabBtn.isActive ? "#00000000" : (tabBtn.isHovered ? "#30FFFFFF" : "#00000000")
                                     }
                                     GradientStop {
                                         position: 1.0
-                                        color: tabBtn.isActive ? "#600F1424" : (tabBtn.isHovered ? "#18FFFFFF" : "#00000000")
+                                        color: tabBtn.isActive ? "#00000000" : (tabBtn.isHovered ? "#18FFFFFF" : "#00000000")
                                     }
                                 }
 
@@ -495,13 +525,28 @@ PanelWindow {
                     width: contentScroll.width
                     height: Math.max(contentScroll.height, root.minModuleHeight)
 
+                    // Transición entre pestañas: el módulo entrante se
+                    // desliza desde el lado de su orden y se desvanece.
+                    // Solo se anima el contenedor: la pestaña saliente ya
+                    // está invisible (visible por currentTab), así que no
+                    // queda activa ni intercepta clics.
+                    transform: Translate { id: tabSlide }
+                    NumberAnimation {
+                        id: tabSlideAnim
+                        target: tabSlide
+                        property: "x"
+                        from: root.tabDirection * 22
+                        to: 0
+                        duration: 230
+                        easing.type: Easing.OutCubic
+                    }
                     NumberAnimation {
                         id: tabFadeAnim
                         target: moduleHost
                         property: "opacity"
-                        from: 0.86
+                        from: 0.35
                         to: 1.0
-                        duration: 155
+                        duration: 210
                         easing.type: Easing.OutQuad
                     }
 
