@@ -1,0 +1,61 @@
+# CI de MINATO-NEXUS (Fase 6).
+# Corre en cada push/PR a main: validación del proyecto (incluye el chequeo
+# de sincronía de tokens de diseño) y la demo web (typecheck + build).
+# qmllint es un paso informativo que NO bloquea: en el runner de GitHub no
+# hay Quickshell ni los imports propios del shell, así que puede reportar
+# avisos que solo se pueden juzgar en un Plasma 6 real (Fase 1). Cuando esa
+# validación exista, este paso puede pasar a ser obligatorio.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validación y demo web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Validación del proyecto (estructura, seguridad, tokens, reglas)
+        run: bash tests/validate.sh
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias de la demo web
+        run: npm ci
+
+      - name: Typecheck de la demo web
+        run: npm run lint
+
+      - name: Build de la demo web
+        run: npm run build
+
+      # Informativo: no rompe el build (ver nota al inicio del archivo).
+      # Va después de validate.sh a propósito: si qmllint estuviera en el
+      # PATH antes, la propia suite lo ejecutaría como paso obligatorio.
+      - name: qmllint (informativo, no bloquea)
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qt6-declarative-dev-tools
+          export PATH="/usr/lib/qt6/bin:$PATH"
+          qmllint --version
+          find . -name '*.qml' -not -path './node_modules/*' -not -path './dist/*' -print0 \
+            | xargs -0 qmllint || true
